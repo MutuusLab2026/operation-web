@@ -5,11 +5,12 @@
 | 구분 | 출처 문서 | 반영 범위 |
 | --- | --- | --- |
 | 주 시나리오 | [`완료보고 Demo 상세 시나리오_기능제어 및 Kill Switch_v0.7.docx`](../../00_자료/03_WP3/Demo%20계획/완료보고%20Demo%20상세%20시나리오_기능제어%20및%20Kill%20Switch_v0.7.docx) | 기능 제어·Kill Switch와 A/B Test의 Scene, Step, 화면, 조작과 표시 결과 |
+| 주 데이터셋 | [`Feature_Catalog_BOM_DATASET_v0.7.4.xlsx`](../../00_자료/03_WP3/PoC%20Data%20Set/Feature_Catalog_BOM_DATASET_v0.7.4.xlsx) | Mock에서 사용하는 Feature, Catalog, BOM, 식별자와 매핑 데이터 |
 | 주 워크플로우 | [`PoC1_Workflow_v0.33.html`](../../00_자료/03_WP3/Workflow/PoC1_Workflow_v0.33.html) | Scene 이면의 컴포넌트 처리 순서와 분기 참고 |
 | 보조 시나리오 | [`Feature_Platform_Demo_진행_계획서_v0.32_의견추가.docx`](../../00_자료/03_WP3/Demo%20계획/Feature_Platform_Demo_진행_계획서_v0.32_의견추가.docx) | v0.7에서 생략된 배경과 Demo 환경을 확인할 때만 참고 |
 | 화면 디자인 | [`catalog-feature-mapping-flow-v1.svg`](../design/figma-svg/catalog-feature-mapping-flow-v1.svg) | 기능 제어 Scene 1의 Catalog 등록과 Feature 매핑 화면 |
 
-주 시나리오의 버전이나 내용이 변경되면 이 문서의 해당 Scene을 함께 수정한다. 새 버전 파일이 생기면 기존 파일을 덮어쓰지 않고 이 표의 링크와 버전을 먼저 갱신한다. 문서 간 표현이 다르면 Operation Web의 시연 순서와 화면은 v0.7을 따르고, 화면에 직접 드러나지 않는 내부 처리만 v0.33 워크플로우를 참고한다.
+주 시나리오나 주 데이터셋의 버전 또는 내용이 변경되면 이 문서의 해당 Scene과 Mock 데이터를 함께 수정한다. 새 버전 파일이 생기면 자동으로 교체하지 않고 적용할 버전을 결정한 뒤 이 표의 링크와 버전을 먼저 갱신한다. 문서 간 표현이 다르면 Operation Web의 시연 순서와 화면은 시나리오 v0.7을 따르고, Feature·Catalog·BOM의 구체적인 값과 관계는 데이터셋 v0.7.4를 따른다. 화면에 직접 드러나지 않는 내부 처리만 v0.33 워크플로우를 참고한다. Figma의 데이터가 데이터셋과 다르면 화면 구조는 Figma를 유지하되 표시 값은 데이터셋을 우선한다.
 
 ## 문서 목적
 

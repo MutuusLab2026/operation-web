@@ -27,6 +27,8 @@ IVI 화면, 차량 런타임과 RC카 제어 프로그램은 다른 구현물이
 
 업무 흐름을 변경할 때는 `scenario-map.md`를 먼저 고친다. API나 이벤트를 변경할 때는 `integration-contract.md`와 Mock 동작을 함께 고친다.
 
+Mock 데이터는 상위 자료 폴더의 `00_자료/03_WP3/PoC Data Set/Feature_Catalog_BOM_DATASET_v0.7.4.xlsx`를 기준으로 구현한다. Figma에 포함된 값은 화면 배치와 인터랙션을 이해하기 위한 예시로 사용하고, 값이 다르면 데이터셋을 우선한다.
+
 ## 예정 기술 구성
 
 - React
