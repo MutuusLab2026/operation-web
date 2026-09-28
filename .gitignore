@@ -19,6 +19,7 @@ pnpm-debug.log*
 # Test and tool output
 coverage/
 .vite/
+*.tsbuildinfo
 
 # Editor settings
 .vscode/

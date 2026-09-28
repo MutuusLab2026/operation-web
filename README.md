@@ -29,19 +29,17 @@ IVI 화면, 차량 런타임과 RC카 제어 프로그램은 다른 구현물이
 
 Mock 데이터는 상위 자료 폴더의 `00_자료/03_WP3/PoC Data Set/Feature_Catalog_BOM_DATASET_v0.7.4.xlsx`를 기준으로 구현한다. Figma에 포함된 값은 화면 배치와 인터랙션을 이해하기 위한 예시로 사용하고, 값이 다르면 데이터셋을 우선한다.
 
-## 예정 기술 구성
+## 기술 구성
 
-- React
-- TypeScript
-- Vite
+- React 19
+- TypeScript 6
+- Vite 8
 - 브라우저 기반 Mock adapter
 - 실제 연동용 HTTP 및 서버 이벤트 adapter
 
-패키지 버전과 상태 관리·테스트 도구는 프로젝트 초기 구성 시 확정하고 이 문서에 기록한다. IVI 프로젝트와 버전을 동일하게 맞출 필요는 없으며, 연동 메시지의 의미와 형식을 맞춘다.
+현재는 별도 상태 관리·UI 프레임워크 없이 React 기본 기능과 CSS로 시작한다. IVI 프로젝트와 버전을 동일하게 맞출 필요는 없으며, 연동 메시지의 의미와 형식을 맞춘다.
 
 ## 실행 방법
-
-프로젝트 초기 구성이 완료되면 아래 명령을 실제 `package.json`에 맞게 확정한다.
 
 ```powershell
 npm install
@@ -53,6 +51,14 @@ npm run dev
 ```powershell
 npm run build
 ```
+
+코드 검사:
+
+```powershell
+npm run lint
+```
+
+개발 서버의 기본 주소는 `http://127.0.0.1:5173`이다.
 
 ## 데모 기본 흐름
 
