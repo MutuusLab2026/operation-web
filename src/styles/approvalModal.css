@@ -1,0 +1,155 @@
+/* Catalog 승인 · 출시 시각효과 모달. 이전 구현의 스타일을 모달에 필요한 부분만 옮겼다. */
+.primary-btn, .secondary-btn { height: 34px; border-radius: 5px; padding: 0 15px; font-size: 12px; font-weight: 700; }
+.primary-btn { border: 1px solid #1769d2; color: #fff; background: #1769d2; }
+.secondary-btn { border: 1px solid #cad5e4; color: #344054; background: #fff; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(16, 24, 40, .54); z-index: 100; display: grid; place-items: center; padding: 24px; }
+.modal-header { position: relative; padding: 20px 22px 16px; display: flex; align-items: flex-start; justify-content: space-between; border-bottom: 1px solid #e6ebf2; }
+.modal-header h2 { margin: 0; font-size: 19px; }
+.modal-header p { margin: 6px 0 0; color: #98a2b3; font-size: 11px; }
+.icon-button { width: 32px; height: 32px; border: 0; background: transparent; color: #667085; font-size: 25px; line-height: 1; }
+.modal-actions { border-top: 1px solid #e6ebf2; padding: 14px 22px 18px; display: flex; justify-content: center; gap: 8px; }
+.lifecycle-status { display: inline-flex; min-width: 76px; min-height: 21px; padding: 3px 8px; align-items: center; justify-content: center; border-radius: 11px; font-size: 9px; font-style: normal; font-weight: 800; letter-spacing: .01em; background: #f2f4f7; color: #475467; }
+.lifecycle-status.released { background: #eaf8f0; color: #168553; }
+.lifecycle-status.approved { background: #eaf2ff; color: #1769d2; }
+.lifecycle-status.verified { background: #eff1ff; color: #5258b7; }
+.lifecycle-status.developing { background: #fff6e5; color: #a56400; }
+.lifecycle-status.proposed { background: #f3f4f6; color: #667085; }
+.lifecycle-status.deprecated, .lifecycle-status.retired { background: #fff0f0; color: #b93838; }
+.approval-modal { width: min(980px, calc(100vw - 64px)); max-height: calc(100vh - 48px); overflow: auto; background: #fff; border-radius: 8px; box-shadow: 0 24px 80px rgba(16, 24, 40, .28); }
+.approval-body { padding: 40px 28px 30px; }
+.lifecycle-flow { display: flex; margin: 0; padding: 0; list-style: none; }
+.flow-node { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.flow-dot { position: relative; z-index: 1; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 2px solid #cad5e4; background: #fff; color: #98a2b3; font-size: 14px; font-weight: 800; transition: background .35s, border-color .35s, color .35s, transform .35s; }
+.flow-name { font-size: 11px; color: #98a2b3; letter-spacing: .2px; transition: color .35s; }
+.flow-caption { font-size: 10px; color: #98a2b3; }
+.flow-link { position: absolute; top: 18px; left: calc(50% + 26px); width: calc(100% - 52px); height: 4px; border-radius: 2px; background: #e4e9f1; overflow: hidden; }
+.flow-link.disabled { height: 0; border-top: 2px dashed #d0d5dd; border-radius: 0; background: none; }
+.flow-link-fill { position: relative; display: block; width: 0; height: 100%; overflow: hidden; background: linear-gradient(90deg, #1769d2, #5aa2ff); transition: width .8s ease; }
+.flow-link-fill.filled { width: 100%; }
+.flow-link.latest .flow-link-fill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .9), transparent); transform: translateX(-100%); animation: flow-sweep 1s ease-out .1s 1; }
+.flow-node.optional .flow-dot { border-style: dashed; }
+.flow-node.done .flow-dot { border-style: solid; border-color: #1769d2; background: #1769d2; color: #fff; }
+.flow-node.done .flow-name, .flow-node.active .flow-name { color: #1769d2; }
+.flow-node.active .flow-dot { border-color: #1769d2; color: #1769d2; transform: scale(1.08); animation: flow-pulse 1.1s ease-out infinite; }
+.flow-node.released .flow-dot { border-style: solid; border-color: #168553; background: #168553; color: #fff; transform: scale(1.15); animation: flow-burst 1.3s ease-out, flow-pop .5s ease-out; }
+.flow-node.released .flow-name { color: #168553; }
+.flow-node.disabled { opacity: .75; }
+.flow-node.disabled .flow-dot { border-style: dashed; border-color: #d0d5dd; background: #f8fafc; color: #c0c8d4; }
+.flow-node.disabled .flow-name, .flow-node.disabled .flow-caption { color: #b6bfcc; }
+.approval-status { margin-top: 34px; min-height: 40px; padding: 10px 16px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 6px; background: #f5f8fc; color: #344054; font-size: 13px; font-weight: 700; transition: background .3s, color .3s; }
+.approval-status.released { background: #eaf8f0; color: #168553; }
+.approval-actions { justify-content: space-between; align-items: center; }
+.approval-actions small { color: #98a2b3; font-size: 11px; }
+@keyframes flow-sweep { to { transform: translateX(100%); } }
+@keyframes flow-pulse { 0% { box-shadow: 0 0 0 0 rgba(23, 105, 210, .45); } 100% { box-shadow: 0 0 0 14px rgba(23, 105, 210, 0); } }
+@keyframes flow-burst { 0% { box-shadow: 0 0 0 0 rgba(22, 133, 83, .5), 0 0 0 0 rgba(22, 133, 83, .3); } 100% { box-shadow: 0 0 0 18px rgba(22, 133, 83, 0), 0 0 0 34px rgba(22, 133, 83, 0); } }
+@keyframes flow-pop { 0% { transform: scale(.8); } 60% { transform: scale(1.3); } 100% { transform: scale(1.15); } }
+@media (prefers-reduced-motion: reduce) {
+  .flow-dot, .flow-link-fill, .flow-name, .approval-status { transition: none; }
+  .flow-node.active .flow-dot, .flow-node.released .flow-dot, .flow-link.latest .flow-link-fill::after { animation: none; }
+}
+
+/* Feature 승인 모달: Topology Gate 판정 */
+.gate-panel { margin-top: 28px; padding: 16px 18px 18px; border: 1px solid #e6ebf2; border-radius: 8px; background: #fbfcff; }
+.gate-title { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+.gate-title b { font-size: 13px; color: #0b1f3a; }
+.gate-title span { font-size: 11px; color: #98a2b3; }
+.gate-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.gate-chip { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #e3e8f2; border-radius: 6px; background: #fff; font-size: 12px; color: #98a2b3; transition: border-color .3s, background .3s, color .3s; }
+.gate-id { font-weight: 800; }
+.gate-name { color: inherit; }
+.gate-verdict { font-size: 11px; font-weight: 700; }
+.gate-chip.running { border-color: #1769d2; background: #eef5ff; color: #1769d2; animation: flow-pulse 1.1s ease-out infinite; }
+.gate-chip.pass { border-color: #bfe5cf; background: #eaf8f0; color: #168553; }
+@media (prefers-reduced-motion: reduce) { .gate-chip.running { animation: none; } }
+
+/* Feature 승인 모달: Lifecycle 전이와 별도 과정인 Baseline 확정 승인 */
+.approval-body { padding-top: 24px; }
+.track-label { display: flex; align-items: baseline; gap: 10px; margin-bottom: 22px; font-size: 12px; color: #98a2b3; }
+.track-label b { font-size: 13px; color: #0b1f3a; }
+.track-label.baseline b { color: #5b3fc4; }
+.track-label em { padding: 1px 8px; border-radius: 10px; background: #efe9ff; color: #5b3fc4; font-style: normal; font-size: 11px; font-weight: 700; }
+.baseline-panel { margin-top: 18px; padding: 16px 18px 18px; border: 1px dashed #c9bdf5; border-radius: 8px; background: #faf8ff; transition: border-color .3s, background .3s; }
+.baseline-panel .track-label { margin-bottom: 14px; }
+.baseline-panel.active { border-color: #7a5af8; background: #f5f1ff; }
+.baseline-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.baseline-step { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid #e3dcf8; border-radius: 6px; background: #fff; color: #98a2b3; transition: border-color .3s, background .3s, color .3s; }
+.baseline-step b { font-size: 12px; font-weight: 700; color: inherit; }
+.baseline-step small { grid-column: 2; font-size: 10px; }
+.baseline-dot { grid-row: span 2; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid #d8d0f3; font-size: 11px; font-weight: 800; background: #fff; }
+.baseline-step.running { border-color: #7a5af8; background: #efe9ff; color: #5b3fc4; animation: flow-pulse 1.1s ease-out infinite; }
+.baseline-step.running .baseline-dot { border-color: #7a5af8; color: #5b3fc4; }
+.baseline-step.done { border-color: #cfc3f7; background: #f3efff; color: #5b3fc4; }
+.baseline-step.done .baseline-dot { border-color: #7a5af8; background: #7a5af8; color: #fff; }
+.baseline-id { margin-top: 12px; text-align: right; font-size: 12px; color: #98a2b3; }
+.baseline-id b { margin-left: 6px; font-size: 13px; color: #5b3fc4; }
+.approval-status.baseline { background: #f5f1ff; color: #5b3fc4; }
+.lifecycle-status.baseline { background: #efe9ff; color: #5b3fc4; }
+@media (prefers-reduced-motion: reduce) { .baseline-step.running { animation: none; } }
+
+/* ---- Feature Lifecycle 전이 + Gate 한 도면 ---- */
+.approval-modal.wide { width: min(1120px, calc(100vw - 48px)); }
+.fl-diagram { display: grid; grid-template-columns: 100px 1fr 100px 1fr 100px; grid-template-rows: auto 40px auto 40px auto; align-items: center; padding: 6px 10px 0; }
+.fl-diagram .c1 { grid-column: 1; } .fl-diagram .c2 { grid-column: 2; } .fl-diagram .c3 { grid-column: 3; } .fl-diagram .c4 { grid-column: 4; } .fl-diagram .c5 { grid-column: 5; }
+.fl-diagram .r1 { grid-row: 1; } .fl-diagram .r3 { grid-row: 3; } .fl-diagram .r5 { grid-row: 5; }
+.fl-state { flex: none; width: 100px; box-sizing: border-box; display: grid; justify-items: center; gap: 1px; padding: 9px 6px; border-radius: 6px; border: 1.5px solid #c8d2e3; background: #fff; color: #98a2b3; transition: background .3s, color .3s, border-color .3s; }
+.fl-state b { font-size: 13px; letter-spacing: .2px; }
+.fl-state small { font-size: 10px; }
+.fl-state.done { background: #16355f; border-color: #16355f; color: #fff; }
+.fl-state.active { background: #1769d2; border-color: #1769d2; color: #fff; animation: flow-pulse 1.1s ease-out infinite; }
+.fl-state.released { background: #168553; border-color: #168553; color: #fff; }
+.fl-disabled { box-sizing: border-box; display: grid; justify-items: center; padding: 9px 6px; border-radius: 6px; border: 1.5px dashed #d5dbe6; color: #b8c0cf; font-size: 13px; }
+.fl-gates { display: flex; align-items: center; flex: 1 1 0; min-width: 0; }
+.fl-gate-wrap { display: flex; align-items: center; flex: 1 1 0; min-width: 0; }
+.fl-line { flex: 1 1 0; height: 2px; min-width: 6px; background: #d5dbe6; transition: background .3s; position: relative; }
+.fl-line.on { background: #168553; }
+.fl-line.off { background: #e3e8f2; }
+.fl-line.tail::after { content: ''; position: absolute; right: -1px; top: -4px; border-left: 7px solid #d5dbe6; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+.fl-line.tail.on::after { border-left-color: #168553; }
+.fl-gate { flex: none; width: 34px; height: 34px; margin: 0 2px; transform: rotate(45deg) scale(.82); border: 1.5px solid #d5dbe6; background: #fff; display: grid; place-items: center; transition: background .3s, border-color .3s; }
+.fl-gate i { transform: rotate(-45deg); font-style: normal; font-size: 11px; font-weight: 800; color: #98a2b3; }
+.fl-gate.pass { background: #eaf8f0; border-color: #168553; } .fl-gate.pass i { color: #168553; }
+.fl-gate.running { background: #eef5ff; border-color: #1769d2; animation: flow-pulse 1.1s ease-out infinite; } .fl-gate.running i { color: #1769d2; }
+/* APPROVED → DEVELOPING (개발 착수) */
+.fl-elbow { grid-column: 1 / 4; grid-row: 2; position: relative; height: 100%; }
+.fl-elbow::before { content: ''; position: absolute; left: 50px; right: 50px; top: 50%; bottom: 3px; border-top: 2px solid #d5dbe6; border-left: 2px solid #d5dbe6; transition: border-color .3s; }
+.fl-elbow::after { content: ''; position: absolute; right: 50px; top: 0; height: 50%; border-right: 2px solid #d5dbe6; transition: border-color .3s; }
+.fl-elbow.done::before, .fl-elbow.done::after { border-color: #168553; }
+.fl-elbow em { position: absolute; left: 50%; top: 3px; transform: translateX(-50%); font-style: normal; font-size: 11px; color: #98a2b3; }
+.fl-legend { margin: 10px 0 0; text-align: center; font-size: 11px; color: #98a2b3; }
+@media (prefers-reduced-motion: reduce) { .fl-state.active, .fl-gate.running { animation: none; } }
+
+.approval-body > .approval-status { margin: 0 0 20px; min-height: 52px; font-size: 14px; line-height: 1.5; }
+
+
+/* RELEASED → DEPRECATED: 비활성 구간이라 회색 유지 */
+.fl-elbow.later { grid-column: 3 / 6; grid-row: 4; }
+.approval-body > .approval-status span { white-space: pre-line; text-align: left; }
+
+/* Gate(◇) 위에 마우스를 올리면 바로 보이는 설명 */
+.fl-gate-box { position: relative; flex: none; display: flex; cursor: default; }
+.fl-gate-box::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); width: max-content; max-width: 230px; padding: 7px 10px; border-radius: 6px; background: #101828; color: #fff; font-size: 12px; line-height: 1.45; white-space: pre-line; text-align: left; opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 5; }
+.fl-gate-box:hover::after { opacity: 1; }
+
+/* Gate 바로 아래에 붙는 말풍선: 무엇을 확인하는지와 판정 결과(PASS)를 크게 보여준다 */
+.fl-bubble { position: absolute; left: 50%; top: calc(100% + 14px); transform: translateX(-50%); z-index: 20; width: 340px; padding: 14px 20px 16px; border-radius: 12px; word-break: keep-all; background: #16355f; color: #fff; text-align: center; box-shadow: 0 10px 28px rgba(16, 24, 40, .3); display: grid; gap: 3px; white-space: normal; animation: bubble-in .22s ease-out; }
+.fl-bubble::before { content: ''; position: absolute; left: 50%; top: -6px; width: 12px; height: 12px; background: inherit; transform: translateX(-50%) rotate(45deg); }
+.fl-bubble small { font-size: 13px; color: #c9d6ee; }
+.fl-bubble ul { margin: 6px 0 4px; padding: 0; list-style: none; text-align: left; display: grid; gap: 6px; }
+.fl-bubble li { position: relative; padding-left: 24px; font-size: 15px; line-height: 1.4; color: #fff; opacity: .45; font-weight: 400; }
+.fl-bubble .tick { position: absolute; left: 4px; opacity: 0; color: #9fe3bf; font-weight: 800; }
+/* 판정 중: 확인 항목을 위에서부터 하나씩 굵게 + ✓ 로 바꾼다 */
+.fl-bubble.running li { animation: item-check .3s ease-out forwards; animation-delay: calc(500ms + var(--i) * 650ms); }
+.fl-bubble.running li .tick { animation: tick-in .3s ease-out forwards; animation-delay: calc(500ms + var(--i) * 650ms); }
+.fl-bubble.pass li { opacity: 1; font-weight: 800; }
+.fl-bubble.pass .tick { opacity: 1; color: #d5f7e4; }
+.fl-bubble b { margin-top: 6px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .3); font-size: 16px; line-height: 1.15; letter-spacing: .3px; color: #c9d6ee; }
+.fl-bubble.pass b { font-size: 26px; color: #fff; animation: pass-pop .35s ease-out; }
+.fl-bubble.pass { background: #168553; }
+.fl-bubble.pass small { color: #e6f7ee; }
+@keyframes item-check { to { opacity: 1; font-weight: 800; } }
+@keyframes tick-in { to { opacity: 1; } }
+@keyframes pass-pop { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: scale(1); } }
+@keyframes bubble-in { from { opacity: 0; transform: translate(-50%, -6px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { .fl-bubble, .fl-bubble li, .fl-bubble .tick, .fl-bubble.pass b { animation: none; } .fl-bubble.running li, .fl-bubble.running .tick { opacity: 1; } }
+.fl-gate-box:not([data-tip])::after { display: none; }

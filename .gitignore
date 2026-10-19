@@ -29,3 +29,9 @@ coverage/
 .DS_Store
 Thumbs.db
 
+
+# Built standalone RC display (npm run build output)
+dist-display/
+
+# Local Claude Code preview settings
+.claude/

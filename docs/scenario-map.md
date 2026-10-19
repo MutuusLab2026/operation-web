@@ -4,13 +4,16 @@
 
 | 구분 | 출처 문서 | 반영 범위 |
 | --- | --- | --- |
-| 주 시나리오 | [`완료보고 Demo 상세 시나리오_기능제어 및 Kill Switch_v0.7.docx`](../../00_자료/03_WP3/Demo%20계획/완료보고%20Demo%20상세%20시나리오_기능제어%20및%20Kill%20Switch_v0.7.docx) | 기능 제어·Kill Switch와 A/B Test의 Scene, Step, 화면, 조작과 표시 결과 |
-| 주 데이터셋 | [`Feature_Catalog_BOM_DATASET_v0.7.4.xlsx`](../../00_자료/03_WP3/PoC%20Data%20Set/Feature_Catalog_BOM_DATASET_v0.7.4.xlsx) | Mock에서 사용하는 Feature, Catalog, BOM, 식별자와 매핑 데이터 |
+| 주 시나리오 | [`완료보고 Demo 상세 시나리오_기능제어 및 Kill Switch_v0.8.docx`](../../00_자료/03_WP3/Demo%20계획/완료보고%20Demo%20상세%20시나리오_기능제어%20및%20Kill%20Switch_v0.8.docx) | 기능 제어·Kill Switch와 A/B Test의 Scene, Step, 화면, 조작과 표시 결과. 이 문서 아래 Scene 표는 v0.7 기준으로 정리된 것이며, v0.8에서 달라진 내용(Scene 2 Step 1의 정책 표시값 등)은 "Figma 기준 화면 구성" 절에 따로 기록한다 |
+| A/B Test 시나리오 | [`PoC 상세 시나리오_v0.81.docx`](../../00_자료/03_WP3/Demo%20계획/PoC%20상세%20시나리오_v0.81.docx) (2026-10-16) | A/B Test 시나리오(3장)만 v0.81을 적용한다(운영자 결정, 2026-10-16). 기능 제어·Kill Switch는 아직 v0.8 기준이며 v0.81과의 차이(Feature 승인 후 BOM 이동, Kill Switch 배포 진행 표시 등)는 미반영 |
+| 주 데이터셋 | [`Feature_Catalog_BOM_DATASET_v0.81.xlsx`](../../00_자료/03_WP3/PoC%20Data%20Set/Feature_Catalog_BOM_DATASET_v0.81.xlsx) | Mock에서 사용하는 Feature, Catalog, BOM, 식별자와 매핑 데이터. `scripts/generate_mock_fixtures.py`로 `src/mocks`의 BOM·Catalog·Registry fixture를 생성한다. 시연 중 직접 등록하는 Feature(전방 안전거리 3단계, FEAT-00022)와 상품(Beginner Care Pass 1회 체험, CAT-00019)은 예시에서 제외한다 |
+| 임시 팀·상품 Tag 마스터 | [`Feature_Catalog_BOM_DATASET_v0.82.xlsx`](../../00_자료/03_WP3/PoC%20Data%20Set/Feature_Catalog_BOM_DATASET_v0.82.xlsx) | Owner 선택 목록(`src/mocks/teamFixtures.ts`)과 상품 Tag 선택 목록(`src/mocks/tagFixtures.ts`)만 v0.82를 사용. 별도 원천이 없어 팀은 `Feature 속성`·`BOM_Item`·`Feature_Catalog`의 Owner 값을, Tag는 `Feature_Catalog`의 상품 Tag 값을 임시로 모음. 나머지 Mock 데이터는 v0.81 |
 | 주 워크플로우 | [`PoC1_Workflow_v0.33.html`](../../00_자료/03_WP3/Workflow/PoC1_Workflow_v0.33.html) | Scene 이면의 컴포넌트 처리 순서와 분기 참고 |
+| 상세설계서 | [`Feature_Flag_통합_상세설계서_v0.81.docx`](../../00_자료/03_WP3/Feature_BOM+Catalog+Topology_정의+상세설계/상세설계서/Feature_Flag_통합_상세설계서_v0.81.docx) | Feature·Catalog Lifecycle 전이와 승인 주체(표 6, 표 17), 9 Gate 판정(Topology 수행, Gate Record 기록), BOM Baseline 확정 승인(별도 승인, 상태 불변)을 시연용 모달과 상태 표기에 반영한다 |
 | 보조 시나리오 | [`Feature_Platform_Demo_진행_계획서_v0.32_의견추가.docx`](../../00_자료/03_WP3/Demo%20계획/Feature_Platform_Demo_진행_계획서_v0.32_의견추가.docx) | v0.7에서 생략된 배경과 Demo 환경을 확인할 때만 참고 |
-| 화면 디자인 | [`catalog-feature-mapping-flow-v1.svg`](../design/figma-svg/catalog-feature-mapping-flow-v1.svg) | 기능 제어 Scene 1의 Catalog 등록과 Feature 매핑 화면 |
+| 화면 디자인 | Figma `Feature-Flag-Platform` 파일의 `Demo` 섹션(node `272:675`: Registry, BOM, Catalog, 정책, Kill Switch)과 이를 내보낸 [`design/figma-png/`](../design/figma-png) | 2026-10-07 기준 화면 구성, 문구, 인터랙션. 이전 [`design/figma-svg`](../design/figma-svg)의 SVG 3장(`catalog-feature-mapping-flow-v1.svg`, `bom-list-v1.svg`, `bom-detail-v1.svg`)은 이전 초안으로 보관만 한다 |
 
-주 시나리오나 주 데이터셋의 버전 또는 내용이 변경되면 이 문서의 해당 Scene과 Mock 데이터를 함께 수정한다. 새 버전 파일이 생기면 자동으로 교체하지 않고 적용할 버전을 결정한 뒤 이 표의 링크와 버전을 먼저 갱신한다. 문서 간 표현이 다르면 Operation Web의 시연 순서와 화면은 시나리오 v0.7을 따르고, Feature·Catalog·BOM의 구체적인 값과 관계는 데이터셋 v0.7.4를 따른다. 화면에 직접 드러나지 않는 내부 처리만 v0.33 워크플로우를 참고한다. Figma의 데이터가 데이터셋과 다르면 화면 구조는 Figma를 유지하되 표시 값은 데이터셋을 우선한다.
+주 시나리오나 주 데이터셋의 버전 또는 내용이 변경되면 이 문서의 해당 Scene과 Mock 데이터를 함께 수정한다. 새 버전 파일이 생기면 자동으로 교체하지 않고 적용할 버전을 결정한 뒤 이 표의 링크와 버전을 먼저 갱신한다. 문서 간 표현이 다르면 Operation Web의 시연 순서와 화면은 시나리오 v0.8을 따르고, Feature·Catalog·BOM의 구체적인 값과 관계는 데이터셋 v0.81을 따른다. 화면에 직접 드러나지 않는 내부 처리만 v0.33 워크플로우를 참고한다. Figma의 데이터가 데이터셋과 다르면 화면 구조는 Figma를 유지하되 표시 값은 데이터셋을 우선한다.
 
 ## 문서 목적
 
@@ -54,12 +57,21 @@ IVI 화면, 주행 영상, 발표자료·아키텍처와 차량 Runtime은 다�
 | 5 | Feature BOM 목록에서 등록 결과 확인 | Feature ID, 명칭, Version, Lifecycle 상태, 국가, Owner | 신규 Feature 조회 가능 |
 | 6 | 전방 안전거리 3단계 상세 확인 | Feature 전체 속성과 SW·제어기·Control Point 연계정보 | 상세정보 확인 |
 | 7 | Feature Catalog 목록에서 `상품 추가` 선택 | Catalog 목록과 상품 추가 버튼 | 상품 등록 화면 진입 |
-| 8 | 상품 속성을 입력하고 포함 Feature 선택 | Beginner Care Pass 정보와 전방 안전거리 3단계·급가속 억제·IC·JC 경로 사전안내 선택 | 상품 구성 완료 |
+| 8 | 상품 속성을 입력하고 포함 Feature 선택 | v0.77 기준 Beginner Care Pass 속성과 FEAT-00022·FEAT-00023·FEAT-00024 선택. 국가·차종·트림·판매 유형·Catalog Type·유효기간은 입력·선택하고, 상품 Tag는 기존 Tag 목록에서 선택하거나 직접 추가하며, Owner는 기존 팀 목록에서 검색해 선택하며, Catalog 버전과 Lifecycle 상태는 입력 항목 없이 저장 시 `1.0.0`, `PROPOSED`로 자동 생성됨 | 상품 구성 완료 |
 | 9 | 상품 등록 선택 | 상품 등록 완료 표시 | 등록 결과 생성 |
 | 10 | Feature Catalog 목록에서 등록 결과 확인 | Catalog ID, 상품명, 구독 여부, Lifecycle 상태, 국가, 유효기간, Owner | 신규 상품 조회 가능 |
 | 11 | Beginner Care Pass 상세 확인 | 정의된 Catalog 전체 속성 | 상세정보 확인 |
+| 12 | 상세 화면에서 `승인 요청` 선택 | 확인 팝업("{승인자}님에게 승인 요청을 보내시겠습니까?", 승인자는 상품 상세의 `승인자` 값) `확인` → 승인자 시점의 MY APPROVAL 대시보드가 새 창으로 열림(방금 요청한 건이 NEW APPROVAL 첫 카드) → 카드를 눌러 `승인하기` → 구성 Feature 상태(APPROVED~RELEASED인지) 확인 → `승인하기` → 확인 창 `확인` → Lifecycle `PROPOSED → APPROVED`(상품 구성 승인) (운영자 요청, 2026-10-16. 이전 승인 진행 모달은 제거) | Lifecycle 상태가 `APPROVED`로 변경, 두 창에 함께 반영 |
+
+Step 12는 실제 검증·승인 절차를 재현하지 않는 시연용 시각 효과이다. 별도의 승인·Gate 화면이나 상태 체계를 추가한 것이 아니라 상세 화면의 `승인 요청` 버튼과 모달 애니메이션으로만 구현하며, 전이는 `RELEASED`까지만 진행한다.
 
 Catalog 등록과 Feature 매핑 UI는 연결된 Figma SVG를 시각 기준으로 사용한다. Figma와 v0.7의 입력 항목이 다르면 v0.7에서 요구한 정보가 누락되지 않도록 화면을 보완한다.
+
+Scene 1B의 화면 구조·배치는 Figma를 유지하되 표시 속성명과 값은 v0.81 데이터셋을 우선한다. `Control Point`는 Feature 제어 속성으로 표시하며 충돌 사유로 사용하지 않는다. `EXCLUDES` 대상 Feature가 동시에 선택된 경우에만 구성 충돌로 차단하고, `REQUIRES`는 Catalog 외 차량/BOM 기준 충족 여부를 이 화면만으로 확정할 수 없으므로 확인 경고로 표시하되 등록을 차단하지 않는다.
+
+Scene 1B 기준 결과 데이터는 `CAT-00013 Beginner Care Pass`이며 KR / NX4 PE / Premium, Catalog 버전 1.1.0, 상품 Tag `care, safety`, 판매 유형 `구독`, Owner `선행상품기획팀`, Lifecycle `RELEASED`, Catalog Type `PACKAGE`, 유효기간 2026-09-22~2027-08-31이다. 연결 Feature는 `FEAT-00022 전방 안전거리 3단계`, `FEAT-00023 급가속 억제`, `FEAT-00024 IC·JC 경로 사전안내`이다.
+
+단, 신규 등록 화면은 저장 시 Catalog 버전을 `1.0.0`, Lifecycle 상태를 `PROPOSED`로 자동 생성하므로 화면에서 등록한 결과는 위 기준 결과의 버전(1.1.0)·Lifecycle(RELEASED)과 다르다. 이 차이의 처리는 미결정 사항에 기록했다.
 
 ### Scene 2 정책 적용 및 상품 활성화
 
@@ -111,26 +123,27 @@ Operation Web 조작보다 주행 영상과 IVI 동기화가 중심인 Scene이�
 
 v0.7은 IVI 1대로 A와 B를 순차 시연하고, 차량에서 수집한 텔레메트리를 대시보드에서 비교하는 방식이다.
 
-### Scene 1 A/B 정책 등록 및 배포
+Operation Web의 A/B Test 메뉴는 우리 화면(목록·등록·상세)으로 만들고, 저장과 실행은 Unleash 관리 API로 한다(운영자 결정, 2026-10-14. 시나리오 v0.8은 Unleash 관리 UI로 대체 시연을 전제로 하나, 화면을 플랫폼과 같은 모양으로 맞추기 위해 바꿈). 등록 화면은 시나리오 v0.81 Scene 1 Step 2의 입력(정책명, 대상 Feature, 대상 그룹, 조건 항목별 기준값, 대상군별 배분 비율, 적용 기간)만 받는다. 활성화는 등록과 분리해 상세 화면의 `정책 활성화`(v0.81 Scene 2 Step 1)로 하며, 활성화 시 RC카에 `policy`를 보내 LED를 켜고 디스플레이에 `A/B Test 정책` 수신 흐름을 표시한다. Unleash가 꺼져 있으면 같은 동작의 시연용 데이터(Mock)로 진행한다. Unleash 원본 관리 화면은 `/ab-test/unleash`에 관리자 확인용으로 남겨 두고 상단 사용자 메뉴의 `설정`(`Unleash 관리 화면`)에서 연다(운영자 요청, 2026-10-15). Unleash와 주고받는 내용은 `docs/integration-contract.md`의 `A/B Test (Unleash)` 절에 있다.
+
+### Scene 1 A/B Test 정책 등록 (v0.81)
 
 | Step | Operator 행동 | Operation Web 화면과 표시 | 완료 조건 |
 | --- | --- | --- | --- |
-| 1 | 정책 목록에서 `정책 추가` 선택 | A/B 정책 목록과 추가 버튼 | 등록 화면 진입 |
-| 2 | A/B 정책 정보 입력 | 대상 Feature, 20대 초보 운전자, A 기존 기능, B 개선 기능, 적용 조건·기간 | 필수 정보 입력 |
-| 3 | 정책 등록 선택 | 정책 등록 완료 | 등록 결과 생성 |
-| 4 | 등록한 정책 상세 확인 | A/B 정책 상세정보 | 상세정보 확인 |
-| 5 | 정책 배포 선택 및 완료 확인 | 정책 배포 완료 | 배포 완료 표시 |
+| 1 | A/B Test 화면에서 `정책 추가` 선택 | A/B 정책 목록과 추가 버튼 | 등록 화면 진입 |
+| 2 | 정책 정보 입력 | 입력: 정책명, 대상 Feature, 대상 그룹, 조건 항목별 기준값(조건 항목·비교 기준은 고정), 대상군별 배분 비율, 적용 기간. 표시: 표준 대조군(Variant A, 2D 내비게이션), 비기너 맞춤형 실험군(Variant B, 3D 내비게이션) | 필수 정보 입력 |
+| 3 | `등록하기` 선택 | 정책 등록 완료(비활성 상태로 등록) | 등록 결과 생성 |
 
-### Scene 2 A/B 기능 비교 시연
+등록과 활성화는 별도 단계다. 제공 비율(100%)과 대상군 배정 기준(고객 ID 기준)은 화면에서 입력받지 않고 고정한다.
 
-| Step | 시연 행동 | Operation Web 화면과 표시 | IVI·영상 결과 |
+### Scene 2 A/B Test 정책 활성화 및 기능 비교 (v0.81)
+
+| Step | 시연 행동 | Operation Web 화면과 표시 | IVI 결과 |
 | --- | --- | --- | --- |
-| 1 | A 대상군 정책 적용 후 영상 재생 | 기존 기능 정책 적용 | 기존 UI와 비교용 주행 구간 |
-| 2 | A 기능 결과 확인 | 기존 기능 적용 | 기존 UI 상태 변화 |
-| 3 | A 시연 종료 후 IVI 초기화 | A 시연 완료, IVI 초기화 | 초기 화면 복귀 |
-| 4 | B 대상군 정책 적용 후 동일 영상 재생 | 개선 기능 정책 적용 | 개선 UI와 동일 주행 구간 |
-| 5 | B 기능 결과 확인 | 개선 기능 적용 | 개선 UI 상태 변화 |
-| 6 | 비교 시연 완료 | A·B 비교 시연 완료 | 주행 기본 화면 복귀 |
+| 1 | 정책 상세 확인 후 `정책 활성화` | 정책명, 대상 Feature, 대상 그룹·조건, 대상군 구성 및 배분 비율, 적용 기간 / 정책 활성화 완료(RC카 `policy`, 디스플레이 `A/B Test 정책`) | - |
+| 2 | 표준 대조군(Variant A) 확인 | - | 2D 내비게이션 기반 표준 경로·거리 안내 |
+| 3 | 실험군(Variant B) 확인 | - | 3D 내비게이션 기반 경로·차선 시각화 UI |
+
+순수 대조군은 대상 그룹 유형으로만 정의하고 시연에는 포함하지 않는다. 두 Variant의 안내 시점과 내용은 같고 화면 표현 방식만 다르다.
 
 ### Scene 3 A/B 결과 확인
 
@@ -141,6 +154,61 @@ v0.7은 IVI 1대로 A와 B를 순차 시연하고, 차량에서 수집한 텔레
 | 3 | KPI 비교 | 후보별 KPI 비교 결과 | 비교 결과 표시 |
 | 4 | 개선안 B 선택 | 개선안 선택, 정식 반영 대기 | 선택 결과 기록 |
 
+## Figma 기준 화면 구성 (2026-10-07)
+
+운영자 요청으로 화면 구성과 흐름은 Figma `Demo` 섹션을 기준으로 구현한다. 이 경우 시나리오 v0.8과 달라지는 지점은 아래와 같으며, 업무 의미가 달라지는 차이는 임의로 맞추지 않고 그대로 구현한 뒤 "미결정 사항"에 기록한다.
+
+### 구현하는 화면
+
+| 영역 | Figma 화면 | 동작 |
+| --- | --- | --- |
+| 공통 | 상단 메뉴 `Registry`, `BOM`, `Catalog`, `Policy`, `Kill Switch`, `A/B Test` | `A/B Test`는 Figma 화면이 없어 Policy 화면 구성을 따라 만들고 Unleash로 저장·실행 |
+| Registry | 목록(이전 UI 포맷), 상세, Feature 등록, VC·SW 연결 팝업 | `등록하기`로 PROPOSED 등록 → 상세 화면의 `승인 요청` → 승인 진행 모달(① Topology Gate 판정·Lifecycle 전이, ② 별도 과정인 Baseline 확정 승인) → `RELEASED`, BOM 반영 |
+| BOM | Feature BOM 목록, Feature 상세(SW/HW 탭) | 필터와 페이지 이동, 상세 진입 |
+| Catalog | 목록(필터), 상품 상세, 상품 등록, 매핑 관계 검증 팝업 | `등록하기`로 PROPOSED 등록 후 상세 화면의 `승인 요청`으로 승인 진행 모달 |
+| Policy | 정책 목록, 정책 상세(Policy·구성 Feature 탭) | `정책 배포 승인 요청`을 누르면 `배포완료`로 변경 |
+| Kill Switch | 메인(상단 카드: 이상 감지·승인 요청·월 완료, Feature 이상 감지 표, 검색·필터가 있는 Kill Switch 승인 요청 표, 배포 중 진행률, 위험도 분포), Feature 이상 감지 상세(진행 현황 6단계, 이상 감지 사유, 영향도, 관측 범위 및 검토 상태, 승인 요청), 확인 팝업 (2026-10-14 디자인) | 상세에서 승인자를 고르고 `Kill Switch 요청` → 확인 팝업 `확인`을 누르면 상세에 머물며 진행 현황이 `담당자 검토`로 넘어가고 버튼이 `Kill Switch 요청 완료`로 바뀐다. 메인에서는 이상 감지 목록에서 빠지고 승인 요청 목록 맨 위에 `Kill Switch 요청`으로 보인다 |
+| MY APPROVAL (임시) | NEW APPROVAL 카드(Feature ID·버전·이름·요청자·`New`·`PROPOSED › APPROVED`), RECENT APPROVAL 목록, WEEKLY APPROVAL 막대 그래프, 승인하기(Registry 상세 위 패널: 요청자·요청일·Owner·Gate 통과 여부·`APPROVED`) (2026-10-16 전달 이미지 2종) | 헤더 메뉴에는 넣지 않고 상단 사용자 메뉴 `승인 마스터 바로가기`로 연다. 카드를 누르면 승인하기가 열리고 `APPROVED`를 누르면 Lifecycle이 PROPOSED → APPROVED로 바뀌어 NEW APPROVAL에서 빠지고 RECENT APPROVAL 맨 앞에 보인다 |
+
+### 시나리오 v0.8과 달라지는 지점
+
+| 시나리오 | Figma 구현 | 비고 |
+| --- | --- | --- |
+| Scene 1 Step 1: BOM 목록의 `Feature 등록` | `Feature 등록`은 Registry 목록에 있음 | 진입 위치 다름 |
+| Scene 1 Step 2: Version, Lifecycle 입력 | Feature ID 자동 부여, Version·Lifecycle 입력 없음. 설명, ASIL, Tag, 국가·차종·트림, Topology, HW UPG 추가 | 입력 항목 다름 |
+| Scene 1 Step 4~5: `등록` → `등록 완료`, BOM 목록 반영 | `등록하기`로 PROPOSED 등록 → Registry 상세의 `승인 요청`(작성자 김현대) → 승인자 시점의 MY APPROVAL 대시보드가 새 창으로 열리고(방금 요청한 건이 첫 카드) 카드를 눌러 `승인하기` 화면에서 G1 Feature·G2 Requirement·G3 Variant Gate 통과 여부를 확인하고 `승인하기` → 확인 창(명칭·현재 상태·Gate 통과 요약, PROPOSED → APPROVED 변경 안내) `확인` → Lifecycle `APPROVED` → Baseline 확정 승인(BOM 승인자, 별도 승인)은 `시연 Feature Baseline 확정`(사용자 메뉴의 시연용 백도어)으로 새 Baseline ID 발급, BOM 목록 반영. 이후 단계(DEVELOPING~RELEASED)는 말로 설명 (운영자 결정, 2026-10-16. 이전의 승인 진행 모달은 Feature에서 제거) | 결과 상태(`APPROVED`)·반영 흐름 다름 |
+| Scene 1 Step 7: Catalog 목록의 `상품 추가` | Figma 목록에 버튼이 없어 시나리오 문구에 맞춰 버튼만 추가 | Figma에 없는 요소 |
+| Scene 1 Step 9~10: `등록` → `등록 완료`, 목록의 구독 여부·유효기간·Owner 표시 | `등록하기`로 PROPOSED 등록, 이후 조회 화면의 `승인 요청`(Step 12, Feature와 같은 승인 화면 흐름). 목록 열은 Catalog ID, 상품명, 버전, 국가, 차종, Lifecycle, Tag | 결과 상태·표시 열 다름 |
+| Scene 2 Step 1~3: 정책 `적용` → `정책 적용 중` → `정책 적용 완료` | `정책 배포 승인 요청` → `배포완료`. `정책 적용 중/완료` 상태 없음 | 흐름 다름 |
+| Scene 2 Step 4~5: 상품 상태 화면 | Figma 없음 → 구현하지 않음 | 화면 누락 |
+| Scene 4 Step 1: 이상 알림 화면 | Kill Switch 메인의 `Feature 이상 감지` 목록으로 대체 | 해석 필요 |
+| Scene 4 Step 4~6: `Kill` → `비활성화 및 차단` → Safe Default `정책 적용` → `Kill 및 Safe Default 적용 완료` | `Kill Switch 요청` → 확인 팝업 한 번으로 요청하고 진행 현황(이상 감지 → Kill Switch 요청 → 담당자 검토 → Kill Switch 배포 준비 → 배포 중 → 배포 완료)으로 표시. 담당자 검토 이후 단계는 시연에서 진행하지 않고, Safe Default 선택 항목은 없음 | 흐름 다름 |
+| A/B Test | Figma 화면 없음 → 구현하지 않음 | 화면 누락 |
+
+### 구현 중 보완한 사항
+
+- Figma에 없는 SW 불러오기 팝업은 VC 연결 팝업과 같은 형식으로 임의 구성했다.
+- Policy 메뉴는 2026-10-13 재구성 시안에 따라 정책 목록(왼쪽 Search·Owner·상태·Tag·초기화, 오른쪽 표)과 정책 상세(Policy·구성 Feature 탭)로 구성한다. 상세의 Policy 탭은 정책 정보·Catalog 정보·세그먼트·정책 유형·활성화 비율·정책 유효 기간이고, 구성 Feature 탭은 정책 대상 Catalog의 구성 Feature다. Figma의 Metrics와 Safe-default 탭은 화면 정의가 없어 운영자 요청으로 뺐다(2026-10-16). 세그먼트 표의 세 번째 열 제목은 시안에서 `조건 항목`이 반복되어 `연산`으로 썼다. 목록은 시안이 모든 행을 같은 값(PL-00001, CAT-00024)으로 둔 예시라, 데이터셋 Catalog마다 정책 하나(정책명=상품명+구독권/체험권/구매, 상태는 Catalog Lifecycle이 RELEASED이면 `배포완료`)를 만들고 시연 정책 PL-00025를 더했다. 세그먼트·정책 유형·활성화 비율은 시안 값(시연 정책)을 모든 정책에 쓴다.
+- 사용자 메뉴의 `시연 상품 출시 전환`은 시연용 백도어로, 시연 중 등록·구성 승인(APPROVED)한 `Beginner Care Pass 1회 체험`을 RELEASED로 바꾼다. 사양서의 출시 조건(구성 Feature RELEASED, 상품 출시 승인)은 거친 것으로 가정하며 구성 Feature 상태는 바꾸지 않는다. APPROVED가 아니면 바꾸지 않고 안내만 한다(운영자 요청, 2026-10-16).
+- 데모 초기화·RC카 연결 설정·Unleash 관리 화면은 상단 사용자 메뉴의 `설정`에 마우스를 올리면 펼쳐지는 하위 메뉴에 둔다(운영자 요청, 2026-10-16). 사용자 메뉴에는 `설정`과 `승인 마스터 바로가기`가 있다. (Mock 모드 전체 초기화 요구사항)
+- BOM·Catalog·Registry의 표시 값은 데이터셋 v0.81을 사용하고, 데이터셋에 없는 값(Registry 등록자·승인자·등록일, 정책 조건·대상, Kill Switch 위험도·진행률)은 Figma 값을 `src/mocks`의 별도 fixture로 둔다. Figma 값이 placeholder인 곳(Registry 카드 9건의 동일 명칭, Kill Switch 상세의 이상 감지 사유 등)은 그대로 옮긴다.
+- `PROSED` 오타는 데이터셋 표기 `PROPOSED`로 표시한다.
+- Feature 승인은 진행 바 모달 대신 승인자 시점의 `승인하기` 화면에서 한다(운영자 결정, 2026-10-16). Control Plane 사양서 v0.2 기준으로 작성자(김현대)가 정의 승인을 요청하고, Topology가 판정한 G1 Feature·G2 Requirement·G3 Variant Gate Record(판정일·결과·판정 근거 확인 역할)를 Feature 승인자(박승인)가 확인해 `APPROVED`로 전이한다. 별도 승인인 Baseline 확정 승인(BOM 승인자, 시스템 채번·Snapshot 저장)은 승인하기 화면에 두지 않고 `시연 Feature Baseline 확정`(사용자 메뉴의 시연용 백도어)으로 하며 Lifecycle은 바꾸지 않는다(운영자 요청, 2026-10-16). 새 Baseline ID는 BOM의 가장 큰 번호 다음 값(BL-{5자리})을 쓰고 BOM 목록·상세에 반영한다. Catalog의 `승인 요청` 모달은 그대로 둔다.
+- Registry 목록은 이전 UI 포맷(왼쪽 Search·Owner·Lifecycle·Tag·초기화, 오른쪽 표)으로, 데이터셋 Feature Registry의 모든 Feature Version(79건, 시연 중 등록하는 전방 안전거리 3단계 제외)을 보여준다. 상태는 상세설계서 v0.81 기준 Lifecycle로만 표시하며, Figma의 `승인 대기`·`검토 중`·`반려` 상태 열과 필터는 쓰지 않는다. (`승인 대기`는 PROPOSED, `검토 중`은 설계서에 대응하는 Feature 상태가 없고 `반려`는 Feature 정의 승인에 정의되어 있지 않다.) 승인자·등록일은 데이터셋에 없어 Figma 값이다.
+- VC 연결 팝업과 HW UPG 표는 2026-10-16 전달 이미지대로 `UPG VC`·`부품 명칭` 열로 바꿨다(이전 `UPG NO` 열 제거). 부품 명칭은 데이터셋에 없어 VC 앞 8자리(UPG 묶음)별 시연용 이름(예: F211A115 SURROUND VIEW CAMERA)을 쓴다.
+- Registry 상세의 `승인 요청`은 확인 팝업("{승인자}님에게 승인 요청을 보내시겠습니까?", 승인자는 그 Feature의 Registry 승인자 값)에서 `확인`을 누르면 승인자 시점의 MY APPROVAL 대시보드를 새 창으로 열고, 방금 요청한 건이 NEW APPROVAL 첫 카드가 된다(카드를 눌러 승인하기로 이동). 새 창은 요청한 창의 시연 데이터를 받아 같은 상태로 열리고, 승인 결과와 백도어 결과는 두 창에 함께 반영된다. 승인하기 화면 상단 사용자는 그 Feature의 승인자, MY APPROVAL 목록은 기본 승인자(박승인)로 표시한다 (운영자 요청, 2026-10-16)
+- SW 표의 `목적`은 SW_Master의 `목적` 값이다. 이전의 `<Feature 명> 구현` 보완은 쓰지 않는다.
+- Catalog 메뉴 전체(목록·조회·등록)는 운영자 요청에 따라 Figma Demo 시안의 목록 화면 대신 이전 UI 디자인(`design/previous-ui/catalog-lookup-*.webp`)을 쓴다. 왼쪽 `Catalog` 패널(국가·차종·Tag·Lifecycle·Owner 선택, 검색, 상품·구성 Feature 트리, 하단 `상품 등록`)과 오른쪽 영역으로 나뉘고, 오른쪽은 상품을 선택하기 전에는 `상품 조회` 안내, 선택하면 Figma 상세 화면 형태(`상품 조회` 라벨 아래 제목·설명과 회색 패널 상세 정보·적용 정보·적용 조건이 한 흰 박스에, 구성 Feature가 별도 흰 박스에 들어가고 이전 breadcrumb은 없다. 조건에 맞으면 `승인 요청`), `상품 등록`을 누르면 별도 등록 화면으로 이동한다. 등록 화면과 `매핑 관계 검증` 팝업은 이전 UI가 아니라 Figma 최신 시안을 따른다(운영자 요청으로 변경): `기본 정보 입력`(Catalog ID 자동 부여 안내, 상품명, Owner, 설명)·`적용 정보 입력`·`판매 유형`(Type, 유효기간)·`Feature 연결`(Feature 불러오기, `관계 검증` 열), 팝업은 왼쪽 Feature 검색·선택, 오른쪽 선택 Feature 관계 검증과 충돌사유, `등록하기`. 팝업에서 상품 유형과 Feature 수(패키지 2개 이상, 단일 상품 1개)가 맞지 않거나 REQUIRES 대상이 구성에 없으면 등록 전에 확인 팝업을 띄우고, 그대로 등록하면 유형은 Feature 수에 맞게 바뀐다. EXCLUDES 충돌은 등록을 막는다. Figma 최신 시안 중 `판매 유형`(Type) 구역이 없는 한 장은 Type 규칙이 필요해 반영하지 않았다. 데이터와 입력 속성은 현재 구현(v0.81 기준 Catalog 속성)을 유지한다. 이전 UI의 `깊이`, `상위 상품`, `세그먼트`는 현재 속성이 아니라 넣지 않았다.
+- Catalog 상품은 `등록하기`로 PROPOSED(Catalog 버전 1.0.0)로 등록하고, 조회 화면의 `승인 요청`(시나리오 Step 12)은 Feature와 같은 흐름이다: 확인 팝업("{승인자}님에게 승인 요청을 보내시겠습니까?", 승인자는 상품 상세의 `승인자` 값) `확인` → 승인자 시점의 MY APPROVAL 대시보드가 새 창으로 열림(방금 요청한 건이 NEW APPROVAL 첫 카드) → 카드를 눌러 `승인하기` → 구성 Feature 상태(APPROVED~RELEASED인지) 확인 → `승인하기` → 확인 창 `확인` → Lifecycle `PROPOSED → APPROVED`(상품 구성 승인). 승인 버튼은 PROPOSED 상품에만 있고, 구성 Feature 중 PROPOSED(또는 DEPRECATED·RETIRED)가 있으면 승인할 수 없다(Control Plane 사양서: 신규 구성에는 APPROVED~RELEASED Feature Version만 선택). 고객 출시 승인(RELEASED)은 별도 승인이라 이 화면에서 하지 않는다. 실제 검증·승인 절차는 수행하지 않는다. 정책 배포에는 아직 같은 모달이 없다.
+- 시연에서 직접 등록한 Feature와 상품에는 데이터셋 번호 다음 값(FEAT-00187, CAT-00064 등)을 자동 부여한다. 등록한 Feature는 Registry 목록에 `승인 대기`로 들어가고, Catalog 등록의 Feature 불러오기 목록에서 선택할 수 있다.
+- 정책의 대상 상품(CAT-00019 `Beginner Care Pass 1회 체험`)은 이름으로 연결한다. 해당 상품을 등록하기 전에는 정책 화면의 Catalog ID 링크와 `구성 Feature` 탭이 비활성이다.
+- CAT-00013 `Beginner Care Pass`는 예시로 남겼지만 구성 Baseline 중 BL-00028(FEAT-00022)을 뺐기 때문에 구성 Feature가 3건(FEAT-00023, FEAT-00024, FEAT-00145)으로 보인다.
+- Kill Switch 목록·상세는 데이터셋 Beginner Care Pass 구성 Feature(FEAT-00025~00033)를 쓰고, 상세의 Feature 정보·Topology·Catalog는 해당 Feature의 데이터셋 값이다. 위험도·감지 시각·요청 날짜·진행률·위험도 분포(60건)·월 완료(3건, 전월 대비 1건 감소)와 FEAT-00025의 이상 감지 사유·영향 차량·관측 범위는 Figma 값이다(`src/mocks/killSwitchFixtures.ts`). 다른 Feature의 상세 자료는 없어 `-`로 표시한다. 시연 요청 시각은 같은 결과가 나오도록 `2026-10-15 14:25`로 고정한다.
+- 신규 Feature는 Figma에 Version 입력이 없어 `1.0.0`, 등록자·승인자·등록일은 Figma 목록 카드 값(김현대 책임연구원, 박지원 책임연구원, 2026.10.06)으로 고정해 Mock 결과가 항상 같게 한다.
+- Kill Switch 상세의 승인자 선택지는 `김철수 책임연구원` 한 명이다(Figma `[선택칸]`, 디자인의 `김현대 책임연구원`은 요청자인 로그인 사용자와 같아 운영자 요청으로 바꿈). 이전 디자인의 `safe-default`·`(미정)` 입력은 새 디자인에 없어 뺐다.
+- Feature ID와 Baseline ID는 여러 화면에서 Feature BOM 상세로 이동하는 링크다. Catalog 상세의 구성 Feature(Feature ID·Baseline ID)와 Catalog 트리의 구성 Feature 행, Registry 상세의 Baseline ID·의존관계 대상, BOM 상세의 의존관계 대상, Kill Switch의 Feature ID·상세의 Baseline ID·의존관계 대상, Policy의 구성 Feature가 해당한다. Feature ID는 가장 높은 Version의 Baseline으로, 상품 구성 Feature는 Feature ID와 Version이 같은 Baseline으로 이동하며 Baseline이 없으면(`미발급`) 링크가 아니다.
+- 이전 Scene 1B 구현(승인 요청 모달 등)은 `src/legacy/Scene1BApp.tsx`에 보관하고 화면에는 연결하지 않는다.
+
 ## 데모 제어 요구사항
 
 - 현재 시나리오, Scene과 Step을 확인할 수 있어야 한다.
@@ -148,14 +216,38 @@ v0.7은 IVI 1대로 A와 B를 순차 시연하고, 차량에서 수집한 텔레
 - IVI 연동 전에는 체험권 선택, 활성화 완료, 이상 발생과 Safe Default 완료 결과를 데모 제어로 모사할 수 있어야 한다.
 - A/B 비교 전 IVI 초기화와 전체 데모 초기화를 구분한다.
 - 초기화 후 동일한 순서로 반복 시연할 수 있어야 한다.
-- 시나리오 원문에 없는 승인·Gate 화면을 임의로 추가하지 않는다. 워크플로우는 발표자료 또는 내부 처리 설명에만 사용한다.
+- 시나리오 원문에 없는 승인·Gate 화면을 임의로 추가하지 않는다. 워크플로우는 발표자료 또는 내부 처리 설명에만 사용한다. 단, Scene 1 Step 12(Catalog)의 `승인 요청` 버튼과 Lifecycle 전이 애니메이션 모달, Feature 정의 승인을 위한 `승인하기` 화면(MY APPROVAL)은 운영자 요청으로 허용한다.
 
 ## 미결정 사항
 
+- MY APPROVAL: 이미지의 카드·목록 값(FEAT-00001 v2.1.0 `원격 스마트 주차 보조`, CAT-00323 등)은 반복된 예시라 카드는 실제로 승인 요청을 보낸 Feature·상품만(PROPOSED 전체가 아님, 운영자 요청 2026-10-16), RECENT APPROVAL은 데이터셋의 RELEASED Catalog·Feature로 채웠다. 승인일·주간 승인 건수·Gate 통과일·요청자 소속은 데이터셋에 없어 시연용 값(이미지 값)이다. 이미지의 `PROSED`/`APPLOVED`/`WEEKILY APPLOVAL`/`Regsisrty`는 `PROPOSED`/`APPROVED`/`WEEKLY APPROVAL`/`Registry`로 고쳤고, 승인하기의 경로 표시는 돌아갈 곳에 맞춰 `MY APPROVAL / Registry 상세`로 했다. 이미지의 `Gate 1~3`은 사양서 이름(G1 Feature·G2 Requirement·G3 Variant Gate)으로 표시한다(운영자 요청, 2026-10-16). 승인하기의 `APPROVED`는 Lifecycle만 APPROVED로 바꾸며(Registry 상세의 `승인 요청`은 RELEASED·Baseline 확정까지 진행) 두 흐름의 관계, `전체보기` 목록 화면, 승인 대상(Catalog·Kill Switch 포함 여부), 헤더 메뉴 위치는 미정이다
+
+- 신규 등록 상품(`PROPOSED`, `1.0.0`)은 승인하기 화면에서 `APPROVED`(구성 승인)까지만 바뀐다. 기준 결과의 Catalog 버전(`1.1.0`)·`RELEASED`와 다르며, 고객 출시 승인(RELEASED)을 시연에서 어떻게 보여 줄지 결정이 필요하다. 데이터셋의 PROPOSED가 아닌 상품(DEVELOPING 등)에는 승인 요청 버튼이 없다
+- 기존 상품 수정 화면의 Catalog 버전·Lifecycle 상태 편집 규칙 (현재는 종전대로 수정 가능)
+- 실제 팀 마스터 원천 (현재는 v0.82 Owner 값으로 만든 임시 목록)
+- 실제 상품 Tag 원천과 신규 Tag 등록·관리 방식 (현재는 v0.82 상품 Tag 값으로 만든 임시 목록이며, 직접 추가한 Tag는 화면 상태에만 유지)
 - A/B Test 후보 Feature, A·B 차이와 KPI 값
-- v0.7 상품 등록 화면의 `F·Version` 표기가 의미하는 정확한 필드명
+- A/B 대상 Feature: 시나리오 v0.8 Scene 1 Step 2는 `전방 안전거리 3단계`, Scene 2는 내비게이션 안내(차선 변경·우회전) 비교라 서로 다름. 등록 화면은 Step 2의 `FEAT-00022`를 기본값으로 두되, 시연 중 Registry에 등록하기 전에는 목록에 없어 직접 선택해야 한다
+- A/B 대상군: 시나리오 v0.81로 정리됨. A = 표준 대조군(2D 내비게이션), B = 비기너 맞춤형 실험군(3D 내비게이션), 순수 대조군은 시연 제외. 기존 v0.8 기준 등록 정책(A = 순수 대조군)은 Unleash에 남아 있으면 그대로 보이므로 데모 초기화로 지운다
+- A/B 대상 그룹 조건 항목(연령대, 운전 경력, CRM 고객 그룹)은 CRM 연계 전 시연용 임시 항목이다
+- A/B 결과 확인(KPI 비교, 개선안 선택) 화면과 텔레메트리 출처 (시나리오 v0.8에는 없고 v0.7 Scene 3에만 있음)
+- Feature `REQUIRES` 관계가 Catalog 구성 외 차량/BOM 기준에서 충족되는지 판단하는 실제 연동 기준
 - 정책 적용 완료와 IVI 체험권 배너 표시를 연결하는 실제 연동 방식
 - IVI 상품 활성화 결과를 Operation Web에 전달하는 방식
 - 이상 상태 발생 Trigger의 실행 주체와 전달 방식
 - Kill·Safe Default의 실제 차량 적용 결과를 Operation Web에 전달하는 방식
+- RC카 연동: 정책 배포 완료(`policy`)·Kill Switch 승인 요청 확인(`kill`)·데모 초기화(`reset`)에 연결해 구현했다(운영자 요청, `docs/integration-contract.md`). `fault`는 웹에서 연동하지 않기로 했다(운영자 결정). Figma에 없는 `Kill`·Safe Default 적용 단계(Scene 4)와의 연결은 정하지 않았다. 핫스팟 등 주소가 바뀌는 환경의 통신 설정과 발표 전 연결 확인 방식도 미정이다. RC카 디스플레이 화면(`display.html`, 정책·Kill 이벤트의 신호 전달 과정 표시)은 운영자 요청으로 별도 화면으로 만들었다. Jetson이 처리 중간 단계를 알려 주지 않아 중간 단계는 소요 시간에 맞춘 표시이며, 실제 단계별 진행 정보를 받을 방법은 RC카 담당자 확인이 필요하다. 실제 디스플레이 장치로 옮길 때의 전달 방식도 미정이다. 지금은 정책 배포·Kill Switch 요청 버튼을 누르면 PC에 별도 창으로 자동으로 열리며, 실제 디스플레이 연동 시 지울 코드는 README의 `[디스플레이 임시]` 목록에 있다
 - 주행 영상 재생과 IVI 화면 동기화 방식
+- Figma Demo 섹션(2026-10-07)이 시나리오 v0.8과 달라지는 지점 전체 (위 "시나리오 v0.8과 달라지는 지점" 표). Figma의 승인 요청 흐름을 따를지 시나리오의 등록·적용·Kill 흐름을 따를지
+- Baseline 확정 승인의 반려 처리와 BOM 승인자 표시 (설계서: BOM 승인자는 정의 승인자와 분리. 현재는 `시연 Feature Baseline 확정`(사용자 메뉴의 시연용 백도어)으로 처리하며 BOM 승인자 화면은 없음), Feature 정의 승인 반려 처리. 시연 중 등록한 Feature는 APPROVED에서 멈추므로 RELEASED 기준 결과와 다르다
+- Registry 승인자(박지원/김지민) 불일치와 Feature 정의 승인 반려의 표기·처리 (설계서에 정의 없음)
+- 데이터셋에 없는 Registry 등록자·승인자·등록일의 확정 값
+- Catalog 등록 화면 후보안: Type·판매 유형을 포함한 안과 유효기간을 적용 정보에 두는 안 중 확정안 (현재는 Type 포함안으로 구현)
+- Policy 적용 기간 문구(Figma 24시간 vs 시나리오 v0.8 체험권 활성화 시점부터 해당 주행 종료까지), 정책의 대상 상품을 이름이 아닌 ID로 연결하는 방법
+- Kill Switch의 시나리오 대상(전방 안전거리 3단계)과 예시 Feature(FEAT-00025 전방 안전거리 확대)의 차이
+- Kill Switch 디자인(2026-10-14)의 불일치: 상세 화면 상단 경로가 `Registry / Registry 상세`로 되어 있으나 Kill Switch 화면이라 `Kill Switch / Feature 이상 감지 상세`로 구현했다. 메인 `이상 감지` 카드 숫자(1)와 표 건수(3)가 다르게 그려져 있어 카드는 요청 전 이상 감지 건수로 계산한다. 요청 직후 목록 상태는 `Kill Switch 요청`, 상세 진행 현황은 `담당자 검토` 진행 중으로 디자인과 같게 두었다
+- Kill Switch 메인의 `위험도 분포` 기간 선택(`전체` 외 선택지)과 배포 중 시각 새로고침 동작
+- 시연에서 직접 등록한 Feature·상품의 ID 부여 방식(현재 다음 번호 자동 부여)과 승인 후 BOM·Catalog 반영
+- Feature 상세의 `Feature 버전 변경` 버튼 동작 (Figma에서 비활성 표시만 있음)
+- Kill Switch 승인 요청 이후의 실제 담당자 검토·배포 처리와 Safe Default 적용 단계. 시연에서 진행 현황은 요청 후 `담당자 검토`에서 멈추고, 이후 단계(배포 준비~배포 완료)는 발표자가 말로 설명한다(운영자 결정, 2026-10-15. 이전의 `배포 진행 보기 (시연)` 시각효과는 제거). RC카 `kill` 이벤트(→ IVI 정차 안내)는 확인 팝업의 `확인`을 누를 때 보낸다
+- Feature 등록 시 Version 입력 여부와 신규 Feature의 초기 Version (현재 `1.0.0`)

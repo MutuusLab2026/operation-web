@@ -8,6 +8,7 @@
 | 주 시나리오 | [`완료보고 Demo 상세 시나리오_기능제어 및 Kill Switch_v0.7.docx`](../../00_자료/03_WP3/Demo%20계획/완료보고%20Demo%20상세%20시나리오_기능제어%20및%20Kill%20Switch_v0.7.docx) | Operation Web과 IVI·영상 사이에 필요한 Step별 결과 |
 | 주 워크플로우 | [`PoC1_Workflow_v0.33.html`](../../00_자료/03_WP3/Workflow/PoC1_Workflow_v0.33.html) | 정책 전달, 차량 판단, 실제 실행·차단 처리 흐름 |
 | IVI 기술 구성 | IVI 담당자가 공유한 React·Node.js Mock Server·HTTP endpoint·SSE 구성표 | 현재 확인된 통신 방식과 Mock 서버 구성 |
+| RC카 HTTP 서버 규격 | RC카 담당자가 전달한 `Operation Web → RC카 전송 규격`(2026-10-13, 같은 프로젝트의 IVI-WEB 연동 채팅에 관련 대화) | `RC카 LED 이벤트` 절 |
 
 주 시나리오, `scenario-map.md` 또는 주 워크플로우가 변경되면 이 문서의 `시나리오상 필요한 연동`을 함께 검토한다. IVI 담당자가 endpoint·event 명세를 수정하거나 정식 연동 문서를 전달하면 `현재 확인된 범위`와 `담당자와 확인할 항목`을 함께 갱신한다. IVI 기술 구성표는 아직 저장소에 없으므로 정식 문서가 저장되면 이 표를 실제 파일 경로로 교체한다.
 
@@ -15,7 +16,7 @@
 
 이 문서는 새로운 연동 규격을 정의하지 않는다. Operation Web과 IVI·차량 Runtime·RC카를 연결할 때 기존 구현과 상세 정의서에서 확인해야 할 항목을 기록한다.
 
-HTTP, SSE, endpoint, event 이름과 데이터 형식은 현재 확정하지 않는다. IVI 담당자가 구현 중인 Mock 서버 규격과 기존 플랫폼 자료를 확인한 뒤 합의된 내용만 이 문서에 추가한다.
+IVI와의 HTTP, SSE, endpoint, event 이름과 데이터 형식은 현재 확정하지 않는다. RC카 쪽은 아래 `RC카 LED 이벤트` 절의 규격을 전달받아 확정했다. IVI 담당자가 구현 중인 Mock 서버 규격과 기존 플랫폼 자료를 확인한 뒤 합의된 내용만 이 문서에 추가한다.
 
 ## 현재 확인된 범위
 
@@ -25,7 +26,7 @@ HTTP, SSE, endpoint, event 이름과 데이터 형식은 현재 확정하지 않
 | IVI 상태 전달 | Server-Sent Events 사용 예정 | IVI 담당자 확인 필요 |
 | IVI Mock 서버 | Node.js 내장 HTTP Server 사용 | 공동 사용 가능 여부 확인 필요 |
 | Operation Web 독립 실행 | 외부 시스템 없이 가상 데이터로 시나리오 재현 | 구현 대상 |
-| 차량 Runtime·RC카 연결 | 구체적인 전달 경로 미확정 | 추가 확인 필요 |
+| 차량 Runtime·RC카 연결 | RC카는 Jetson의 HTTP 서버 `POST /event`로 전달(아래 절) | 규격 확정, 화면 동작과의 연결 미정 |
 
 ### IVI 기술 구성 참고
 
@@ -63,6 +64,103 @@ IVI 기술 구성이 변경되면 이 표와 상단의 출처 정보를 함께 �
 | Safe Default | 기본·대체 동작 전환 요청 | 실제 전환 결과 |
 | 초기화 | 데모 실행 상태 초기화 요청 | 각 화면과 장비의 초기 상태 복귀 |
 
+## RC카 LED 이벤트
+
+RC카 담당자가 전달한 규격이다. 값은 그대로 옮겼다.
+
+| 항목 | 내용 |
+| --- | --- |
+| 호출 주체 → 수신 주체 | Operation Web(브라우저) → Jetson의 HTTP 서버 |
+| Method와 endpoint | `POST http://192.168.219.100:8080/event` (주소는 전달받은 값이며 장비가 바뀌면 달라질 수 있음) |
+| Content-Type | `application/json` |
+| 요청 Body | `{"event":"policy"}` 형식. 대상 지정 값은 보내지 않으며 항상 ECU 1~4 전체가 대상 |
+| 성공 | HTTP 성공 응답이고 응답 JSON의 `ok`가 `true` |
+| 실패 | HTTP 오류 응답이고 응답 JSON의 `ok`가 `false` |
+| 응답 시점 | Jetson이 RPi 2대와 Arduino 4대의 ACK를 모두 집계한 뒤 응답 |
+| 접속 조건 | Web UI PC와 Jetson이 같은 네트워크에 연결되어야 함 |
+| CORS | 브라우저에서 직접 호출할 수 있도록 허용됨 |
+
+실제 응답 예시(2026-10-13, `reset` 호출 결과). 규격 문서에는 `ok`만 적혀 있고 나머지 필드는 실제 응답에서 확인한 값이다. Operation Web은 `ok`만 사용한다.
+
+```json
+{"ok":true,"requestId":8,"event":"reset","command":"RESET","target":"all",
+ "startedAt":"2026-10-13T04:46:48.826Z","completedAt":"2026-10-13T04:46:55.921Z",
+ "durationMs":7095,"ack":{"exitCode":0,"targets":[...]}}
+```
+
+응답까지 약 7초가 걸렸다(모든 장비의 ACK 집계). 화면 안내 문구에는 RC카 전달 결과를 표시하지 않는다(진행 과정은 RC카 디스플레이 화면에서 보여 준다).
+
+지원 이벤트:
+
+| event | RC카 동작 |
+| --- | --- |
+| `policy` | 상품 정책 적용: 초록색 순차 점등 |
+| `fault` | 기능 이상: 빨간색 동시 점멸 |
+| `kill` | Kill 정책 적용: 주황색 순차 점등 |
+| `reset` | 전체 LED 소등 및 초기화 |
+
+### 화면 동작과 event의 연결 (구현됨)
+
+| 화면 동작 | 보내는 event | 화면에 보이는 결과 |
+| --- | --- | --- |
+| Policy 상세 `정책 배포 승인 요청` → 배포완료 | `policy` | `정책 배포가 완료되었습니다.` |
+| Kill Switch 상세 `Kill Switch 요청` → 확인 팝업 `확인` | `kill` | `Kill Switch 승인 요청이 접수되었습니다.` |
+| 상단 메뉴 `데모 초기화` | `reset` | `데모를 초기화했습니다.` (Unleash의 A/B 정책도 함께 삭제) |
+| (연결하지 않음) | `fault` | Operation Web에서는 연동하지 않는다(운영자 결정). 규격에는 있으나 웹이 보내지 않는다 |
+
+- RC카 호출이 실패하거나 응답이 없어도(15초 제한) 화면 시연은 그대로 진행하며, 안내 문구에는 성공·실패 모두 RC카 결과를 표시하지 않는다. 실패는 `RC카 연결됨` 배너가 사라지는 것으로 알 수 있고, `RC카 연결 설정`의 `연결 확인`으로 사유를 볼 수 있다.
+- 연동은 **기본으로 꺼져 있다**(Mock, 네트워크 호출 없음). 켜고 주소를 바꾸는 방법은 두 가지이며, 설정한 값은 이 브라우저에 저장되어 다시 열어도 유지된다(데모 초기화로는 지워지지 않는다). 화면 왼쪽 아래의 `RC카 연결됨 · 주소` 배너는 연동을 켜 두는 것만으로는 뜨지 않고, **RC카가 실제로 동작할 때만** 표시된다. 서버가 응답하는 것만으로는 부족하고 `reset` 이벤트가 성공해야 한다. 연동을 켜거나 다시 닿을 때 `reset`을 한 번 보내 확인하고(LED를 모두 끈다), 이후 5초마다 같은 주소에 GET만 보내(이벤트 아님, 3초 안에 응답이 없으면 연결 안 됨) 서버가 살아 있는지 본다. 이벤트를 보낼 때마다 그 결과로 바로 갱신하며, 서버는 응답하나 이벤트가 실패(예: HTTP 502, 처리 중 409)하면 배너를 숨긴다. 이때 진행 중인 LED 동작을 끄지 않도록 `reset`을 자동으로 다시 보내지 않으며, 다음 이벤트가 성공하거나 `RC카 연결 설정`의 `연결 확인`이 성공하면 다시 표시한다. `reset` 확인은 연동을 켤 때와 응답이 없던 서버에 다시 닿을 때만 한 번 보낸다. 성공 응답의 `ack.targets`에서 장치별 ACK 문자열(`response='ACK PRODUCT_ON_FRONT'` 등)을 꺼내 RC카 디스플레이 화면(`display.html`)에 전달하며, 이 메시지 규격은 `src/display/protocol.ts`에 있다. 실제 Jetson은 GET에 404로 응답하며 서버가 응답하면 닿는 것으로 본다. 탭이 숨겨져 있는 동안은 확인을 쉬고 다시 보일 때 바로 확인한다.
+  - 상단 사용자 메뉴의 `설정` `RC카 연결 설정`: Wi-Fi 환경이 달라졌을 때 Jetson 터미널에서 `hostname -I`로 IP를 확인해 입력하고 `완료`. `연결 확인`은 `reset`을 한 번 보내 응답을 확인하며, `연동 끄기`도 있다.
+  - 주소 끝에 `?rc`(기본 주소) / `?rc=주소:포트` / `?rc=off`.
+  - 기본 주소는 전달받은 규격의 값(`192.168.219.100:8080`)이다.
+- 브라우저가 호출하므로 Web UI는 `http://`로 열어야 한다(`https://` 화면은 혼합 콘텐츠 제한으로 호출할 수 없다). 같은 네트워크 조건은 위 표와 같다.
+- 구현: `src/adapters/rcCarAdapter.ts`(켜짐 여부와 주소), `httpRcCarAdapter.ts`(실제 호출), `mockRcCarAdapter.ts`(Mock).
+
+환경별 통신 설정(핫스팟 등 주소가 바뀌는 환경)은 아직 정하지 않았다.
+
+### RC카 → IVI 배너 (IVI 쪽 구현, 2026-10-14)
+
+IVI 서버(`001_IVI/ivi-app-mock-trigger-3d-2026-10-14`)가 Jetson의 `http://192.168.219.100:8080/ivi/events`(SSE)에 먼저 연결해 이벤트를 받는다. Operation Web이 보낸 `policy`의 LED 동작이 끝나면 IVI 초기 화면에 체험권 배너(`offer`)가, `kill`이 끝나면 주행 화면에 정차 안내(`notification`)가 자동으로 뜬다. Operation Web은 이 과정에 관여하지 않으며 추가 설정이 없다. LED 종료 시점은 Jetson이 펌웨어 동작 길이(13초)로 계산한다. IVI 화면 상태가 맞지 않으면(`offer`는 초기 화면, `notification`은 주행 중일 때만) IVI가 이벤트를 버리고 로그만 남긴다. Jetson 주소가 바뀌면 IVI 실행 전 `IVI_RC_EVENTS_URL`을 설정한다. 연결 상태는 IVI의 `/health`의 `rcLink.connected`로 확인한다.
+
+## IVI 이벤트 (A/B Test)
+
+A/B 정책을 활성화하면 Operation Web이 IVI 서버(IVI Mock `ivi-app-mock-trigger-3d-ab-2026-10-15` 이후)에 이벤트를 직접 보낸다(운영자 요청, 2026-10-16). 구현: `src/adapters/iviTriggerAdapter.ts`.
+
+| 항목 | 값 |
+| --- | --- |
+| 주소 | 기본 `http://127.0.0.1:4174/mock/trigger`(같은 PC). IVI를 다른 기기에서 띄우면 IVI 시작 로그의 `trigger from network` 주소를 `RC카 연결 설정`의 `IVI 서버 주소`(또는 웹 주소 끝 `?ivi=IP[:포트]`)에 넣는다. 브라우저에 저장 |
+| 방식·본문 | `POST`, `Content-Type: application/json`, `{"event":"ab"}` |
+| 보내는 시점 | A/B 정책 상세의 `정책 활성화` (RC카 `policy`와 함께) |
+| 응답 | 성공 `200 {"status":"ok","state":"driving"}`, IVI가 받을 수 없는 화면이면 `409`(초기 화면·Safe Default 안내·목적지 화면에서만 받음), 잘못된 event `400` |
+| IVI 동작 | 화면 전체를 A(왼쪽, 2D 지도)·B(오른쪽, 3D)로 나누고 코스 처음부터 주행 |
+| 조건 | IVI 서버가 켜져 있고 브라우저에서 그 주소로 닿을 것 |
+
+- 브라우저가 직접 보내므로 Operation Web을 다른 서버(예: 사내 프록시 주소)에서 열어도 요청은 발표 PC의 127.0.0.1로 간다.
+- 다른 출처 요청이라 IVI 서버가 CORS를 허용해야 하며, 2026-10-15 전달본은 `/mock/trigger`와 `/health`에 CORS(사설망 접근 포함)를 허용한다. 2026-10-14 전달본에는 `ab`와 CORS가 없어 동작하지 않는다.
+- Operation Web을 `https://`(예: 사내 프록시 주소)로 열면 브라우저가 `http://<IP>` 요청을 막을 수 있다(`127.0.0.1`은 허용).
+- 실패(IVI 꺼짐, 409, CORS 거부)해도 웹 시연은 그대로 진행하고 브라우저 콘솔에만 `[IVI] ab 이벤트 실패`를 남긴다.
+
+## A/B Test (Unleash)
+
+A/B Test 화면은 Unleash(로컬 Docker, `unleash/docker-compose.yml`, Unleash 7.6.3 / Apache-2.0)를 저장소와 실행 엔진으로 쓴다. Operation Web 서버(Vite dev·preview)가 `/unleash-api/...`를 Unleash 관리 API `/unleash/api/admin/...`로 넘기며 로컬 시연용 관리자 토큰을 붙인다. 브라우저에는 토큰이 없다. 코드는 `src/adapters/abTestAdapter.ts`에 있다.
+
+| 화면의 항목 | Unleash 대응 |
+| --- | --- |
+| A/B 정책(Policy ID) | 플래그(`default` 프로젝트, 유형 `experiment`). 이름 `AB.<Feature ID>.<번호>` |
+| A/B 정책 삭제 | `DELETE /projects/default/features/<이름>`(보관) → `POST /projects/default/delete`(완전 삭제) → `DELETE /segments/<id>` |
+| 정책명 | 플래그 설명 |
+| 대상 Feature | 플래그 이름의 Feature ID |
+| 대상 그룹·조건 | Segment(이름 `seg.<Policy ID>`, 설명 = 대상 그룹, 조건 = Segment 조건) |
+| 조건 항목 | Context 필드 `ageGroup`(연령대), `drivingYears`(운전 경력), `customerGroup`(CRM 고객 그룹). 없으면 등록 시 만든다 |
+| 제공 비율, 대상군 배정 기준 | `production` 환경의 `flexibleRollout` 전략 `rollout`, `stickiness`(`userId`/`sessionId`/`random`) |
+| 대상군 A·B, 배분 비율 | 같은 전략의 Variant `A`, `B`(가중치 합 1000). payload(JSON)에 대상군 이름과 적용 내용 |
+| 적용 기간 | 전략 조건 `currentTime` `DATE_AFTER`(시작일 0시, 한국 시간)·`DATE_BEFORE`(종료일 다음 날 0시) |
+| 활성화 / 비활성화 | `production` 환경 켜기 / 끄기 |
+
+- Unleash가 응답하지 않으면 같은 동작을 하는 Mock으로 진행하고 화면에 `시연용 데이터(Unleash 미연결)`를 표시한다. Mock은 데모 초기화로 비워진다.
+- 정책을 활성화하면(등록과 함께 또는 상세의 `정책 활성화`) RC카에 `policy`를 보내고 디스플레이 화면에는 `A/B Test 정책`으로 표시한다.
+- 차량(IVI)이 Unleash에서 Variant를 받아 화면을 바꾸는 연동(SDK·Frontend API, 클라이언트 토큰)은 이 저장소 범위가 아니며 정하지 않았다.
+
 ## 결과 표시 원칙
 
 아래 구분은 신규 상태명을 만드는 것이 아니라 기존 PoC 시나리오에서 서로 다른 결과를 혼동하지 않기 위한 것이다.
@@ -86,7 +184,7 @@ UI와 Mock 구현에서는 위 결과를 표현하되, 저장 값과 메시지 �
 | 각 event의 데이터와 발생 조건 | 미정 |
 | 차량 ID, Feature ID, 정책 버전의 기존 필드명 | 미정 |
 | 체험권 수락 결과 전달 방식 | 미정 |
-| 차량 Runtime·RC카 결과 전달 방식 | 미정 |
+| 차량 Runtime·RC카 결과 전달 방식 | 합의됨: 위 `RC카 LED 이벤트` 절의 HTTP 응답 `ok` |
 | 연결이 끊겼을 때 현재 상태를 다시 확인하는 방식 | 미정 |
 | 데모 전체 초기화 방식과 실행 주체 | 미정 |
 

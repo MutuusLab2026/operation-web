@@ -1,0 +1,45 @@
+import type { BomItem } from '../domain/bom'
+import type { Catalog } from '../domain/catalog'
+import type { RegistryItem } from '../domain/registry'
+
+// Registry 상세의 `승인 요청`은 승인 화면을 새 창으로 연다. 시연 데이터는 창마다 메모리에만 있으므로
+// 같은 브라우저의 창끼리 Registry·BOM 반영·Catalog·승인 이력을 주고받아 맞춘다(BroadcastChannel, 서버 없음).
+//  - 새 창: 열리자마자 `need`를 보내고, 다른 창이 보낸 `snapshot`으로 자기 데이터를 바꾼다.
+//  - 어느 창이든 승인·Baseline 확정을 하면 바뀐 `snapshot`을 보내 다른 창도 같은 상태가 된다.
+export type ApprovalSnapshot = {
+  registryItems: RegistryItem[]
+  liveBom: BomItem[]
+  catalogs: Catalog[]
+  approvedInDemo: ApprovedInDemo[]
+  // 승인 요청을 보낸 순서(최근이 앞). MY APPROVAL의 NEW APPROVAL 카드를 이 순서로 맨 앞에 둔다. 없으면 받는 창의 값을 유지한다.
+  requested?: ApprovalRequestKey[]
+}
+
+export type ApprovalRequestKey = { kind: 'FEAT' | 'CAT'; key: string }
+
+// 시연 중 승인한 건: Feature는 Registry 키, Catalog는 Catalog ID
+export type ApprovedInDemo = { kind: 'FEAT' | 'CAT'; key: string; date: string }
+
+type ApprovalMessage = { type: 'need' } | { type: 'snapshot'; snapshot: ApprovalSnapshot }
+
+const CHANNEL = 'fp-approval'
+export const APPROVAL_WINDOW = 'fp-approval-window'
+
+const open = () => (typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(CHANNEL))
+const channel = open()
+
+export const requestSnapshot = () => channel?.postMessage({ type: 'need' } satisfies ApprovalMessage)
+export const shareSnapshot = (snapshot: ApprovalSnapshot) => channel?.postMessage({ type: 'snapshot', snapshot } satisfies ApprovalMessage)
+
+export const subscribeApprovalSync = (handlers: { onNeed: () => void; onSnapshot: (snapshot: ApprovalSnapshot) => void }) => {
+  if (!channel) return () => {}
+  const listener = (event: MessageEvent<ApprovalMessage>) => {
+    if (event.data?.type === 'need') handlers.onNeed()
+    if (event.data?.type === 'snapshot') handlers.onSnapshot(event.data.snapshot)
+  }
+  channel.addEventListener('message', listener)
+  return () => channel.removeEventListener('message', listener)
+}
+
+// 이 창이 `승인 요청`으로 열린 승인 창인지(주소의 `?approval` 표시)
+export const isApprovalWindow = () => new URLSearchParams(window.location.search).has('approval')

@@ -1,38 +1,552 @@
+import { useEffect, useRef, useState } from 'react'
+import AppHeader, { type MenuKey } from './components/AppHeader'
 import { demoAdapter } from './adapters/demoAdapter'
+import { reportRcResult, useRcCar, useRcLink } from './adapters/rcCarAdapter'
+import { announceRcFinish, announceRcIdle, announceRcStart, autoOpenRcDisplayWindow } from './adapters/rcDisplayChannel'
+import RcCarSettingsModal from './components/RcCarSettingsModal'
+import type { RcCarEvent } from './adapters/types'
+import { DEFAULT_BOM_LIST_FILTERS, getNextBaselineId, type BomItem, type BomListFilters } from './domain/bom'
+import {
+  NEW_CATALOG_LIFECYCLE,
+  NEW_CATALOG_VERSION,
+  getNextCatalogId,
+  type Catalog,
+  type Feature,
+} from './domain/catalog'
+import type { KillSwitchState } from './domain/killSwitch'
+import type { Policy } from './domain/policy'
+import { getNextFeatureId, type RegistryDraft, type RegistryItem } from './domain/registry'
+import { bomItems } from './mocks/bomFixtures'
+import { createEmptyCatalog, initialCatalogs } from './mocks/catalogFixtures'
+import { KILL_REQUEST_TIME, createInitialKillSwitchState } from './mocks/killSwitchFixtures'
+import { POLICY_DEPLOYED_DATE, createInitialPolicies } from './mocks/policyFixtures'
+import { REGISTERED_DATE, REGISTRANT, REGISTRY_APPROVER, createInitialRegistryItems, datasetFeatureIds } from './mocks/registryFixtures'
+import { BomDetailPage, BomListPage } from './pages/BomPages'
+import { CatalogApprovalView, CatalogWorkspacePage } from './pages/CatalogPages'
+import { KillSwitchDetailPage, KillSwitchMainPage } from './pages/KillSwitchPages'
+import { PolicyDetailPage, PolicyListPage } from './pages/PolicyPages'
+import { RegistryDetailPage, RegistryListPage, RegistryRegisterPage } from './pages/RegistryPages'
+import { BomNavProvider, type BomNav } from './bomNav'
+import { CatalogRegisterPage } from './pages/CatalogRegisterPage'
+import { UnleashConsolePage } from './pages/UnleashConsolePage'
+import { ApprovalPanel, CatalogApprovalPanel, MyApprovalPage, type RecentApproval } from './pages/MyApprovalPage'
+import { APPROVAL_DATE, APPROVER_NAME } from './mocks/approvalFixtures'
+import { APPROVAL_WINDOW, isApprovalWindow, requestSnapshot, shareSnapshot, subscribeApprovalSync, type ApprovalRequestKey, type ApprovalSnapshot, type ApprovedInDemo } from './adapters/approvalSync'
+import { DEFAULT_APPROVER } from './mocks/figmaFixtures'
+
+// 시연에서 직접 등록하는 상품(시나리오 Scene 1B, 데이터셋 CAT-00019)
+const DEMO_CATALOG_NAME = 'Beginner Care Pass 1회 체험'
+import { AbTestDetailPage, AbTestListPage, AbTestRegisterPage, type AbFeatureOption } from './pages/AbTestPages'
+import { resetAbPolicies } from './adapters/abTestAdapter'
+import { sendIviEvent } from './adapters/iviTriggerAdapter'
+import type { AbPolicy } from './domain/abTest'
+import type { DisplayEvent } from './display/protocol'
+import { fromPath, toPath, type Route } from './routes'
+
+// MY APPROVAL은 아직 헤더 메뉴가 없어 어느 메뉴도 강조하지 않는다.
+const menuOf = (route: Route): MenuKey | null => {
+  if (route.name === 'my-approval' || route.name === 'approval-detail' || route.name === 'catalog-approval') return null
+  if (route.name.startsWith('registry')) return 'registry'
+  if (route.name.startsWith('bom')) return 'bom'
+  if (route.name.startsWith('catalog')) return 'catalog'
+  if (route.name.startsWith('policy')) return 'policy'
+  if (route.name.startsWith('ab')) return 'ab'
+  return 'kill'
+}
+
+const menuHome: Record<MenuKey, Route> = {
+  registry: { name: 'registry-list' },
+  bom: { name: 'bom-list' },
+  catalog: { name: 'catalog-list' },
+  policy: { name: 'policy-list' },
+  kill: { name: 'kill-main' },
+  ab: { name: 'ab-list' },
+}
+
+// Registry 등록 화면의 관계 대상은 `FEAT-00145 (5.4.2)` 형태로 입력되므로 Feature ID만 남긴다.
+const toFeatureId = (text: string) => /FEAT-\d+/.exec(text)?.[0] ?? text.trim()
+
+// 등록한 Registry 항목을 BOM 항목으로 바꾼다. (Baseline 확정 승인 뒤 BOM에 저장되는 Snapshot)
+const toBomItem = (item: RegistryItem): BomItem => ({
+  baselineId: item.baselineId,
+  featureId: item.featureId,
+  featureName: item.name,
+  featureDescription: item.description,
+  requirementId: item.requirementId,
+  version: item.version,
+  lifecycle: item.lifecycle,
+  owner: item.owner,
+  tags: item.tags,
+  asil: item.asil,
+  upgVc: item.hwVcs[0]?.upgVc ?? '',
+  country: item.country,
+  vehicleModel: item.vehicleModel,
+  trim: item.trim,
+  functions: item.sw,
+  controlPoints: item.controlPoints,
+  relations: item.relations,
+})
+
+// 시연 중 등록한 Feature는 Catalog 등록의 Feature 선택 목록에서 쓸 수 있게 Feature 형태로 바꾼다. (Baseline은 승인 후 발급되므로 없음)
+const toFeature = (item: RegistryItem): Feature => ({
+  id: item.featureId,
+  name: item.name,
+  description: item.description,
+  country: item.country,
+  vehicleModel: item.vehicleModel,
+  trim: item.trim,
+  version: item.version,
+  lifecycle: item.lifecycle as Feature['lifecycle'],
+  owner: item.owner,
+  tags: item.tags,
+  controlPoints: item.controlPoints,
+  relations: item.relations,
+})
 
 function App() {
+  // 화면 이동은 브라우저 주소와 맞춘다. (뒤로가기·앞으로가기, 새로고침, 주소 직접 입력)
+  const [rawRoute, setRoute] = useState<Route>(() => fromPath(window.location.pathname))
+  const rc = useRcCar()
+  const rcLink = useRcLink()
+  const [rcSettingsOpen, setRcSettingsOpen] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [registryItems, setRegistryItems] = useState<RegistryItem[]>(createInitialRegistryItems)
+  // MY APPROVAL에서 시연 중 승인한 건(Registry 키와 승인일, 최근이 앞). 데모 초기화로 비운다.
+  const [approvedInDemo, setApprovedInDemo] = useState<ApprovedInDemo[]>([])
+  // 시연 중 승인 요청을 보낸 순서(최근이 앞). NEW APPROVAL 카드 순서에 쓴다.
+  const [requested, setRequested] = useState<ApprovalRequestKey[]>([])
+  // 시연 중 Baseline 확정 승인을 받아 BOM에 반영된 Feature
+  const [liveBom, setLiveBom] = useState<BomItem[]>([])
+  const [bomFilters, setBomFilters] = useState<BomListFilters>(DEFAULT_BOM_LIST_FILTERS)
+  const [catalogs, setCatalogs] = useState<Catalog[]>(initialCatalogs)
+  const [catalogDraft, setCatalogDraft] = useState<Catalog>(createEmptyCatalog)
+  const [policies, setPolicies] = useState<Policy[]>(createInitialPolicies)
+  const [policyDeploying, setPolicyDeploying] = useState(false)
+  const [killState, setKillState] = useState<KillSwitchState>(createInitialKillSwitchState)
+  // `승인 요청`으로 새로 열린 승인 창은 요청한 창의 데이터를 받을 때까지(최대 1.5초) 기다린다.
+  const [syncing, setSyncing] = useState(isApprovalWindow)
+
+  // 승인 창과 요청한 창이 같은 Registry·BOM 반영·승인 이력을 보도록 맞춘다(adapters/approvalSync.ts).
+  const snapshotRef = useRef<ApprovalSnapshot>({ registryItems, liveBom: [], catalogs: initialCatalogs, approvedInDemo: [] })
+  useEffect(() => {
+    return subscribeApprovalSync({
+      onNeed: () => shareSnapshot(snapshotRef.current),
+      onSnapshot: (snapshot) => {
+        setRegistryItems(snapshot.registryItems)
+        setLiveBom(snapshot.liveBom)
+        setCatalogs(snapshot.catalogs)
+        setApprovedInDemo(snapshot.approvedInDemo)
+        if (snapshot.requested) setRequested(snapshot.requested)
+        setSyncing(false)
+      },
+    })
+  }, [])
+  useEffect(() => {
+    if (!syncing) return
+    requestSnapshot()
+    const timer = window.setTimeout(() => setSyncing(false), 1500)
+    return () => window.clearTimeout(timer)
+  }, [syncing])
+
+  // 정책의 대상 상품은 이름으로 찾는다. 시연 중 등록한 상품의 ID는 자동 부여되어 정책의 Catalog ID와 다를 수 있다.
+  // 정책의 대상 Catalog: 데이터셋 Catalog는 ID로, 시연 중 직접 등록한 상품은 이름으로 찾는다.
+  const catalogOfPolicy = (policy: Policy) => catalogs.find((catalog) => catalog.id === policy.catalogId) ?? catalogs.find((catalog) => catalog.name === policy.catalogName)
+
+  const go = (next: Route, message = '') => {
+    const path = toPath(next)
+    if (window.location.pathname !== path) window.history.pushState(null, '', path)
+    setRoute(next)
+    setNotice(message)
+    window.scrollTo(0, 0)
+  }
+
+  useEffect(() => {
+    // 처음 들어온 주소가 `/`이거나 알 수 없는 주소면 Registry 목록 주소로 맞춘다.
+    const initialPath = toPath(fromPath(window.location.pathname))
+    if (window.location.pathname !== initialPath) window.history.replaceState(null, '', initialPath)
+    // 같은 이름의 창(승인 창)을 다시 열 때 이전 스크롤 위치가 남지 않도록 항상 맨 위에서 시작한다.
+    window.history.scrollRestoration = 'manual'
+    window.scrollTo(0, 0)
+    const onPopState = () => { setRoute(fromPath(window.location.pathname)); setNotice(''); window.scrollTo(0, 0) }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
+
+  // 화면 동작 결과를 RC카 LED에 전달한다. 연동이 꺼져 있으면 아무것도 하지 않고, 실패해도 화면 시연은 계속한다.
+  // 안내(toast)에는 업무 결과(`base`)만 보여 주고 RC카 전달 결과는 표시하지 않는다(연결 상태는 우측 하단 배지와 RC카 연결 설정에서 확인).
+  // displayEvent: 디스플레이 화면에 보여 줄 이벤트(기본은 RC카 이벤트와 같음. A/B 정책 활성화는 RC카에 policy를 보내고 화면에는 A/B로 표시)
+  const sendToRcCar = (event: RcCarEvent, base: string, displayEvent?: DisplayEvent) => {
+    // 디스플레이 창이 열려 있으면 진행 상황을 알린다. (policy·kill·A/B만 화면이 있고, reset은 대기 화면으로 돌린다)
+    const shown = displayEvent ?? (event === 'policy' || event === 'kill' ? event : null)
+    const displayId = shown ? announceRcStart(shown, rc.enabled) : null
+    if (event === 'reset') announceRcIdle()
+    setNotice(base)
+    if (!rc.enabled) return
+    void rc.send(event).then((result) => {
+      reportRcResult(result.ok, result.ok || result.reachable)
+      if (displayId !== null) announceRcFinish(displayId, result)
+    })
+  }
+
   const resetDemo = async () => {
     await demoAdapter.reset()
-    window.location.reload()
+    // Unleash의 A/B 정책은 DB에 남으므로 함께 지운다. 실패해도 나머지 초기화는 계속한다.
+    const abResetFailed = await resetAbPolicies().then(() => false, () => true)
+    setRegistryItems(createInitialRegistryItems())
+    setApprovedInDemo([])
+    setRequested([])
+    setBomFilters(DEFAULT_BOM_LIST_FILTERS)
+    setLiveBom([])
+    setCatalogs(initialCatalogs)
+    setCatalogDraft(createEmptyCatalog())
+    setPolicies(createInitialPolicies())
+    setPolicyDeploying(false)
+    setKillState(createInitialKillSwitchState())
+    go({ name: 'registry-list' })
+    sendToRcCar('reset', abResetFailed ? '데모를 초기화했습니다. Unleash의 A/B 정책은 지우지 못했습니다(Unleash 연결 확인).' : '데모를 초기화했습니다.')
+  }
+
+  useEffect(() => { snapshotRef.current = { registryItems, liveBom, catalogs, approvedInDemo, requested } }, [registryItems, liveBom, catalogs, approvedInDemo, requested])
+  // 승인·Baseline 확정 결과를 이 창에 반영하고 다른 창(요청한 창 또는 승인 창)에도 알린다.
+  const applySnapshot = (snapshot: ApprovalSnapshot) => {
+    setRegistryItems(snapshot.registryItems)
+    setLiveBom(snapshot.liveBom)
+    setCatalogs(snapshot.catalogs)
+    setApprovedInDemo(snapshot.approvedInDemo)
+    shareSnapshot({ ...snapshot, requested: snapshot.requested ?? requested })
+  }
+
+  // 승인 요청: 요청 순서 맨 앞에 넣고(다른 창에도 알림), 승인자 시점의 MY APPROVAL 대시보드를 새 창으로 연다.
+  // 대시보드의 NEW APPROVAL 첫 카드가 방금 요청한 건이 된다. 새 창이 막히면(팝업 차단) 이 창에서 이동한다.
+  const sendApprovalRequest = (request: ApprovalRequestKey, sent: string) => {
+    const next = [request, ...requested.filter((entry) => !(entry.kind === request.kind && entry.key === request.key))]
+    setRequested(next)
+    snapshotRef.current = { ...snapshotRef.current, requested: next }
+    shareSnapshot({ registryItems, liveBom, catalogs, approvedInDemo, requested: next })
+    const opened = window.open(`${toPath({ name: 'my-approval' })}?approval`, APPROVAL_WINDOW)
+    if (opened) setNotice(`${sent} 승인 화면이 새 창으로 열렸습니다.`)
+    else go({ name: 'my-approval' }, `${sent} (새 창이 차단되어 이 창에서 승인 화면을 엽니다)`)
+  }
+
+  const allBom = [...liveBom, ...bomItems]
+  const nextBaselineId = getNextBaselineId([...bomItems.map((entry) => entry.baselineId), ...registryItems.map((entry) => entry.baselineId), ...liveBom.map((entry) => entry.baselineId)])
+
+  // 없는 항목의 주소(새로고침으로 시연 데이터가 사라진 경우 등)는 해당 메뉴의 목록 화면으로 돌린다.
+  const route: Route = (() => {
+    if (rawRoute.name === 'registry-detail' && !registryItems.some((entry) => entry.key === rawRoute.key)) return { name: 'registry-list' }
+    if (rawRoute.name === 'catalog-detail' && !catalogs.some((entry) => entry.id === rawRoute.id)) return { name: 'catalog-list' }
+    if (rawRoute.name === 'bom-detail' && !allBom.some((entry) => entry.baselineId === rawRoute.baselineId)) return { name: 'bom-list' }
+    if (rawRoute.name === 'policy-detail' && !policies.some((entry) => entry.id === rawRoute.id)) return { name: 'policy-list' }
+    if (rawRoute.name === 'kill-detail' && !killState.items.some((entry) => entry.key === rawRoute.anomalyKey)) return { name: 'kill-main' }
+    if (rawRoute.name === 'approval-detail' && !syncing && !registryItems.some((entry) => entry.key === rawRoute.key)) return { name: 'my-approval' }
+    if (rawRoute.name === 'catalog-approval' && !syncing && !catalogs.some((entry) => entry.id === rawRoute.id)) return { name: 'my-approval' }
+    return rawRoute
+  })()
+  const routePath = toPath(route)
+  useEffect(() => {
+    if (window.location.pathname !== routePath) window.history.replaceState(null, '', routePath)
+  }, [routePath])
+
+  const submitRegistry = (draft: RegistryDraft) => {
+    const item: RegistryItem = {
+      key: `REG-${String(registryItems.length + 1).padStart(3, '0')}`,
+      featureId: getNextFeatureId([...datasetFeatureIds, ...registryItems.map((entry) => entry.featureId)]),
+      name: draft.name.trim(),
+      description: draft.description.trim(),
+      version: '1.0.0',
+      // 등록하면 PROPOSED로 시작한다. 승인 요청(상세 화면)의 시연용 모달이 끝나면 RELEASED가 되고 Baseline이 확정된다.
+      lifecycle: 'PROPOSED',
+      baselineId: '미발급',
+      registrant: REGISTRANT,
+      approver: REGISTRY_APPROVER,
+      registeredAt: REGISTERED_DATE,
+      owner: draft.owner,
+      asil: draft.asil,
+      tags: draft.tags,
+      controlPoints: draft.controlPoints,
+      country: draft.country,
+      vehicleModel: draft.vehicleModel,
+      trim: draft.trim,
+      relations: draft.relations.filter((relation) => relation.targetFeatureId.trim()).map((relation) => ({ ...relation, targetFeatureId: toFeatureId(relation.targetFeatureId) })),
+      requirementId: '-',
+      hwVcs: draft.hwVcs,
+      sw: draft.sw,
+    }
+    setRegistryItems((current) => [item, ...current])
+    go({ name: 'registry-detail', key: item.key }, `${item.name} Feature가 ${item.featureId}(PROPOSED)로 등록되었습니다. 승인 요청으로 Gate 판정과 승인을 진행하세요.`)
+  }
+
+  // Registry 상세의 `승인 요청`(작성자): 확인 팝업에서 승인자에게 요청을 보내면 MY APPROVAL 대시보드를 새 창으로 연다.
+  const requestApproval = (key: string) => {
+    const target = registryItems.find((entry) => entry.key === key && entry.lifecycle === 'PROPOSED')
+    if (!target) return
+    sendApprovalRequest({ kind: 'FEAT', key }, `${target.approver}님에게 ${target.name}(${target.featureId}) 정의 승인 요청을 보냈습니다.`)
+  }
+
+  // 시연용 백도어(사용자 메뉴 `시연 Feature Baseline 확정`): 시연 중 등록해 정의 승인(APPROVED)까지 받은 Feature에
+  // Baseline 확정 승인(BOM 승인자, 정의 승인과 별도)을 거쳤다고 보고 Baseline ID를 채번해 BOM에 반영한다. Lifecycle은 바꾸지 않는다.
+  const confirmDemoBaselines = () => {
+    const targets = registryItems.filter((entry) => !datasetFeatureIds.includes(entry.featureId) && entry.lifecycle !== 'PROPOSED' && !entry.baselineId.startsWith('BL-'))
+    if (!targets.length) {
+      setNotice('Baseline을 확정할 시연 Feature가 없습니다. Registry에서 등록한 Feature를 먼저 정의 승인(APPROVED)하세요.')
+      return
+    }
+    const base = Number(nextBaselineId.replace('BL-', ''))
+    const confirmed = targets.map((entry, index): RegistryItem => ({ ...entry, baselineId: `BL-${String(base + index).padStart(5, '0')}` }))
+    applySnapshot({
+      registryItems: registryItems.map((entry) => confirmed.find((item) => item.key === entry.key) ?? entry),
+      liveBom: [...confirmed.map(toBomItem), ...liveBom],
+      catalogs,
+      approvedInDemo,
+    })
+    setNotice(`[시연] ${confirmed.map((item) => `${item.name}(${item.featureId}) → ${item.baselineId}`).join(', ')} Baseline을 확정해 BOM에 반영했습니다. (BOM 승인자 확정 승인을 거친 것으로 가정, Lifecycle은 그대로)`)
+  }
+
+  // 승인하기의 `APPROVED`(Feature 승인자): G1~G3 Gate Record를 확인하고 PROPOSED → APPROVED로 전이한다. 화면에 머물러 이어서 Baseline 확정 승인을 할 수 있다.
+  const approveFromMyApproval = (key: string) => {
+    const target = registryItems.find((entry) => entry.key === key && entry.lifecycle === 'PROPOSED')
+    if (!target) return
+    applySnapshot({
+      registryItems: registryItems.map((entry) => (entry.key === key ? { ...entry, lifecycle: 'APPROVED' } : entry)),
+      liveBom,
+      catalogs,
+      approvedInDemo: [{ kind: 'FEAT', key, date: APPROVAL_DATE }, ...approvedInDemo],
+    })
+    setNotice(`${target.name}(${target.featureId}) 정의 승인을 완료했습니다. Lifecycle이 PROPOSED에서 APPROVED로 바뀌었습니다.`)
+  }
+  // 상단 사용자: 승인하기는 그 Feature의 승인자, MY APPROVAL 목록은 기본 승인자(박승인), 그 밖은 작성자(김현대).
+  const headerUser = route.name === 'approval-detail'
+    ? registryItems.find((entry) => entry.key === route.key)?.approver ?? `${APPROVER_NAME} 책임연구원`
+    : route.name === 'catalog-approval' ? DEFAULT_APPROVER
+      : route.name === 'my-approval' ? `${APPROVER_NAME} 책임연구원` : undefined
+  const recentApprovedInDemo: (RecentApproval & { kind: 'FEAT' | 'CAT' })[] = approvedInDemo.flatMap(({ kind, key, date }): (RecentApproval & { kind: 'FEAT' | 'CAT' })[] => {
+    if (kind === 'CAT') {
+      const catalog = catalogs.find((entry) => entry.id === key)
+      return catalog ? [{ kind, id: catalog.id, name: catalog.name, version: catalog.version, baselineId: '-', owner: catalog.owner, date, status: catalog.lifecycle }] : []
+    }
+    const item = registryItems.find((entry) => entry.key === key)
+    return item ? [{ kind, id: item.featureId, name: item.name, version: item.version, baselineId: item.baselineId, owner: item.owner, date, status: item.lifecycle }] : []
+  })
+
+  const submitCatalog = () => {
+    // 패키지는 Feature 2개 이상, 단일 상품은 1개다. 선택한 유형과 연결 Feature 수가 다르면 연결 수에 맞춰 유형을 바꿔 등록한다.
+    const catalogType = catalogDraft.features.length === 1 ? 'SINGLE' : 'PACKAGE'
+    const typeChanged = catalogDraft.catalogType !== catalogType
+    const created: Catalog = {
+      ...catalogDraft,
+      catalogType,
+      id: getNextCatalogId(catalogs),
+      version: NEW_CATALOG_VERSION,
+      // 등록하면 PROPOSED로 시작한다. 승인 요청(조회 화면)의 시연용 모달이 끝나면 RELEASED가 된다.
+      lifecycle: NEW_CATALOG_LIFECYCLE,
+      tags: [],
+      features: [...catalogDraft.features],
+    }
+    setCatalogs((current) => [created, ...current])
+    setCatalogDraft(createEmptyCatalog())
+    const typeNote = typeChanged ? ` 연결한 Feature가 ${created.features.length}개라 상품 유형이 ${catalogType === 'SINGLE' ? '단일 상품' : '패키지'}로 변경되었습니다.` : ''
+    go({ name: 'catalog-detail', id: created.id }, `${created.name} 상품이 ${created.id}(PROPOSED)로 등록되었습니다.${typeNote} 승인 요청으로 구성 승인과 출시 승인을 진행하세요.`)
+  }
+
+  // Catalog 조회의 `승인 요청`: Feature와 같이 MY APPROVAL 대시보드를 새 창으로 연다.
+  const requestCatalogApproval = (id: string) => {
+    const target = catalogs.find((entry) => entry.id === id && entry.lifecycle === 'PROPOSED')
+    if (!target) return
+    sendApprovalRequest({ kind: 'CAT', key: id }, `${DEFAULT_APPROVER}님에게 ${target.name}(${target.id}) 상품 승인 요청을 보냈습니다.`)
+  }
+
+  // Catalog 승인하기의 `승인하기`(상품 구성 승인): PROPOSED → APPROVED. 고객 출시 승인(RELEASED)은 별도 승인이다.
+  const approveCatalogFromMyApproval = (id: string) => {
+    const target = catalogs.find((entry) => entry.id === id && entry.lifecycle === 'PROPOSED')
+    if (!target) return
+    applySnapshot({
+      registryItems,
+      liveBom,
+      catalogs: catalogs.map((entry) => (entry.id === id ? { ...entry, lifecycle: 'APPROVED' } : entry)),
+      approvedInDemo: [{ kind: 'CAT', key: id, date: APPROVAL_DATE }, ...approvedInDemo],
+    })
+    setNotice(`${target.name}(${target.id}) 상품 구성 승인을 완료했습니다. Lifecycle이 PROPOSED에서 APPROVED로 바뀌었습니다.`)
+  }
+  // 시연용 백도어(사용자 메뉴 `시연 상품 출시 전환`): 시연 상품 Beginner Care Pass 1회 체험을 APPROVED → RELEASED로 바꾼다.
+  // 사양서상 고객 출시는 구성 Feature 출시(G4~G9)와 상품 출시 승인이 필요하지만, 시연에서는 이 단계를 거쳤다고 가정한다(구성 Feature 상태는 그대로).
+  const releaseDemoCatalog = () => {
+    const target = catalogs.find((entry) => entry.name === DEMO_CATALOG_NAME)
+    if (!target) { setNotice(`${DEMO_CATALOG_NAME} 상품이 아직 없습니다. Catalog에서 먼저 등록하세요.`); return }
+    if (target.lifecycle !== 'APPROVED') { setNotice(`${target.name}(${target.id})은 ${target.lifecycle} 상태라 출시 전환을 하지 않았습니다. APPROVED(구성 승인)일 때만 전환합니다.`); return }
+    applySnapshot({ registryItems, liveBom, catalogs: catalogs.map((entry) => (entry.id === target.id ? { ...entry, lifecycle: 'RELEASED' } : entry)), approvedInDemo })
+    setNotice(`[시연] ${target.name}(${target.id})을 APPROVED에서 RELEASED로 전환했습니다. (출시 승인 단계는 거친 것으로 가정)`)
+  }
+
+  // 구성 Feature의 현재 Lifecycle: 시연 중 등록·승인한 Feature는 Registry 값을 따른다.
+  const currentFeatureState = (featureId: string, fallback: string) =>
+    registryItems.find((entry) => entry.featureId === featureId && !datasetFeatureIds.includes(entry.featureId))?.lifecycle ?? fallback
+
+  const requestPolicyDeploy = (id: string) => {
+    autoOpenRcDisplayWindow() // [디스플레이 임시] 실제 디스플레이 연동 시 삭제
+    setPolicyDeploying(true)
+    window.setTimeout(() => {
+      setPolicies((current) => current.map((entry) => (entry.id === id ? { ...entry, deployState: '배포완료', approver: '김현대 책임연구원', deployedAt: POLICY_DEPLOYED_DATE } : entry)))
+      setPolicyDeploying(false)
+      sendToRcCar('policy', '정책 배포가 완료되었습니다.')
+    }, 800)
+  }
+
+  // 상세 화면의 확인 팝업에서 `확인`을 누르면 요청 상태로 바꾸고 상세 화면에 머문다(진행 현황이 `담당자 검토`로 넘어감).
+  // 이때 RC카에 kill을 보낸다(→ LED 후 Jetson이 IVI에 정차 안내). 진행 현황은 `담당자 검토`에서 멈추고 이후 단계는 말로 설명한다.
+  const submitKillRequest = (key: string, approver: string) => {
+    if (!killState.items.some((row) => row.key === key && row.status === '이상 감지')) return
+    autoOpenRcDisplayWindow() // [디스플레이 임시] 실제 디스플레이 연동 시 삭제
+    setKillState((current) => ({
+      items: current.items.map((row) => (row.key === key ? { ...row, status: 'Kill Switch 요청', approver, requestedAt: KILL_REQUEST_TIME } : row)),
+    }))
+    sendToRcCar('kill', 'Kill Switch 승인 요청이 접수되었습니다.')
+  }
+
+  // A/B Test: 대상 Feature 선택 목록(Registry의 Feature), 정책 활성화 시 RC카 LED와 디스플레이에 A/B 정책 수신을 알린다.
+  const abFeatures: AbFeatureOption[] = [...new Map(registryItems.map((item) => [item.featureId, { id: item.featureId, name: item.name }])).values()]
+    .sort((left, right) => left.id.localeCompare(right.id))
+  const featureName = (id: string) => abFeatures.find((feature) => feature.id === id)?.name ?? id
+  // A/B 정책 활성화: RC카(policy, 디스플레이는 A/B로 표시)와 같은 PC의 IVI 서버(ab)에 함께 알린다.
+  // IVI 결과는 안내 문구에 넣지 않고 콘솔에만 남긴다(IVI 화면에서 바로 확인).
+  const abActivated = (base: string) => {
+    sendToRcCar('policy', base, 'ab')
+    void sendIviEvent('ab').then((result) => {
+      if (!result.ok) console.warn(`[IVI] ab 이벤트 실패: ${result.message}`)
+    })
+  }
+  const abCreated = (policy: AbPolicy) => {
+    go({ name: 'ab-detail', id: policy.id }, `${policy.name} 정책이 ${policy.id}로 등록되었습니다.${policy.enabled ? '' : ' 정책 활성화로 적용을 시작하세요.'}`)
+    if (policy.enabled) abActivated(`${policy.name} 정책이 ${policy.id}로 등록되고 활성화되었습니다.`)
+  }
+  const abDeleted = (policy: AbPolicy) => go({ name: 'ab-list' }, `${policy.name} (${policy.id}) 정책을 삭제했습니다.`)
+  const abToggled = (policy: AbPolicy) => {
+    if (policy.enabled) abActivated(`${policy.name} 정책이 활성화되었습니다.`)
+    else setNotice(`${policy.name} 정책을 비활성화했습니다.`)
+  }
+
+  // 여러 화면의 Feature ID·Baseline ID에서 Feature BOM 상세로 이동한다.
+  const compareVersion = (left: string, right: string) => {
+    const a = left.split('.').map(Number)
+    const b = right.split('.').map(Number)
+    for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
+      const diff = (a[index] ?? 0) - (b[index] ?? 0)
+      if (diff !== 0) return diff
+    }
+    return 0
+  }
+  const bomNav: BomNav = {
+    openBom: (baselineId) => go({ name: 'bom-detail', baselineId }),
+    latestBaseline: (featureId) => allBom.filter((entry) => entry.featureId === featureId).sort((a, b) => compareVersion(b.version, a.version))[0]?.baselineId,
+    baselineOf: (featureId, version) => allBom.find((entry) => entry.featureId === featureId && entry.version === version)?.baselineId,
+  }
+
+  const renderPage = () => {
+    switch (route.name) {
+      case 'registry-list':
+        return <RegistryListPage items={registryItems} notice={notice} onCloseNotice={() => setNotice('')} onOpen={(key) => go({ name: 'registry-detail', key })} onRegister={() => go({ name: 'registry-register' })} />
+      case 'registry-detail': {
+        const item = registryItems.find((entry) => entry.key === route.key)
+        return item ? <RegistryDetailPage item={item} notice={notice} onCloseNotice={() => setNotice('')} onBack={() => go({ name: 'registry-list' })} onRequestApproval={() => requestApproval(item.key)} /> : null
+      }
+      case 'registry-register':
+        return <RegistryRegisterPage onBack={() => go({ name: 'registry-list' })} onSubmit={submitRegistry} />
+      case 'bom-list':
+        return <BomListPage items={allBom} filters={bomFilters} onFiltersChange={setBomFilters} onOpen={(baselineId) => go({ name: 'bom-detail', baselineId })} />
+      case 'bom-detail': {
+        const item = allBom.find((entry) => entry.baselineId === route.baselineId)
+        return item ? <BomDetailPage item={item} onBack={() => go({ name: 'bom-list' })} /> : null
+      }
+      case 'catalog-register':
+        return (
+          <CatalogRegisterPage
+            draft={catalogDraft}
+            extraFeatures={registryItems.filter((item) => item.version === '1.0.0' && !datasetFeatureIds.includes(item.featureId)).map(toFeature)}
+            onChange={setCatalogDraft}
+            onBack={() => go({ name: 'catalog-list' })}
+            onSubmit={submitCatalog}
+          />
+        )
+      case 'catalog-list':
+      case 'catalog-detail': {
+        const selected = route.name === 'catalog-detail' ? catalogs.find((entry) => entry.id === route.id) ?? null : null
+        return (
+          <CatalogWorkspacePage
+            mode={selected ? 'view' : 'empty'}
+            catalogs={catalogs}
+            selected={selected}
+            notice={notice}
+            onCloseNotice={() => setNotice('')}
+            onSelect={(id) => go({ name: 'catalog-detail', id })}
+            onAdd={() => { setCatalogDraft(createEmptyCatalog()); go({ name: 'catalog-register' }) }}
+            onRequestApproval={requestCatalogApproval}
+          />
+        )
+      }
+      case 'policy-list':
+        return <PolicyListPage policies={policies} notice={notice} onCloseNotice={() => setNotice('')} onOpen={(id) => go({ name: 'policy-detail', id })} />
+      case 'policy-detail': {
+        const target = policies.find((entry) => entry.id === route.id)
+        if (!target) return null
+        const targetCatalog = catalogOfPolicy(target)
+        return (
+          <PolicyDetailPage
+            key={target.id}
+            policy={target}
+            catalog={targetCatalog}
+            deploying={policyDeploying}
+            notice={notice}
+            onCloseNotice={() => setNotice('')}
+            onBack={() => go({ name: 'policy-list' })}
+            onRequestDeploy={() => requestPolicyDeploy(target.id)}
+            onOpenCatalog={targetCatalog ? () => go({ name: 'catalog-detail', id: targetCatalog.id }) : undefined}
+          />
+        )
+      }
+      case 'kill-main':
+        return <KillSwitchMainPage state={killState} notice={notice} onCloseNotice={() => setNotice('')} onOpen={(anomalyKey) => go({ name: 'kill-detail', anomalyKey })} />
+      case 'kill-detail': {
+        const item = killState.items.find((row) => row.key === route.anomalyKey)
+        return item ? <KillSwitchDetailPage key={item.key} item={item} catalogs={catalogs} notice={notice} onCloseNotice={() => setNotice('')} onBack={() => go({ name: 'kill-main' })} onSubmit={(approver) => submitKillRequest(route.anomalyKey, approver)} /> : null
+      }
+      case 'ab-list':
+        return <AbTestListPage featureName={featureName} notice={notice} onCloseNotice={() => setNotice('')} onOpen={(id) => go({ name: 'ab-detail', id })} onAdd={() => go({ name: 'ab-register' })} />
+      case 'ab-register':
+        return <AbTestRegisterPage features={abFeatures} onBack={() => go({ name: 'ab-list' })} onCreated={abCreated} />
+      case 'ab-detail':
+        return <AbTestDetailPage key={route.id} id={route.id} featureName={featureName} notice={notice} onCloseNotice={() => setNotice('')} onBack={() => go({ name: 'ab-list' })} onBeforeActivate={autoOpenRcDisplayWindow} onToggled={abToggled} onDeleted={abDeleted} />
+      case 'ab-console':
+        return <UnleashConsolePage />
+      case 'my-approval':
+        return <MyApprovalPage requested={requested} proposed={registryItems.filter((item) => item.lifecycle === 'PROPOSED')} catalogs={catalogs} approvedInDemo={recentApprovedInDemo} proposedCatalogs={catalogs.filter((catalog) => catalog.lifecycle === 'PROPOSED')} onOpenCatalog={(id) => go({ name: 'catalog-approval', id })} notice={notice} onCloseNotice={() => setNotice('')} onOpen={(key) => go({ name: 'approval-detail', key })} />
+      case 'approval-detail': {
+        const item = registryItems.find((entry) => entry.key === route.key)
+        const back = () => go({ name: 'my-approval' })
+        return item ? (
+          <RegistryDetailPage item={item} notice={notice} onCloseNotice={() => setNotice('')} onBack={back}
+            crumbs={[{ label: 'MY APPROVAL', onClick: back }, { label: 'Registry 상세' }]}
+            topPanel={<ApprovalPanel item={item} onApprove={() => approveFromMyApproval(item.key)} />} />
+        ) : null
+      }
+      case 'catalog-approval': {
+        const catalog = catalogs.find((entry) => entry.id === route.id)
+        const back = () => go({ name: 'my-approval' })
+        return catalog ? (
+          <CatalogApprovalView catalog={catalog} notice={notice} onCloseNotice={() => setNotice('')} onBack={back}
+            panel={<CatalogApprovalPanel catalog={catalog} featureState={currentFeatureState} onApprove={() => approveCatalogFromMyApproval(catalog.id)} />} />
+        ) : null
+      }
+    }
   }
 
   return (
-    <main className="app-shell">
-      <header className="top-bar">
-        <div>
-          <p className="eyebrow">Feature Platform PoC</p>
-          <h1>Operation Web</h1>
-        </div>
-        <span className="mode-badge">Mock 모드</span>
-      </header>
-
-      <section className="welcome-card" aria-labelledby="setup-title">
-        <p className="section-label">개발 환경 준비 완료</p>
-        <h2 id="setup-title">시나리오 화면을 구현할 준비가 되었습니다.</h2>
-        <p>
-          다음 단계에서 데이터셋 v0.7.4와 Figma를 기준으로 Feature 제어 Scene 1을
-          구현합니다.
-        </p>
-        <div className="source-list">
-          <span>시나리오 v0.7</span>
-          <span>데이터셋 v0.7.4</span>
-          <span>Figma SVG</span>
-        </div>
-        <button type="button" onClick={resetDemo}>
-          데모 초기화
-        </button>
-      </section>
-    </main>
+    <div className="fp-app">
+      <AppHeader active={menuOf(route)} onSelect={(key) => go(menuHome[key])} onResetDemo={resetDemo} onOpenRcSettings={() => setRcSettingsOpen(true)} onOpenUnleash={() => go({ name: 'ab-console' })} onOpenApproval={() => go({ name: 'my-approval' })} onReleaseDemoCatalog={releaseDemoCatalog} onConfirmDemoBaseline={confirmDemoBaselines}
+        userLabel={headerUser} />
+      <BomNavProvider value={bomNav}>{renderPage()}</BomNavProvider>
+      {/* 연동을 켜 두었어도 RC카가 실제로 동작할 때만 표시한다(마지막 이벤트 결과와 5초마다 서버 응답 확인). */}
+      {rcLink === 'connected' && <div className="rc-badge" title="RC카에 연결되어 있습니다. 사용자 메뉴의 RC카 연결 설정에서 바꿀 수 있습니다.">RC카 연결됨 · {rc.endpoint.replace(/^https?:\/\//, '').replace(/\/event$/, '')}</div>}
+      {rcSettingsOpen && <RcCarSettingsModal onClose={() => setRcSettingsOpen(false)} />}
+    </div>
   )
 }
 
