@@ -2404,7 +2404,7 @@ export const createEmptyCatalog = (): Catalog => ({
   tags: [],
   salesType: '',
   billingCycle: '',
-  trialCount: '',
+  trialPeriod: '',
   owner: '',
   lifecycle: NEW_CATALOG_LIFECYCLE,
   catalogType: '',

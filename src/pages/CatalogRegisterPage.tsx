@@ -5,6 +5,7 @@ import {
   SALES_TYPE_OPTIONS,
   BILLING_CYCLES,
   getFeatureRelationIssues,
+  isFeatureInCatalogScope,
   type Catalog,
   type CatalogType,
   type Feature,
@@ -89,7 +90,7 @@ function MappingVerifyModal({ initial, candidates, catalogType, onCancel, onConf
                     <td><div className="chips"><TagChips tags={feature.tags} /></div></td>
                   </tr>
                 ))}
-                {!rows.length && <tr><td colSpan={5} style={{ color: '#90a3bf' }}>검색 결과가 없습니다.</td></tr>}
+                {!rows.length && <tr><td colSpan={5} style={{ color: '#90a3bf' }}>상품의 국가·차종·트림에 해당하는 Feature가 없습니다.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -178,9 +179,24 @@ export function CatalogRegisterForm({ draft, extraFeatures, onChange, onSubmit }
   const [mappingOpen, setMappingOpen] = useState(false)
   const [page, setPage] = useState(1)
   const update = <K extends keyof Catalog>(key: K, value: Catalog[K]) => onChange({ ...draft, [key]: value })
-  const countries = useMemo(() => uniqueSorted(availableFeatures.map((feature) => feature.country)), [])
-  const vehicleModels = useMemo(() => uniqueSorted(availableFeatures.filter((feature) => !draft.country || feature.country === draft.country).map((feature) => feature.vehicleModel)), [draft.country])
-  const trims = useMemo(() => uniqueSorted(availableFeatures.filter((feature) => (!draft.country || feature.country === draft.country) && (!draft.vehicleModel || feature.vehicleModel === draft.vehicleModel)).map((feature) => feature.trim)), [draft.country, draft.vehicleModel])
+  const featureOptions = useMemo(
+    () => [...availableFeatures, ...extraFeatures].sort((left, right) => left.id.localeCompare(right.id) || left.version.localeCompare(right.version)),
+    [extraFeatures],
+  )
+  const countries = useMemo(() => uniqueSorted(featureOptions.map((feature) => feature.country)), [featureOptions])
+  const vehicleModels = useMemo(() => uniqueSorted(featureOptions.filter((feature) => !draft.country || feature.country === draft.country).map((feature) => feature.vehicleModel)), [draft.country, featureOptions])
+  const trims = useMemo(() => uniqueSorted(featureOptions.filter((feature) => (!draft.country || feature.country === draft.country) && (!draft.vehicleModel || feature.vehicleModel === draft.vehicleModel)).map((feature) => feature.trim)), [draft.country, draft.vehicleModel, featureOptions])
+  const catalogScope = useMemo(() => ({ country: draft.country, vehicleModel: draft.vehicleModel, trim: draft.trim }), [draft.country, draft.vehicleModel, draft.trim])
+  const scopedFeatures = useMemo(
+    () => featureOptions.filter((feature) => isFeatureInCatalogScope(feature, catalogScope)),
+    [catalogScope, featureOptions],
+  )
+
+  const changeScope = (scope: Pick<Catalog, 'country' | 'vehicleModel' | 'trim'>) => onChange({
+    ...draft,
+    ...scope,
+    features: draft.features.filter((feature) => isFeatureInCatalogScope(feature, scope)),
+  })
 
   const issues = useMemo(() => getFeatureRelationIssues(draft.features), [draft.features])
   const blocking = issues.some((issue) => issue.severity === 'error')
@@ -212,21 +228,21 @@ export function CatalogRegisterForm({ draft, extraFeatures, onChange, onSubmit }
         <div className="fp-form-grid">
           <div className="lab">Catalog ID</div>
           <div className="ctl span3"><input className="fp-input" disabled placeholder="승인 완료 시 ID 체계에 따라 자동 부여됩니다" aria-label="Catalog ID" /></div>
-          <div className="lab">상품명</div>
+          <div className="lab is-required">상품명</div>
           <div className="ctl"><input className="fp-input" value={draft.name} onChange={(event) => update('name', event.target.value)} placeholder="상품명을 입력해주세요" /></div>
-          <div className="lab">Owner</div>
+          <div className="lab is-required">Owner</div>
           <div className="ctl"><select className="fp-select" value={draft.owner} onChange={(event) => update('owner', event.target.value)}><option value="">Owner를 선택해주세요</option>{teamNames.map((team) => <option key={team}>{team}</option>)}</select></div>
-          <div className="lab">설명</div>
+          <div className="lab is-required">설명</div>
           <div className="ctl span3"><input className="fp-input" value={draft.description} onChange={(event) => update('description', event.target.value)} placeholder="상품에 대한 설명을 입력해주세요" /></div>
         </div>
         <h3>적용 정보 입력</h3>
         <div className="fp-form-grid one">
-          <div className="lab">국가</div>
-          <div className="ctl"><select className="fp-select" value={draft.country} onChange={(event) => onChange({ ...draft, country: event.target.value, vehicleModel: '', trim: '' })}><option value="">국가를 선택해주세요</option>{countries.map((value) => <option key={value}>{value}</option>)}</select></div>
-          <div className="lab">차종/트림</div>
+          <div className="lab is-required">국가</div>
+          <div className="ctl"><select className="fp-select" value={draft.country} onChange={(event) => changeScope({ country: event.target.value, vehicleModel: '', trim: '' })}><option value="">국가를 선택해주세요</option>{countries.map((value) => <option key={value}>{value}</option>)}</select></div>
+          <div className="lab is-required">차종/트림</div>
           <div className="ctl">
-            <select className="fp-select" style={{ flex: 1, width: 'auto' }} value={draft.vehicleModel} disabled={!draft.country} onChange={(event) => onChange({ ...draft, vehicleModel: event.target.value, trim: '' })}><option value="">차종을 선택해주세요</option>{vehicleModels.map((value) => <option key={value}>{value}</option>)}</select>
-            <select className="fp-select" style={{ flex: 1, width: 'auto' }} value={draft.trim} disabled={!draft.vehicleModel} onChange={(event) => update('trim', event.target.value)}><option value="">트림을 선택해주세요</option>{trims.map((value) => <option key={value}>{value}</option>)}</select>
+            <select className="fp-select" style={{ flex: 1, width: 'auto' }} value={draft.vehicleModel} disabled={!draft.country} onChange={(event) => changeScope({ country: draft.country, vehicleModel: event.target.value, trim: '' })}><option value="">차종을 선택해주세요</option>{vehicleModels.map((value) => <option key={value}>{value}</option>)}</select>
+            <select className="fp-select" style={{ flex: 1, width: 'auto' }} value={draft.trim} disabled={!draft.vehicleModel} onChange={(event) => changeScope({ country: draft.country, vehicleModel: draft.vehicleModel, trim: event.target.value })}><option value="">트림을 선택해주세요</option>{trims.map((value) => <option key={value}>{value}</option>)}</select>
           </div>
         </div>
       </section>
@@ -257,7 +273,7 @@ export function CatalogRegisterForm({ draft, extraFeatures, onChange, onSubmit }
             return (
               <div key={option.value} className={`cr-sales-card${on ? ' on' : ''}`}>
                 <label className="head">
-                  <input type="radio" name="sales-type" checked={on} onChange={() => onChange({ ...draft, salesType: option.value, billingCycle: '', trialCount: '' })} />
+                  <input type="radio" name="sales-type" checked={on} onChange={() => onChange({ ...draft, salesType: option.value, billingCycle: '', trialPeriod: '' })} />
                   <b>{option.value}</b>
                 </label>
                 <p>{option.desc}</p>
@@ -267,7 +283,7 @@ export function CatalogRegisterForm({ draft, extraFeatures, onChange, onSubmit }
                   </select>
                 )}
                 {option.value === '체험' && (
-                  <input className="fp-input" type="number" min={1} disabled={!on} value={draft.trialCount ?? ''} onChange={(event) => update('trialCount', event.target.value)} placeholder="횟수를 입력해주세요" aria-label="체험 횟수" />
+                  <input className="fp-input" disabled={!on} value={draft.trialPeriod ?? ''} onChange={(event) => update('trialPeriod', event.target.value)} placeholder="기간 입력" aria-label="체험 기간" />
                 )}
               </div>
             )
@@ -303,12 +319,12 @@ export function CatalogRegisterForm({ draft, extraFeatures, onChange, onSubmit }
       <div className="fp-center-actions">
         <button type="button" className={`fp-btn ${ready ? 'primary' : 'light'}`} disabled={!ready} onClick={onSubmit}>등록하기</button>
       </div>
-      {!ready && <p className="fp-validation" style={{ textAlign: 'center', color: '#90a3bf' }}>상품명, Owner, 설명, 국가, 차종/트림, Type, 유효기간, 상품 유형(구독은 결제 주기, 체험은 횟수), 연결 Feature를 모두 입력하면 등록할 수 있습니다.</p>}
+      {!ready && <p className="fp-validation" style={{ textAlign: 'center', color: '#90a3bf' }}>상품명, Owner, 설명, 국가, 차종/트림, Type, 유효기간, 상품 유형(구독은 결제 주기, 체험은 기간), 연결 Feature를 모두 입력하면 등록할 수 있습니다.</p>}
 
       {mappingOpen && (
         <MappingVerifyModal
           initial={draft.features}
-          candidates={[...availableFeatures, ...extraFeatures].sort((left, right) => left.id.localeCompare(right.id) || left.version.localeCompare(right.version))}
+          candidates={scopedFeatures}
           catalogType={draft.catalogType}
           onCancel={() => setMappingOpen(false)}
           onConfirm={(features, catalogType) => { onChange({ ...draft, features, ...(catalogType ? { catalogType } : {}) }); setPage(1); setMappingOpen(false) }}

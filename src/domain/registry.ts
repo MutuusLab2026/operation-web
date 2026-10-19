@@ -76,8 +76,6 @@ export const isRegistryDraftReady = (draft: RegistryDraft) =>
       && draft.owner
       && draft.asil
       && draft.description.trim()
-      && draft.tags.length
-      && draft.controlPoints.length
       && draft.requirementLinks.length
       && draft.country
       && draft.vehicleModel

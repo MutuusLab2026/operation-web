@@ -8,7 +8,12 @@ const STATUS_CLASS: Record<RequirementStatus, string> = { APPROVED: 'done', 'IN 
 
 export const RequirementStatusBadge = ({ status }: { status: RequirementStatus }) => <span className={`alm-lozenge ${STATUS_CLASS[status]}`}>{status}</span>
 
-const TypeIcon = () => <span className="alm-type" title="Requirement" aria-hidden>R</span>
+// 이슈 유형 아이콘: Jira의 Task(파란 바탕에 흰 체크) 모양
+const TypeIcon = () => (
+  <span className="alm-type" title="Task" aria-hidden>
+    <svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5.2 4.1 7.3 8 3" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+  </span>
+)
 
 const OpenIcon = () => (
   <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
