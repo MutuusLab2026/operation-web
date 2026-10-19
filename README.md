@@ -49,7 +49,7 @@ fixture를 다시 만들려면 `python scripts/generate_mock_fixtures.py "<데�
 - Feature 등록은 Requirement ID를 1개 이상 연결해야 한다. `ALM에서 Requirement ID 불러오기`는 ALM 조회처럼 보이게 꾸민 화면이며, 웹 안의 시연용 데이터(`src/mocks/requirementFixtures.ts`)에서 APPROVED 상태의 요구를 고른다(실제 ALM 연동 없음).
 - 신규 Feature는 버전 `1.0.0`, `PROPOSED`로, 신규 상품은 Catalog 버전 `1.0.0`, `PROPOSED`로 만들어진다.
 - Owner는 `src/mocks/teamFixtures.ts`의 임시 팀 목록에서 고른다.
-- 상품 등록은 Catalog 화면 오른쪽에 열리며, 상품명·Owner·설명·국가·차종·트림·Type·유효기간(시작일 ≤ 종료일)·상품 유형(구매 / 구독+결제 주기 / 체험+횟수)과 구성 Feature 1개 이상이 있어야 한다. 구성 Feature의 `EXCLUDES` 충돌은 등록을 막고, `REQUIRES` 대상이 빠지면 경고만 한다. Type은 구성 Feature 수(1개 단일, 2개 이상 패키지)에 맞춰 바뀐다.
+- 상품 등록은 Catalog 화면 오른쪽에 열리며, 상품명·Owner·설명·국가·차종·트림·Type·유효기간(시작일 ≤ 종료일)·상품 유형(구매 / 구독+결제 주기 / 체험+기간)과 구성 Feature 1개 이상이 있어야 한다. 상품 Tag는 따로 입력하지 않고 구성 Feature의 Tag를 모아 넣는다. 구성 Feature의 `EXCLUDES` 충돌은 등록을 막고, `REQUIRES` 대상이 빠지면 경고만 한다. Type은 구성 Feature 수(1개 단일, 2개 이상 패키지)에 맞춰 바뀐다.
 - 상품 구성 승인은 구성 Feature가 모두 APPROVED~RELEASED일 때만 할 수 있다.
 
 ## 검증 명령

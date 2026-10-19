@@ -13,13 +13,15 @@ import { bomItems } from '../mocks/bomFixtures'
 import { availableFeatures } from '../mocks/catalogFixtures'
 import { swCandidates, upgPartName, vcCandidates } from '../mocks/figmaFixtures'
 import RequirementLinkPicker, { RequirementLinkSummary } from '../components/RequirementLinkPicker'
+import FeatureSearchSelect from '../components/FeatureSearchSelect'
 import { teamNames } from '../mocks/teamFixtures'
 
 const uniqueSorted = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b))
 const ASIL_OPTIONS = ['QM', 'A', 'B', 'C', 'D']
 const CONTROL_POINT_OPTIONS = ['Flag', 'Parameter', 'Signal']
 const featureTagOptions = uniqueSorted(bomItems.flatMap((item) => item.tags))
-const relationTargets = availableFeatures.map((feature) => ({ id: feature.id, label: `${feature.id} (${feature.version})` }))
+// 의존 관계 대상 후보: 데이터셋 Feature(Catalog `Feature 불러오기`와 같은 목록, ID 순)
+const relationTargets = [...availableFeatures].sort((left, right) => left.id.localeCompare(right.id))
 
 // ---------- 목록 (이전 UI 포맷: 왼쪽 Search·Lifecycle, 오른쪽 표) ----------
 const REGISTRY_PAGE_SIZE = 15
@@ -390,26 +392,24 @@ export function RegistryRegisterPage({ onBack, onSubmit }: { onBack: () => void;
         <div className="fp-form-grid">
           <div className="lab">Feature ID</div>
           <div className="ctl"><input className="fp-input" disabled placeholder="등록 시 ID 체계에 따라 자동 부여됩니다" aria-label="Feature ID" /></div>
-          <div className="lab">Feature 명</div>
+          <div className="lab is-required">Feature 명</div>
           <div className="ctl"><input className="fp-input" value={draft.name} onChange={(event) => update('name', event.target.value)} placeholder="Feature 명을 입력해주세요" /></div>
-          <div className="lab">Owner</div>
+          <div className="lab is-required">Owner</div>
           <div className="ctl"><select className="fp-select" value={draft.owner} onChange={(event) => update('owner', event.target.value)}><option value="">Owner를 선택해주세요</option>{teamNames.map((team) => <option key={team}>{team}</option>)}</select></div>
-          <div className="lab">ASIL</div>
+          <div className="lab is-required">ASIL</div>
           <div className="ctl"><select className="fp-select" value={draft.asil} onChange={(event) => update('asil', event.target.value)}><option value="">등급을 선택해주세요</option>{ASIL_OPTIONS.map((value) => <option key={value}>{value}</option>)}</select></div>
-          <div className="lab">설명</div>
+          <div className="lab is-required">설명</div>
           <div className="ctl span3"><input className="fp-input" value={draft.description} onChange={(event) => update('description', event.target.value)} placeholder="Feature에 대한 설명을 입력해주세요" /></div>
           <div className="lab">Tag</div>
           <div className="ctl span3"><ChipAdder asTag label="Tag" options={featureTagOptions} values={draft.tags} onChange={(values) => update('tags', values)} /></div>
           <div className="lab">Control Point</div>
           <div className="ctl span3"><ChipAdder label="Control Point" options={CONTROL_POINT_OPTIONS} values={draft.controlPoints} onChange={(values) => update('controlPoints', values)} /></div>
-          <div className="lab">Requirement ID</div>
-          <div className="ctl span3 rg-requirement"><RequirementLinkPicker value={draft.requirementLinks} onChange={(links) => update('requirementLinks', links)} /></div>
         </div>
         <h3>적용 정보 입력</h3>
         <div className="fp-form-grid one">
-          <div className="lab">국가</div>
+          <div className="lab is-required">국가</div>
           <div className="ctl"><select className="fp-select" value={draft.country} onChange={(event) => setDraft((current) => ({ ...current, country: event.target.value, vehicleModel: '', trim: '' }))}><option value="">국가를 선택해주세요</option>{countries.map((value) => <option key={value}>{value}</option>)}</select></div>
-          <div className="lab">차종/트림</div>
+          <div className="lab is-required">차종/트림</div>
           <div className="ctl">
             <select className="fp-select" style={{ flex: 1, width: 'auto' }} value={draft.vehicleModel} disabled={!draft.country} onChange={(event) => setDraft((current) => ({ ...current, vehicleModel: event.target.value, trim: '' }))}><option value="">차종을 선택해주세요</option>{vehicleModels.map((value) => <option key={value}>{value}</option>)}</select>
             <select className="fp-select" style={{ flex: 1, width: 'auto' }} value={draft.trim} disabled={!draft.vehicleModel} onChange={(event) => update('trim', event.target.value)}><option value="">트림을 선택해주세요</option>{trims.map((value) => <option key={value}>{value}</option>)}</select>
@@ -433,13 +433,17 @@ export function RegistryRegisterPage({ onBack, onSubmit }: { onBack: () => void;
                 <option value="REQUIRES">REQUIRES</option><option value="EXCLUDES">EXCLUDES</option>
               </select>
               <span className="fp-arrow">→</span>
-              <input className="fp-input" style={{ width: 380 }} list="registry-relation-targets" placeholder="대상 Feature ID를 선택해주세요" aria-label="대상 Feature ID" value={relation.targetFeatureId} onChange={(event) => updateRelation(index, { targetFeatureId: event.target.value })} />
+              <FeatureSearchSelect value={relation.targetFeatureId} features={relationTargets} excludeIds={draft.relations.filter((_, position) => position !== index).map((entry) => entry.targetFeatureId).filter(Boolean)} onChange={(featureId) => updateRelation(index, { targetFeatureId: featureId })} />
               <button type="button" className="fp-icon-btn" aria-label="관계 삭제" onClick={() => update('relations', draft.relations.filter((_, position) => position !== index))}>×</button>
             </div>
           </div>
         ))}
-        <datalist id="registry-relation-targets">{relationTargets.map((target) => <option key={target.id} value={target.label} />)}</datalist>
         <button type="button" className="fp-add-relation" onClick={() => update('relations', [...draft.relations, { type: 'REQUIRES', targetFeatureId: '' }])}>관계 추가 <i aria-hidden>+</i></button>
+        {/* 상세 화면처럼 Requirement ID를 Topology에 둔다(의존 관계 다음). */}
+        <div className="fp-form-grid one rg-requirement-row">
+          <div className="lab is-required">Requirement ID</div>
+          <div className="ctl rg-requirement"><RequirementLinkPicker value={draft.requirementLinks} onChange={(links) => update('requirementLinks', links)} /></div>
+        </div>
       </section>
 
       <section className="fp-form-section">
@@ -475,7 +479,6 @@ export function RegistryRegisterPage({ onBack, onSubmit }: { onBack: () => void;
       <div className="fp-center-actions">
         <button type="button" className={`fp-btn ${ready ? 'primary' : 'light'}`} disabled={!ready} onClick={() => onSubmit(draft)}>등록하기</button>
       </div>
-      {!ready && <p className="fp-validation" style={{ textAlign: 'center', color: '#90a3bf' }}>Feature 명, Owner, ASIL, 설명, Tag, Control Point, Requirement ID, 국가, 차종/트림을 모두 입력하면 등록할 수 있습니다.</p>}
 
       {vcOpen && <VcModal selected={draft.hwVcs} onCancel={() => setVcOpen(false)} onConfirm={(rows) => { update('hwVcs', rows); setVcOpen(false) }} />}
       {swOpen && <SwModal selected={draft.sw} onCancel={() => setSwOpen(false)} onConfirm={(rows) => { update('sw', rows); setSwOpen(false) }} />}

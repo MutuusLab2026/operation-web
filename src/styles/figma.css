@@ -196,6 +196,7 @@ a { color: inherit; }
 .fp-form-grid { display: grid; grid-template-columns: 198px 1fr 198px 1fr; border: 1px solid #edf1f7; }
 .fp-form-grid.one { grid-template-columns: 198px 1fr; }
 .fp-form-grid .lab { display: flex; align-items: center; padding: 0 22px; min-height: 68px; background: #f4f7fc; color: #3a4558; font-size: 16px; font-weight: 500; border-bottom: 1px solid #fff; }
+.fp-form-grid .lab.is-required::after { content: '*'; margin-left: 4px; color: var(--fp-danger); font-weight: 700; }
 .fp-form-grid .ctl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 20px; min-height: 68px; border-bottom: 1px solid #f1f4f9; }
 .fp-form-grid .ctl.span3 { grid-column: span 3; }
 .fp-form-grid .ctl.span1 { grid-column: span 1; }

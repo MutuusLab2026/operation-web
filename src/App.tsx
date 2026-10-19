@@ -358,7 +358,8 @@ function App() {
       version: NEW_CATALOG_VERSION,
       // 등록하면 PROPOSED로 시작한다. MY APPROVAL에서 승인하면 APPROVED(구성 승인), `시연 상품 출시 전환`으로 RELEASED가 된다.
       lifecycle: NEW_CATALOG_LIFECYCLE,
-      tags: [],
+      // 등록 화면에 Tag 입력이 없어 구성 Feature의 Tag를 중복 없이 모아 상품 Tag로 쓴다(운영자 요청).
+      tags: [...new Set(catalogDraft.features.flatMap((feature) => feature.tags))],
       features: [...catalogDraft.features],
     }
     setCatalogs((current) => [created, ...current])
