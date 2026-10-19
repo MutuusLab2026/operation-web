@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { BomLink, Breadcrumb, FeatureBomLink, KeyValue, Modal, MultiSelectFilter, Notice, Pager, TagChips } from '../components/ui'
+import { BomLink, Breadcrumb, FeatureBomLink, KeyValue, Modal, MultiSelectFilter, Notice, Pager, SearchGlyph, TagChips } from '../components/ui'
 import {
   createEmptyRegistryDraft,
   isRegistryDraftReady,
@@ -12,6 +12,7 @@ import {
 import { bomItems } from '../mocks/bomFixtures'
 import { availableFeatures } from '../mocks/catalogFixtures'
 import { swCandidates, upgPartName, vcCandidates } from '../mocks/figmaFixtures'
+import { requirementIdOptions } from '../mocks/registryFixtures'
 import { teamNames } from '../mocks/teamFixtures'
 
 const uniqueSorted = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b))
@@ -63,7 +64,7 @@ export function RegistryListPage({ items, notice, onCloseNotice, onOpen, onRegis
             <h3>Search</h3>
             <label className="search-box">
               <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1) }} placeholder="Feature/Baseline ID, 명칭 검색" aria-label="Feature 검색" />
-              <span aria-hidden>⌕</span>
+              <span aria-hidden><SearchGlyph /></span>
             </label>
           </section>
           <section>
@@ -287,7 +288,7 @@ function VcModal({ selected, onCancel, onConfirm }: { selected: RegistryVc[]; on
       <div className="fp-modal-search vc">
         <span className="count">총 {rows.length}개</span>
         <input className="fp-input" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') search() }} placeholder="UPG VC 또는 부품 명칭 검색" aria-label="VC 검색" />
-        <button type="button" className="fp-btn search" onClick={search}>검색 <span aria-hidden>⌕</span></button>
+        <button type="button" className="fp-btn search" onClick={search}>검색 <span aria-hidden><SearchGlyph /></span></button>
       </div>
       <div className="vc-list">
         <table className="fp-modal-table">
@@ -337,7 +338,7 @@ function SwModal({ selected, onCancel, onConfirm }: { selected: RegistrySw[]; on
       <div className="fp-modal-search">
         <span className="count">총 {rows.length}개</span>
         <input className="fp-input" style={{ width: 460 }} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') search() }} placeholder="Function ID, Function 명, SW ID 검색" aria-label="SW 검색" />
-        <button type="button" className="fp-btn search" onClick={search}>검색 ⌕</button>
+        <button type="button" className="fp-btn search" onClick={search}>검색 <SearchGlyph /></button>
       </div>
       <div className="fp-modal-page">
         <table className="fp-modal-table">
@@ -401,6 +402,8 @@ export function RegistryRegisterPage({ onBack, onSubmit }: { onBack: () => void;
           <div className="ctl span3"><ChipAdder asTag label="Tag" options={featureTagOptions} values={draft.tags} onChange={(values) => update('tags', values)} /></div>
           <div className="lab">Control Point</div>
           <div className="ctl span3"><ChipAdder label="Control Point" options={CONTROL_POINT_OPTIONS} values={draft.controlPoints} onChange={(values) => update('controlPoints', values)} /></div>
+          <div className="lab">Requirement ID</div>
+          <div className="ctl span3 rg-requirement"><MultiSelectFilter placeholder="Requirement ID 불러오기" searchIcon options={requirementIdOptions} value={draft.requirementIds} onChange={(values) => update('requirementIds', values)} /></div>
         </div>
         <h3>적용 정보 입력</h3>
         <div className="fp-form-grid one">
@@ -472,7 +475,7 @@ export function RegistryRegisterPage({ onBack, onSubmit }: { onBack: () => void;
       <div className="fp-center-actions">
         <button type="button" className={`fp-btn ${ready ? 'primary' : 'light'}`} disabled={!ready} onClick={() => onSubmit(draft)}>등록하기</button>
       </div>
-      {!ready && <p className="fp-validation" style={{ textAlign: 'center', color: '#90a3bf' }}>Feature 명, Owner, ASIL, 설명, Tag, Control Point, 국가, 차종/트림을 모두 입력하면 등록할 수 있습니다.</p>}
+      {!ready && <p className="fp-validation" style={{ textAlign: 'center', color: '#90a3bf' }}>Feature 명, Owner, ASIL, 설명, Tag, Control Point, Requirement ID, 국가, 차종/트림을 모두 입력하면 등록할 수 있습니다.</p>}
 
       {vcOpen && <VcModal selected={draft.hwVcs} onCancel={() => setVcOpen(false)} onConfirm={(rows) => { update('hwVcs', rows); setVcOpen(false) }} />}
       {swOpen && <SwModal selected={draft.sw} onCancel={() => setSwOpen(false)} onConfirm={(rows) => { update('sw', rows); setSwOpen(false) }} />}

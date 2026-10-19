@@ -51,12 +51,6 @@ export const AB_OPERATORS: { value: AbOperator; label: string; numeric: boolean 
   { value: 'NUM_GTE', label: '≥', numeric: true },
 ]
 
-export const AB_STICKINESS: { value: AbStickiness; label: string }[] = [
-  { value: 'userId', label: '고객 ID 기준 (같은 고객은 항상 같은 대상군)' },
-  { value: 'sessionId', label: '주행 세션 기준' },
-  { value: 'random', label: '요청마다 무작위' },
-]
-
 export const fieldLabel = (name: string) => AB_FIELDS.find((field) => field.name === name)?.label ?? name
 export const operatorLabel = (operator: AbOperator) => AB_OPERATORS.find((entry) => entry.value === operator)?.label ?? operator
 export const isNumericField = (name: string) => !AB_FIELDS.find((field) => field.name === name)?.values

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Breadcrumb, FeatureBomLink, KeyValue, MultiSelectFilter, Pager, TagChips } from '../components/ui'
+import { Breadcrumb, FeatureBomLink, KeyValue, MultiSelectFilter, Pager, SearchGlyph, TagChips } from '../components/ui'
 import { BOM_LIFECYCLES, DEFAULT_BOM_LIST_FILTERS, filterBomList, type BomItem, type BomListFilters } from '../domain/bom'
 import { DEFAULT_APPROVER } from '../mocks/figmaFixtures'
 
@@ -33,7 +33,7 @@ export function BomListPage({ items, filters, onFiltersChange, onOpen }: {
             <h3>Search</h3>
             <label className="search-box">
               <input value={filters.query} onChange={(event) => change({ query: event.target.value })} placeholder="Feature/Baseline ID, 명칭 검색" aria-label="Feature 검색" />
-              <span aria-hidden>⌕</span>
+              <span aria-hidden><SearchGlyph /></span>
             </label>
           </section>
           <section>
@@ -110,7 +110,7 @@ export function BomDetailPage({ item, onBack }: { item: BomItem; onBack: () => v
             <KeyValue label="Owner">{item.owner}</KeyValue>
             <KeyValue label="Tag"><TagChips tags={item.tags} /></KeyValue>
             <KeyValue label="Lifecycle">{item.lifecycle}</KeyValue>
-            <KeyValue label="승인자">{DEFAULT_APPROVER}</KeyValue>
+            <KeyValue label="BOM 승인자">{DEFAULT_APPROVER}</KeyValue>
             <KeyValue label="ASIL">{item.asil || '-'}</KeyValue>
             <KeyValue label="Control Point">{item.controlPoints.join(', ') || '-'}</KeyValue>
           </dl>

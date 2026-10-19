@@ -1,5 +1,6 @@
 import { bomItems } from './bomFixtures'
 import { registryDatasetRows } from './registryDataset'
+import { DEMO_UPG_VC } from './registryFixtures'
 import type { RegistrySw, RegistryVc } from '../domain/registry'
 
 // Figma 화면에 표시되지만 데이터셋(v0.81)에 없는 값. 확정되면 이 파일만 교체한다.
@@ -40,9 +41,9 @@ const UPG_PART_NAMES: Record<string, string> = {
 }
 export const upgPartName = (upgVc: string) => UPG_PART_NAMES[upgVc.slice(0, 8)] ?? '-'
 
-// Registry 등록의 `VC 불러오기` 후보: 데이터셋의 UPG-VC (BOM_Item과 Feature Registry)
+// Registry 등록의 `VC 불러오기` 후보: 데이터셋의 UPG-VC (BOM_Item과 Feature Registry, 예시에서 뺀 시연 Feature의 UPG-VC 포함)
 export const vcCandidates: RegistryVc[] = uniqueBy(
-  [...bomItems.map((item) => item.upgVc), ...registryDatasetRows.map((row) => row.upgVc)]
+  [...bomItems.map((item) => item.upgVc), ...registryDatasetRows.map((row) => row.upgVc), DEMO_UPG_VC]
     .filter(Boolean)
     .sort()
     .map((upgVc) => ({ upgVc })),

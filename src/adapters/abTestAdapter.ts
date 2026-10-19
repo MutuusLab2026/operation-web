@@ -1,4 +1,5 @@
 import { addDays, AB_FIELDS, isNumericField, type AbCondition, type AbDraft, type AbPolicy, type AbStickiness, type AbVariant } from '../domain/abTest'
+import { todayText } from '../domain/demoClock'
 
 // A/B 정책을 저장하고 실행하는 곳. Unleash가 떠 있으면 Unleash 관리 API를, 없으면 같은 동작을 하는 Mock을 쓴다.
 // Unleash 대응: 정책 = 플래그(이름 `AB.<Feature ID>.<번호>`, 설명 = 정책명), 대상 그룹·조건 = Segment,
@@ -174,7 +175,6 @@ const unleashAdapter: AbTestAdapter = {
 
 // ---------- Mock (Unleash 없이 같은 입력에 같은 결과) ----------
 let mockPolicies: AbPolicy[] = []
-const MOCK_CREATED = '2026-10-14'
 export const resetAbMock = () => { mockPolicies = [] }
 
 const mockAdapter: AbTestAdapter = {
@@ -183,7 +183,7 @@ const mockAdapter: AbTestAdapter = {
   async get(id) { return mockPolicies.find((policy) => policy.id === id) ?? null },
   async create(draft) {
     const { activate, ...rest } = draft
-    const policy: AbPolicy = { ...rest, id: nextId(draft.featureId, mockPolicies.map((entry) => entry.id)), enabled: activate, createdAt: MOCK_CREATED }
+    const policy: AbPolicy = { ...rest, id: nextId(draft.featureId, mockPolicies.map((entry) => entry.id)), enabled: activate, createdAt: todayText() }
     mockPolicies = [policy, ...mockPolicies]
     return policy
   },

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { createHttpRcCarAdapter } from '../adapters/httpRcCarAdapter'
 import { DEFAULT_RC_ENDPOINT, parseRcAddress, reportRcResult, setRcEndpoint, useRcCar, useRcLink } from '../adapters/rcCarAdapter'
-import { openRcDisplayWindow, setRcDisplayAutoOpen, useRcDisplayAutoOpen } from '../adapters/rcDisplayChannel'
 import { parseIviAddress, setIviEndpoint, useIviEndpoint } from '../adapters/iviTriggerAdapter'
 import type { RcLink } from '../adapters/rcCarAdapter'
 import { Modal } from './ui'
@@ -20,7 +19,6 @@ const statusText = (link: RcLink, endpoint: string) => {
 export default function RcCarSettingsModal({ onClose }: { onClose: () => void }) {
   const rc = useRcCar()
   const link = useRcLink()
-  const displayAutoOpen = useRcDisplayAutoOpen()
   const [text, setText] = useState(toInput(rc.enabled ? rc.endpoint : DEFAULT_RC_ENDPOINT))
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null)
@@ -63,15 +61,8 @@ export default function RcCarSettingsModal({ onClose }: { onClose: () => void })
 
         <IviAddressField />
 
-        {/* [디스플레이 임시] 실제 디스플레이 연동 시 이 체크박스·안내와 `디스플레이 창 열기` 버튼을 삭제 */}
-        <label className="rc-check">
-          <input type="checkbox" checked={displayAutoOpen} onChange={(event) => setRcDisplayAutoOpen(event.target.checked)} />
-          <span>정책 배포·Kill Switch 요청 버튼을 누르면 디스플레이 창 자동으로 열기</span>
-        </label>
-        <p className="rc-note"><b>디스플레이 창</b>은 RC카에 신호가 전달되는 과정을 별도 창에 보여 줍니다. 자동 열기를 꺼도 <b>디스플레이 창 열기</b>로 직접 열 수 있고, 열려 있는 창에는 계속 표시됩니다. 연동을 켜지 않아도 시연용으로 표시됩니다.</p>
 
         <div className="rc-actions">
-          <button type="button" className="fp-btn light" onClick={openRcDisplayWindow}>디스플레이 창 열기</button>
           {rc.enabled && <button type="button" className="fp-btn light" onClick={() => { setRcEndpoint(null); onClose() }}>연동 끄기</button>}
           <button type="button" className="fp-btn light" disabled={!endpoint || testing} onClick={test}>연결 확인</button>
           <button type="button" className="fp-btn primary" disabled={!endpoint} onClick={() => { if (endpoint) { setRcEndpoint(endpoint); onClose() } }}>완료</button>

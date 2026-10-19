@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Breadcrumb, DatePicker, Modal, Notice, Pager, TagChips } from '../components/ui'
+import { Breadcrumb, DatePicker, Modal, Notice, Pager, SearchGlyph, TagChips } from '../components/ui'
 import {
   getFeatureRelationIssues,
   type Catalog,
@@ -73,7 +73,7 @@ function MappingVerifyModal({ initial, candidates, catalogType, onCancel, onConf
               <option value="name">Feature 명</option><option value="id">Feature ID</option><option value="tag">Tag</option>
             </select>
             <input className="fp-input" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') search() }} placeholder="검색어를 입력해주세요" aria-label="Feature 검색어" />
-            <button type="button" className="fp-btn search" onClick={search}>조회 ⌕</button>
+            <button type="button" className="fp-btn search" onClick={search}>조회 <SearchGlyph /></button>
           </div>
           <div className="cv-table-box">
             <table className="fp-modal-table">
@@ -284,7 +284,7 @@ export function CatalogRegisterPage({ draft, extraFeatures, onChange, onBack, on
       {mappingOpen && (
         <MappingVerifyModal
           initial={draft.features}
-          candidates={[...availableFeatures, ...extraFeatures]}
+          candidates={[...availableFeatures, ...extraFeatures].sort((left, right) => left.id.localeCompare(right.id) || left.version.localeCompare(right.version))}
           catalogType={draft.catalogType}
           onCancel={() => setMappingOpen(false)}
           onConfirm={(features, catalogType) => { onChange({ ...draft, features, ...(catalogType ? { catalogType } : {}) }); setPage(1); setMappingOpen(false) }}

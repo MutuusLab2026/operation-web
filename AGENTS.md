@@ -29,7 +29,7 @@
 - 진행 결과는 `docs/scenario-map.md`와 출처 문서에 명시된 표현만 사용한다. 기존 정의서에 없는 공통 상태 체계를 새로 만들지 않는다.
 - 화면의 상태는 공통 시나리오 상태에서 파생한다. 화면별로 동일 상태를 중복 저장하지 않는다.
 - 외부 연동 식별자는 `docs/integration-contract.md`에서 담당자와 합의된 필드만 사용한다.
-- Mock 데이터는 `Feature_Catalog_BOM_DATASET_v0.77.xlsx`를 우선 사용한다. 데이터셋에 없는 시연용 값만 시나리오와 Figma를 참고해 보완하고 mock fixture로 분리한다.
+- Mock 데이터는 `Feature_Catalog_BOM_DATASET_v0.81.xlsx`를 우선 사용한다(적용 버전은 `docs/scenario-map.md`의 출처 표를 따른다). 데이터셋에 없는 시연용 값만 시나리오와 Figma를 참고해 보완하고 mock fixture로 분리한다.
 - Mock 모드는 같은 입력에 같은 결과를 내야 하며 전체 초기화가 가능해야 한다.
 - 시나리오에서 별도로 구분한 진행 결과와 완료 결과를 임의로 합치지 않는다.
 

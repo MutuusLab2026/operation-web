@@ -1,10 +1,11 @@
 import type { KillItem, KillProgress, KillRisk, KillSwitchState } from '../domain/killSwitch'
 
-// Figma Demo > Kill Switch (2026-10-14 디자인)의 구성. Feature ID·이름은 데이터셋(v0.81, BOM)의 Beginner Care Pass 구성 Feature를 쓰고,
+// Figma Demo > Kill Switch (2026-10-14 디자인)의 구성. 첫 줄(KS-1)은 시나리오 v0.81 Scene 4의 대상인 시연 Feature(FEAT-00022 전방 안전거리 3단계)이고,
+// 나머지 Feature ID·이름은 데이터셋(v0.81, BOM)의 Beginner Care Pass 구성 Feature를 쓴다.
 // 위험도·감지 시각·요청 날짜·진행률·VIN 수·위험도 분포·월 완료 건수는 데이터셋에 없어 Figma 값을 쓴다.
 const CCS = 'CCS'
 const items: KillItem[] = [
-  { key: 'KS-1', featureId: 'FEAT-00025', risk: '긴급', detectedAt: '2026-10-15 14:13', status: '이상 감지', approverDept: CCS },
+  { key: 'KS-1', featureId: 'FEAT-00022', risk: '긴급', detectedAt: '2026-10-15 14:13', status: '이상 감지', approverDept: CCS },
   { key: 'KS-2', featureId: 'FEAT-00026', risk: '높음', detectedAt: '2026-10-15 09:13', status: '이상 감지', approverDept: CCS },
   { key: 'KS-3', featureId: 'FEAT-00027', risk: '높음', detectedAt: '2026-10-15 08:11', status: '이상 감지', approverDept: CCS },
   { key: 'KS-4', featureId: 'FEAT-00029', risk: '긴급', detectedAt: '2026-10-15 08:40', status: '담당자 검토', approverDept: CCS, approver: '김철수 책임연구원', requestedAt: '2026-10-15 09:13' },
@@ -17,9 +18,6 @@ const items: KillItem[] = [
 
 export const createInitialKillSwitchState = (): KillSwitchState => ({ items: items.map((item) => ({ ...item })) })
 
-// 시연에서 Kill Switch 요청을 보낸 시각(같은 입력에 같은 결과가 나오도록 고정)과 목록 필터의 `오늘`
-export const KILL_REQUEST_TIME = '2026-10-15 14:25'
-export const KILL_TODAY = '2026-10-15'
 export const KILL_APPROVER_OPTIONS = ['김철수 책임연구원']
 export const KILL_APPROVER_DEPT_LABEL = 'CCS 팀'
 
@@ -42,7 +40,7 @@ export const killRiskDistribution: { risk: KillRisk; count: number }[] = [
   { risk: '낮음', count: 38 },
 ]
 
-// Feature 이상 감지 상세. 데이터셋에 이상 감지 사유·차량 수가 없어 Figma 문구를 쓴다(시연 대상 FEAT-00025만 작성).
+// Feature 이상 감지 상세. 데이터셋에 이상 감지 사유·차량 수가 없어 Figma 문구를 쓴다(시연 대상 FEAT-00022만 작성).
 export type KillDetail = {
   reason: string[]
   facts: [string, string][]
@@ -53,7 +51,7 @@ export type KillDetail = {
 }
 
 export const killDetails: Record<string, KillDetail> = {
-  'FEAT-00025': {
+  'FEAT-00022': {
     reason: [
       '전방 안전거리 사전 안내가 표시되지 않는 현상이 반복 확인되었습니다.',
       '고속도로 주행 중 전방 차량과의 거리가 좁아져 사전 안내 조건을 충족했으나, 안전거리 유지 안내가 표시되지 않는 사례가 확인되었습니다.',

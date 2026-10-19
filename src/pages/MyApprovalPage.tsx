@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { toDotDate } from '../domain/demoClock'
 import { Modal, Notice } from '../components/ui'
 import type { Catalog } from '../domain/catalog'
 import { initialCatalogs } from '../mocks/catalogFixtures'
@@ -19,7 +20,7 @@ const initialCatalogIds = new Set(initialCatalogs.map((catalog) => catalog.id))
 type ApprovalCard = { kind: 'FEAT' | 'CAT'; key: string; id: string; version: string; name: string; requester: string; isNew: boolean }
 
 export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs, approvedInDemo, notice, onCloseNotice, onOpen, onOpenCatalog }: {
-  requested: { kind: 'FEAT' | 'CAT'; key: string }[] // 승인 요청을 보낸 순서(최근이 앞): 이 순서로 카드 맨 앞에 둔다
+  requested: { kind: 'FEAT' | 'CAT'; key: string; date: string }[] // 승인 요청을 보낸 순서(최근이 앞): 이 순서로 카드 맨 앞에 둔다
   proposed: RegistryItem[] // Registry의 PROPOSED Feature(최근 등록이 앞)
   proposedCatalogs: Catalog[] // PROPOSED 상품(최근 등록이 앞)
   catalogs: Catalog[]
@@ -135,8 +136,10 @@ function WeeklyChart({ weeks }: { weeks: { label: string; feature: number; catal
 // 승인하기: Registry 상세 위에 붙는 승인 패널(승인자 시점, 2026-10-16 전달 이미지).
 // 작성자가 정의 승인을 요청하면 Topology가 G1~G3를 판정하고(Gate 통과 여부), Feature 승인자가 `승인하기` → 확인 창에서 승인해
 // PROPOSED → APPROVED로 전이한다. Baseline 확정(BOM 승인)은 별도 승인이라 이 화면에 두지 않고, 시연에서는 사용자 메뉴의 `시연 Feature Baseline 확정`으로 한다.
-export function ApprovalPanel({ item, onApprove }: {
+// requestedAt: 승인 요청을 보낸 날. Gate 판정도 요청 때 이뤄진 것으로 보고 같은 날로 표시한다. 없으면 시연용 고정 값.
+export function ApprovalPanel({ item, requestedAt, onApprove }: {
   item: RegistryItem
+  requestedAt?: string
   onApprove: () => void
 }) {
   const [confirming, setConfirming] = useState(false)
@@ -148,7 +151,7 @@ export function ApprovalPanel({ item, onApprove }: {
       <div className="ma-approve-grid">
         <dl className="ma-approve-kv">
           <div><dt>요청자</dt><dd>{item.registrant}<span>{REQUESTER_TEAM}</span></dd></div>
-          <div><dt>요청일</dt><dd>{item.registeredAt}</dd></div>
+          <div><dt>요청일</dt><dd>{requestedAt ? toDotDate(requestedAt) : item.registeredAt}</dd></div>
           <div><dt>Owner</dt><dd>{item.owner}</dd></div>
         </dl>
         <div className="ma-approve-right">
@@ -157,7 +160,7 @@ export function ApprovalPanel({ item, onApprove }: {
             <ul className="ma-gates">
               {APPROVAL_GATES.map((gate) => (
                 <li key={gate.id}>
-                  <span>{gate.id} {gate.name}</span><time>{gate.date}</time>
+                  <span>{gate.id} {gate.name}</span><time>{requestedAt ?? gate.date}</time>
                   {/* 체크 표시에 마우스를 올리거나(키보드 포커스) 하면 이 Gate에서 무엇을 확인해 통과했는지 보여 준다. */}
                   <span className="ok ma-tip-anchor" tabIndex={0} aria-label={`${gate.id} ${gate.name} 통과: ${gate.check.join(', ')}`}>
                     ✓
@@ -165,7 +168,7 @@ export function ApprovalPanel({ item, onApprove }: {
                       <em>검증 주체: Topology</em>
                       <b>{gate.id} {gate.name} 통과</b>
                       <ul>{gate.check.map((item) => <li key={item}>{item}</li>)}</ul>
-                      <small>판정일 {gate.date}</small>
+                      <small>판정일 {requestedAt ?? gate.date}</small>
                     </span>
                   </span>
                 </li>
@@ -202,8 +205,9 @@ export function ApprovalPanel({ item, onApprove }: {
 // Catalog 승인하기(상품 구성 승인, 승인자 시점). Catalog는 9 Gate를 다시 판정하지 않고, 선택한 구성 Feature의 상태로 구성 가능 여부를 확인한다
 // (Control Plane 사양서 v0.2: 신규 구성에는 APPROVED~RELEASED Feature Version만 선택). 고객 출시 승인(RELEASED)은 별도 승인이라 여기서 하지 않는다.
 const SELECTABLE_FEATURE_STATES = ['APPROVED', 'DEVELOPING', 'VERIFIED', 'RELEASED']
-export function CatalogApprovalPanel({ catalog, featureState, onApprove }: {
+export function CatalogApprovalPanel({ catalog, requestedAt, featureState, onApprove }: {
   catalog: Catalog
+  requestedAt?: string // 승인 요청을 보낸 날
   featureState: (featureId: string, fallback: string) => string // 구성 Feature의 현재 Lifecycle(시연 중 승인 반영)
   onApprove: () => void
 }) {
@@ -220,7 +224,7 @@ export function CatalogApprovalPanel({ catalog, featureState, onApprove }: {
       <div className="ma-approve-grid">
         <dl className="ma-approve-kv">
           <div><dt>요청자</dt><dd>{REGISTRANT}<span>{REQUESTER_TEAM}</span></dd></div>
-          <div><dt>요청일</dt><dd>{REGISTERED_DATE}</dd></div>
+          <div><dt>요청일</dt><dd>{requestedAt ? toDotDate(requestedAt) : REGISTERED_DATE}</dd></div>
           <div><dt>Owner</dt><dd>{catalog.owner || '-'}</dd></div>
         </dl>
         <div className="ma-approve-right">

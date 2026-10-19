@@ -1,118 +1,14 @@
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { BomLink, Breadcrumb, KeyValue, Modal, MultiSelectFilter, Notice, Pager, TagChips } from '../components/ui'
+import { BomLink, Breadcrumb, KeyValue, Modal, Notice, SearchGlyph, TagChips } from '../components/ui'
 import { useBomNav } from '../bomNav'
-import {
-  DEFAULT_CATALOG_BROWSE_FILTERS,
-  LIFECYCLE_OPTIONS,
-  filterCatalogBrowse,
-  type Catalog,
-  type CatalogBrowseFilters,
-  type Feature,
-} from '../domain/catalog'
+import type { Catalog, Feature } from '../domain/catalog'
 import { bomItems } from '../mocks/bomFixtures'
 import { DEFAULT_APPROVER } from '../mocks/figmaFixtures'
 
-const PAGE_SIZE = 15
 const uniqueSorted = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b))
 const findBaselineId = (feature: Feature) =>
   bomItems.find((item) => item.featureId === feature.id && item.version === feature.version)?.baselineId ?? '-'
-
-// ---------- 목록 ----------
-export function CatalogListPage({ catalogs, filters, notice, newCatalogId, onFiltersChange, onCloseNotice, onOpen, onRegister }: {
-  catalogs: Catalog[]
-  filters: CatalogBrowseFilters
-  notice: string
-  newCatalogId: string
-  onFiltersChange: (filters: CatalogBrowseFilters) => void
-  onCloseNotice: () => void
-  onOpen: (id: string) => void
-  onRegister: () => void
-}) {
-  const [page, setPage] = useState(1)
-  const countryCounts = useMemo(() => {
-    const counts = new Map<string, number>()
-    catalogs.forEach((catalog) => counts.set(catalog.country, (counts.get(catalog.country) ?? 0) + 1))
-    return counts
-  }, [catalogs])
-  // Figma 국가 필터는 상품 수가 많은 국가부터 보여준다.
-  const countries = useMemo(() => [...countryCounts.keys()].sort((a, b) => (countryCounts.get(b) ?? 0) - (countryCounts.get(a) ?? 0) || a.localeCompare(b)), [countryCounts])
-  const vehicleModels = useMemo(() => uniqueSorted(catalogs.map((catalog) => catalog.vehicleModel)), [catalogs])
-  const tagOptions = useMemo(() => uniqueSorted(catalogs.flatMap((catalog) => catalog.tags)), [catalogs])
-  const filtered = useMemo(() => filterCatalogBrowse(catalogs, filters), [catalogs, filters])
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
-  const safePage = Math.min(page, totalPages)
-  const rows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
-
-  const change = (patch: Partial<CatalogBrowseFilters>) => { onFiltersChange({ ...filters, ...patch }); setPage(1) }
-  const toggle = (list: string[], value: string) => (list.includes(value) ? list.filter((item) => item !== value) : [...list, value])
-
-  return (
-    <main className="fp-main wide">
-      <Notice message={notice} onClose={onCloseNotice} />
-      <div className="fp-split">
-        <aside className="fp-filter" aria-label="상품 필터">
-          <section>
-            <h3>Search</h3>
-            <label className="search-box">
-              <input value={filters.query} onChange={(event) => change({ query: event.target.value })} placeholder="Catalog ID, 상품명 검색" aria-label="상품 검색" />
-              <span aria-hidden>⌕</span>
-            </label>
-          </section>
-          <section>
-            <h3>국가</h3>
-            {countries.map((country) => (
-              <label className="fp-check-row" key={country}>
-                <input type="checkbox" checked={filters.countries.includes(country)} onChange={() => change({ countries: toggle(filters.countries, country) })} />
-                {country}<span className="count">{countryCounts.get(country)}</span>
-              </label>
-            ))}
-          </section>
-          <section>
-            <h3>차종</h3>
-            <MultiSelectFilter placeholder="차종 선택" options={vehicleModels} value={filters.vehicleModels} onChange={(value) => change({ vehicleModels: value })} />
-          </section>
-          <section>
-            <h3>Lifecycle</h3>
-            <div className="fp-lifecycle-chips">
-              {LIFECYCLE_OPTIONS.map((state) => (
-                <button type="button" key={state} className={filters.lifecycles.includes(state) ? 'on' : ''} aria-pressed={filters.lifecycles.includes(state)} onClick={() => change({ lifecycles: toggle(filters.lifecycles, state) })}>{state}</button>
-              ))}
-            </div>
-          </section>
-          <section>
-            <h3>Tag</h3>
-            <MultiSelectFilter placeholder="Tag 선택" options={tagOptions} value={filters.tags} onChange={(value) => change({ tags: value })} />
-          </section>
-          <section>
-            <button type="button" className="fp-reset" onClick={() => { onFiltersChange(DEFAULT_CATALOG_BROWSE_FILTERS); setPage(1) }}>초기화</button>
-          </section>
-        </aside>
-
-        <section className="fp-table-card">
-          <div className="head">
-            <h2>Catalog</h2>
-            <button type="button" className="fp-btn dark" onClick={onRegister}>상품 추가</button>
-          </div>
-          <table className="fp-table cat">
-            <thead><tr><th>Catalog ID</th><th>상품명</th><th>버전</th><th>국가</th><th>차종</th><th>Lifecycle</th><th>Feature Tag</th></tr></thead>
-            <tbody>
-              {rows.map((catalog) => (
-                <tr key={catalog.id} className={catalog.id === newCatalogId ? 'row-new' : undefined}>
-                  <td><button type="button" className="link-btn" onClick={() => onOpen(catalog.id)}>{catalog.id}</button></td>
-                  <td>{catalog.name}</td><td>{catalog.version}</td><td>{catalog.country}</td><td>{catalog.vehicleModel}</td><td>{catalog.lifecycle}</td>
-                  <td><div className="chips"><TagChips tags={catalog.tags} /></div></td>
-                </tr>
-              ))}
-              {!rows.length && <tr><td colSpan={7} className="muted" style={{ textAlign: 'center', padding: 48 }}>조건에 해당하는 상품이 없습니다.</td></tr>}
-            </tbody>
-          </table>
-          <Pager page={safePage} totalPages={totalPages} onChange={setPage} />
-        </section>
-      </div>
-    </main>
-  )
-}
 
 // ---------- 상세 (재사용 조각) ----------
 export function CatalogInfoCards({ catalog }: { catalog: Catalog }) {
@@ -189,25 +85,6 @@ export function CatalogFeatureCards({ features, title }: { features: Feature[]; 
   )
 }
 
-export function CatalogDetailPage({ catalog, notice, onCloseNotice, onBack }: {
-  catalog: Catalog
-  notice: string
-  onCloseNotice: () => void
-  onBack: () => void
-}) {
-  return (
-    <main className="fp-main narrow">
-      <Breadcrumb onBack={onBack} items={[{ label: 'Catalog', onClick: onBack }, { label: '상품 목록', onClick: onBack }, { label: '상품 상세' }]} />
-      <Notice message={notice} onClose={onCloseNotice} />
-      <h1 className="fp-detail-id">{catalog.id}</h1>
-      <p className="fp-detail-name">{catalog.name}</p>
-      <p className="fp-detail-desc">{catalog.description}</p>
-      <CatalogInfoCards catalog={catalog} />
-      <CatalogFeatureCards title="구성 Feature" features={catalog.features} />
-    </main>
-  )
-}
-
 // ---------- 이전 디자인 포맷의 Catalog 등록 ----------
 // 레이아웃은 이전 UI(design/previous-ui)를 따르고, 데이터와 속성은 현재 구현을 쓴다.
 const FolderIcon = () => (
@@ -260,7 +137,7 @@ function CatalogLookupPanel({ catalogs, activeId, onSelect, onAddProduct }: { ca
       </div>
       <label className="cr-search">
         <input value={filters.query} onChange={(event) => set('query', event.target.value)} placeholder="Catalog ID, 상품명 검색" aria-label="Catalog 검색" />
-        <span aria-hidden="true">⌕</span>
+        <span aria-hidden="true"><SearchGlyph /></span>
       </label>
       <div className="cr-tree" role="tree">
         {visible.map((catalog) => {

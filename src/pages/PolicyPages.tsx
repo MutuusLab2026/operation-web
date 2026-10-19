@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Breadcrumb, KeyValue, MultiSelectFilter, Notice, Pager, StatusPill, TagChips } from '../components/ui'
+import { Breadcrumb, KeyValue, MultiSelectFilter, Notice, Pager, SearchGlyph, StatusPill, TagChips } from '../components/ui'
 import type { Catalog } from '../domain/catalog'
 import type { Policy } from '../domain/policy'
 import { CatalogFeatureCards } from './CatalogPages'
@@ -49,7 +49,7 @@ export function PolicyListPage({ policies, notice, onCloseNotice, onOpen }: {
             <h3>Search</h3>
             <label className="search-box">
               <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1) }} placeholder="Policy ID, 정책명, 상품명 검색" aria-label="정책 검색" />
-              <span aria-hidden>⌕</span>
+              <span aria-hidden><SearchGlyph /></span>
             </label>
           </section>
           <section>

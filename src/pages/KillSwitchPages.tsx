@@ -1,18 +1,17 @@
 import { useMemo, useState } from 'react'
-import { BomLink, Breadcrumb, FeatureBomLink, KeyValue, Notice, TagChips } from '../components/ui'
+import { todayText } from '../domain/demoClock'
+import { BomLink, Breadcrumb, FeatureBomLink, KeyValue, Notice, SearchGlyph, TagChips } from '../components/ui'
 import type { Catalog } from '../domain/catalog'
 import {
   KILL_STEPS, isKillAwaitingApproval, isKillRequested, killStepProgress,
   type KillItem, type KillRisk, type KillSwitchState,
 } from '../domain/killSwitch'
-import { bomItems } from '../mocks/bomFixtures'
-import { DEFAULT_APPROVER } from '../mocks/figmaFixtures'
+import type { BomItem } from '../domain/bom'
 import {
   KILL_APPROVER_DEPT_LABEL, KILL_APPROVER_OPTIONS, KILL_DEFAULT_ACTION, KILL_PROGRESS_TIME, KILL_SWITCH_MONTH_DIFF,
-  KILL_SWITCH_MONTH_DONE, KILL_SWITCH_MONTH_LABEL, KILL_TODAY, killDetails, killProgress, killRiskDistribution,
+  KILL_SWITCH_MONTH_DONE, KILL_SWITCH_MONTH_LABEL, killDetails, killProgress, killRiskDistribution,
 } from '../mocks/killSwitchFixtures'
 
-const featureOf = (featureId: string) => bomItems.find((item) => item.featureId === featureId)
 const RISK_COLOR: Record<KillRisk, string> = { 긴급: '#f0605d', 높음: '#ffcf54', 낮음: '#9ec0f7' }
 
 const RiskLabel = ({ risk }: { risk: KillRisk }) => (
@@ -75,8 +74,12 @@ function RiskDonut() {
   )
 }
 
-export function KillSwitchMainPage({ state, notice, onCloseNotice, onOpen }: {
+// featureOf: Feature ID로 BOM 정보를 찾는다. 시연 중 등록한 Feature는 Registry의 현재 값을 BOM 형태로 돌려준다.
+export type FeatureLookup = (featureId: string) => BomItem | undefined
+
+export function KillSwitchMainPage({ state, featureOf, notice, onCloseNotice, onOpen }: {
   state: KillSwitchState
+  featureOf: FeatureLookup
   notice: string
   onCloseNotice: () => void
   onOpen: (key: string) => void
@@ -91,7 +94,8 @@ export function KillSwitchMainPage({ state, notice, onCloseNotice, onOpen }: {
 
   const visibleRequests = useMemo(() => {
     const text = query.trim().toLowerCase()
-    const since = date === 'today' ? KILL_TODAY : date ? daysBefore(KILL_TODAY, Number(date)) : ''
+    const today = todayText()
+    const since = date === 'today' ? today : date ? daysBefore(today, Number(date)) : ''
     return requests.filter((item) => {
       const feature = featureOf(item.featureId)
       return (!text || [item.featureId, feature?.baselineId ?? '', feature?.featureName ?? ''].join(' ').toLowerCase().includes(text))
@@ -99,7 +103,7 @@ export function KillSwitchMainPage({ state, notice, onCloseNotice, onOpen }: {
         && (!status || item.status === status)
         && (!since || (item.requestedAt ?? '') >= since)
     })
-  }, [requests, query, risk, date, status])
+  }, [requests, featureOf, query, risk, date, status])
 
   return (
     <main className="fp-main ks2">
@@ -148,7 +152,7 @@ export function KillSwitchMainPage({ state, notice, onCloseNotice, onOpen }: {
             <div className="ks-filters">
               <label className="ks-search">
                 <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Feature/Baseline ID, 명칭 검색" aria-label="Kill Switch 승인 요청 검색" />
-                <span aria-hidden="true">⌕</span>
+                <span aria-hidden="true"><SearchGlyph /></span>
               </label>
               <select className="ks-select" value={risk} onChange={(event) => setRisk(event.target.value)} aria-label="위험도">
                 <option value="">위험도 전체</option>{(['긴급', '높음', '낮음'] as const).map((value) => <option key={value}>{value}</option>)}
@@ -245,8 +249,10 @@ function ConfirmKillModal({ target, approval, action, onCancel, onConfirm }: { t
   )
 }
 
-export function KillSwitchDetailPage({ item, catalogs, notice, onCloseNotice, onBack, onSubmit }: {
+export function KillSwitchDetailPage({ item, featureOf, featureApprover, catalogs, notice, onCloseNotice, onBack, onSubmit }: {
   item: KillItem
+  featureOf: FeatureLookup
+  featureApprover: string // Feature 상세 정보의 승인자(시연 중 등록한 Feature는 Registry 승인자)
   catalogs: Catalog[]
   notice: string
   onCloseNotice: () => void
@@ -282,7 +288,7 @@ export function KillSwitchDetailPage({ item, catalogs, notice, onCloseNotice, on
                 <KeyValue label="Owner">{feature?.owner ?? '-'}</KeyValue>
                 <KeyValue label="Tag"><TagChips tags={feature?.tags ?? []} /></KeyValue>
                 <KeyValue label="Lifecycle">{feature?.lifecycle ?? '-'}</KeyValue>
-                <KeyValue label="승인자">{DEFAULT_APPROVER}</KeyValue>
+                <KeyValue label="승인자">{featureApprover}</KeyValue>
                 <KeyValue label="ASIL">{feature?.asil ?? '-'}</KeyValue>
               </dl>
             </section>

@@ -17,7 +17,8 @@ const SAMPLE_SEGMENTS: PolicySegment[] = [
 ]
 
 const DEMO_POLICY_ID = 'PL-00025'
-const APPROVER = '김현대 책임연구원'
+// 정책 배포 승인자(데이터셋에 없어 시연용 값, Feature 승인자와 같은 사람으로 둔다. 운영자 요청 2026-10-19)
+export const POLICY_APPROVER = '박지원 책임연구원'
 
 const salesTypeLabel = (catalog: Catalog) => (catalog.salesType === '구독' ? '구독권' : catalog.salesType === '체험' ? '체험권' : '구매')
 
@@ -25,7 +26,7 @@ const fromCatalog = (catalog: Catalog, index: number): Policy => ({
   id: `PL-${String(index + 1).padStart(5, '0')}`,
   name: `${catalog.name} ${salesTypeLabel(catalog)}`,
   deployState: catalog.lifecycle === 'RELEASED' ? '배포완료' : '미배포',
-  approver: catalog.lifecycle === 'RELEASED' ? APPROVER : '--',
+  approver: catalog.lifecycle === 'RELEASED' ? POLICY_APPROVER : '--',
   deployedAt: catalog.lifecycle === 'RELEASED' ? '2026-10-02' : '',
   catalogId: catalog.id,
   catalogName: catalog.name,
@@ -60,12 +61,9 @@ export const createInitialPolicies = (): Policy[] => {
     policyDetail: '횟수형 : 1회',
     provisionRule: '조건 충족 대상',
     provisionRate: 100,
-    validFrom: '2026-09-22',
-    validTo: '2027-08-31',
+    validFrom: '2026-10-01',
+    validTo: '2026-10-31',
   }
   return [...initialCatalogs.map(fromCatalog), demo].sort((a, b) => a.id.localeCompare(b.id))
 }
 
-// Figma의 배포 완료 화면에 표시된 날짜. Mock 모드는 같은 입력에 같은 결과를 내야 하므로 고정값을 쓴다.
-export const POLICY_DEPLOYED_DATE = '2026-10-02'
-export const DEMO_POLICY = DEMO_POLICY_ID

@@ -35,20 +35,6 @@ export type BomItem = {
   relations: BomRelation[]
 }
 
-export type BomFilters = {
-  query: string
-  owner: string
-  tag: string
-  lifecycle: string
-}
-
-export const DEFAULT_BOM_FILTERS: BomFilters = {
-  query: '',
-  owner: '',
-  tag: '',
-  lifecycle: '',
-}
-
 export const BOM_LIFECYCLES = [
   'PROPOSED',
   'APPROVED',
@@ -58,26 +44,6 @@ export const BOM_LIFECYCLES = [
   'DEPRECATED',
   'RETIRED',
 ] as const
-
-export const filterBomItems = (items: BomItem[], filters: BomFilters) => {
-  const query = filters.query.trim().toLowerCase()
-  const tag = filters.tag.trim().replace(/^#/, '').toLowerCase()
-
-  return items.filter((item) => {
-    const matchesQuery = !query || [
-      item.featureId,
-      item.featureName,
-      item.featureDescription,
-      item.baselineId,
-      item.version,
-      item.owner,
-    ].join(' ').toLowerCase().includes(query)
-    const matchesOwner = !filters.owner || item.owner === filters.owner
-    const matchesTag = !tag || item.tags.some((value) => value.toLowerCase().includes(tag))
-    const matchesLifecycle = !filters.lifecycle || item.lifecycle === filters.lifecycle
-    return matchesQuery && matchesOwner && matchesTag && matchesLifecycle
-  })
-}
 
 // Figma BOM 목록 필터: Owner·Lifecycle·Tag를 여러 개 선택할 수 있다.
 export type BomListFilters = {

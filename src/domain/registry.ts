@@ -43,6 +43,7 @@ export type RegistryDraft = {
   description: string
   tags: string[]
   controlPoints: string[]
+  requirementIds: string[] // 연결할 상위 요구사항 ID(ALM). G2 Requirement Gate의 판정 근거
   country: string
   vehicleModel: string
   trim: string
@@ -58,6 +59,7 @@ export const createEmptyRegistryDraft = (): RegistryDraft => ({
   description: '',
   tags: [],
   controlPoints: [],
+  requirementIds: [],
   country: '',
   vehicleModel: '',
   trim: '',
@@ -74,6 +76,7 @@ export const isRegistryDraftReady = (draft: RegistryDraft) =>
       && draft.description.trim()
       && draft.tags.length
       && draft.controlPoints.length
+      && draft.requirementIds.length
       && draft.country
       && draft.vehicleModel
       && draft.trim,

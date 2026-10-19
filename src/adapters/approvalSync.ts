@@ -15,7 +15,8 @@ export type ApprovalSnapshot = {
   requested?: ApprovalRequestKey[]
 }
 
-export type ApprovalRequestKey = { kind: 'FEAT' | 'CAT'; key: string }
+// date: 승인 요청을 보낸 날(승인하기 화면의 요청일·Gate 판정일)
+export type ApprovalRequestKey = { kind: 'FEAT' | 'CAT'; key: string; date: string }
 
 // 시연 중 승인한 건: Feature는 Registry 키, Catalog는 Catalog ID
 export type ApprovedInDemo = { kind: 'FEAT' | 'CAT'; key: string; date: string }

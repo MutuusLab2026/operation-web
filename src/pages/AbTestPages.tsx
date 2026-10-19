@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { connectAbTest, type AbTestAdapter } from '../adapters/abTestAdapter'
-import { Breadcrumb, DatePicker, KeyValue, Modal, Notice, Pager, StatusPill } from '../components/ui'
+import { Breadcrumb, DatePicker, KeyValue, Modal, Notice, Pager, SearchGlyph, StatusPill } from '../components/ui'
 import {
   AB_FIELDS, abDraftProblems, createAbDraft, fieldLabel, isNumericField, operatorLabel, toDateText,
   type AbCondition, type AbDraft, type AbPolicy,
@@ -86,7 +86,7 @@ export function AbTestListPage({ featureName, notice, onCloseNotice, onOpen, onA
             <h3>Search</h3>
             <label className="search-box">
               <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1) }} placeholder="Policy ID, 정책명, Feature, 대상 그룹 검색" aria-label="A/B 정책 검색" />
-              <span aria-hidden>⌕</span>
+              <span aria-hidden><SearchGlyph /></span>
             </label>
           </section>
           <section>
@@ -261,13 +261,12 @@ export function AbTestRegisterPage({ features, onBack, onCreated }: {
 }
 
 // ---------- 상세 ----------
-export function AbTestDetailPage({ id, featureName, notice, onCloseNotice, onBack, onBeforeActivate, onToggled, onDeleted }: {
+export function AbTestDetailPage({ id, featureName, notice, onCloseNotice, onBack, onToggled, onDeleted }: {
   id: string
   featureName: (id: string) => string
   notice: string
   onCloseNotice: () => void
   onBack: () => void
-  onBeforeActivate: () => void
   onToggled: (policy: AbPolicy) => void
   onDeleted: (policy: AbPolicy) => void
 }) {
@@ -288,7 +287,6 @@ export function AbTestDetailPage({ id, featureName, notice, onCloseNotice, onBac
   const toggle = async () => {
     if (!adapter || !policy) return
     const next = !policy.enabled
-    if (next) onBeforeActivate()
     setBusy(true)
     setError('')
     try {
