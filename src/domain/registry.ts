@@ -1,3 +1,4 @@
+import type { RequirementLink } from './requirement'
 // Feature의 상태는 상세설계서 v0.81 기준 Lifecycle(PROPOSED~RETIRED)로만 표현한다.
 
 export type RegistryRelation = { type: 'REQUIRES' | 'EXCLUDES'; targetFeatureId: string }
@@ -32,6 +33,7 @@ export type RegistryItem = {
   trim: string
   relations: RegistryRelation[]
   requirementId: string
+  requirementLinks?: RequirementLink[] // 시연 중 등록한 Feature의 ALM 요구 연결
   hwVcs: RegistryVc[]
   sw: RegistrySw[]
 }
@@ -43,7 +45,7 @@ export type RegistryDraft = {
   description: string
   tags: string[]
   controlPoints: string[]
-  requirementIds: string[] // 연결할 상위 요구사항 ID(ALM). G2 Requirement Gate의 판정 근거
+  requirementLinks: RequirementLink[] // ALM에서 고른 상위 요구사항. G2 Requirement Gate의 판정 근거
   country: string
   vehicleModel: string
   trim: string
@@ -59,7 +61,7 @@ export const createEmptyRegistryDraft = (): RegistryDraft => ({
   description: '',
   tags: [],
   controlPoints: [],
-  requirementIds: [],
+  requirementLinks: [],
   country: '',
   vehicleModel: '',
   trim: '',
@@ -76,7 +78,7 @@ export const isRegistryDraftReady = (draft: RegistryDraft) =>
       && draft.description.trim()
       && draft.tags.length
       && draft.controlPoints.length
-      && draft.requirementIds.length
+      && draft.requirementLinks.length
       && draft.country
       && draft.vehicleModel
       && draft.trim,

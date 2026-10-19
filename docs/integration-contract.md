@@ -161,6 +161,17 @@ A/B Test 화면은 Unleash(로컬 Docker, `unleash/docker-compose.yml`, Unleash 
 - 정책을 활성화하면(등록과 함께 또는 상세의 `정책 활성화`) RC카에 `policy`를 보내고 디스플레이 화면에는 `A/B Test 정책`으로 표시한다.
 - 차량(IVI)이 Unleash에서 Variant를 받아 화면을 바꾸는 연동(SDK·Frontend API, 클라이언트 토큰)은 이 저장소 범위가 아니며 정하지 않았다.
 
+## ALM 요구사항 연결 (화면만, 2026-10-19)
+
+실제 ALM 연동은 없다. Feature 등록의 Requirement ID 선택 화면을 ALM(Jira 등) 조회처럼 보이게 꾸민 것이며, 요구사항 목록은 웹 코드 안의 시연용 데이터(`src/mocks/requirementFixtures.ts`)다. ALM 서버·API·네트워크 통신은 없고, 연결 결과는 화면 상태에만 남아 새로고침하면 사라진다. 아래 표는 Control Plane 사양서 v0.2 IF-01(요구관리 연계)과 비교한 것이다.
+
+| 항목 | 지금(화면만) | 실제 연동 시 |
+| --- | --- | --- |
+| 요구사항 조회 | `src/adapters/requirementAdapter.ts`의 `searchAlmRequirements(검색어)`: 시연용 데이터에서 찾고, 조회처럼 보이도록 0.7초 뒤 결과와 조회 시각을 돌려준다(통신 없음) | Control Plane 서버 API를 거쳐 ALM 동기 조회(OAuth 2.0 클라이언트 자격증명 + mTLS는 서버에서). 브라우저가 ALM을 직접 부르지 않는다 |
+| 요구사항 정보 | 요구 ID(데이터셋 v0.81의 20건), 제목·상태(APPROVED/IN REVIEW/OBSOLETE)·담당자·수정일(시연용 값). APPROVED만 연결 가능 | ALM 발행 값 그대로 |
+| 연결(reqLink) | Feature 등록 때 요구 ID만 Feature 상태에 저장(연결 종류는 화면에서 고르지 않고 `충족`으로 본다) | `req_id`, `feature_id`, `link_type` 등록, 양방향 추적, 변경 이벤트 구독, 404는 대기 후 재조회·403은 중단과 감사 기록 |
+| G2 Requirement Gate | 승인하기 화면 말풍선에 연결한 요구와 "유효한 상위 요구 N건"을 표시(판정은 항상 통과) | Topology가 ALM 기준으로 판정하고 Gate Record에 기록 |
+
 ## 결과 표시 원칙
 
 아래 구분은 신규 상태명을 만드는 것이 아니라 기존 PoC 시나리오에서 서로 다른 결과를 혼동하지 않기 위한 것이다.

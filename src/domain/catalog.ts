@@ -42,7 +42,9 @@ export type Catalog = {
   trim: string
   version: string
   tags: string[]
-  salesType: SalesType
+  salesType: SalesType // 상품 유형(구매·구독·체험)
+  billingCycle?: string // 구독의 결제 주기(예: 월간)
+  trialCount?: string // 체험의 사용 횟수(예: 1)
   owner: string
   lifecycle: LifecycleState
   catalogType: CatalogType
@@ -114,3 +116,24 @@ export const getNextCatalogId = (catalogs: Catalog[]) => {
   return `CAT-${String(maxNumericId + 1).padStart(5, '0')}`
 }
 
+// 상품 유형 선택지(상품 등록의 `상품 유형`, 2026-10-19 전달 이미지)
+export const SALES_TYPE_OPTIONS: { value: Exclude<SalesType, ''>; desc: string }[] = [
+  { value: '구매', desc: '일회성 구매로 영구 사용' },
+  { value: '구독', desc: '정기 결제로 지속 사용' },
+  { value: '체험', desc: '횟수 제한으로 체험 사용' },
+]
+export const BILLING_CYCLES = ['월간', '분기', '연간']
+
+// 상품 유형이 조건까지 채워졌는지: 구독은 결제 주기, 체험은 1 이상의 횟수가 필요하다.
+export const isSalesConditionComplete = (catalog: Catalog) =>
+  catalog.salesType === '구매'
+  || (catalog.salesType === '구독' && Boolean(catalog.billingCycle))
+  || (catalog.salesType === '체험' && Number(catalog.trialCount) >= 1)
+
+// 상품 상세의 판매 유형 표기: `체험 · 1회`, `구독 · 월간`
+export const salesTypeLabel = (catalog: Catalog) => {
+  if (!catalog.salesType) return '-'
+  if (catalog.salesType === '구독' && catalog.billingCycle) return `구독 · ${catalog.billingCycle}`
+  if (catalog.salesType === '체험' && catalog.trialCount) return `체험 · ${catalog.trialCount}회`
+  return catalog.salesType
+}

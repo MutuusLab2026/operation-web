@@ -19,6 +19,12 @@ html, body { margin: 0; background: var(--fp-bg); }
 /* 페이지 세로 스크롤바는 숨긴다(휠·트랙패드·키보드 스크롤은 그대로). 스크롤바가 생기거나 없어질 때 화면이 옆으로 밀리지 않고, 빈 자리도 남지 않는다 */
 html { scrollbar-width: none; }
 html::-webkit-scrollbar { display: none; }
+/* 화면 안의 스크롤 영역(필터 목록, 팝업 목록 등)은 얇은 회색 스크롤바로 통일한다. 페이지 전체 스크롤바는 위에서 숨긴다. */
+* { scrollbar-width: thin; scrollbar-color: #c9d3e0 transparent; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #c9d3e0; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #a9b6c8; }
 body { min-width: 1280px; font-family: var(--fp-font); color: var(--fp-text); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -272,3 +278,5 @@ a { color: inherit; }
 .fp-table .danger { color: var(--fp-danger); }
 .fp-table .info { color: var(--fp-info); }
 .fp-table .chev { border: 0; background: none; font-size: 20px; color: var(--fp-text); }
+/* 목록 왼쪽 필터의 Owner 목록: 최대 300px까지 보이고 넘치면 스크롤. 개수 숫자가 스크롤바에 붙지 않게 오른쪽을 띄운다. */
+.fp-facet-scroll { max-height: 300px; overflow: auto; padding-right: 12px; scrollbar-gutter: stable; }

@@ -28,7 +28,7 @@ import { KillSwitchDetailPage, KillSwitchMainPage } from './pages/KillSwitchPage
 import { PolicyDetailPage, PolicyListPage } from './pages/PolicyPages'
 import { RegistryDetailPage, RegistryListPage, RegistryRegisterPage } from './pages/RegistryPages'
 import { BomNavProvider, type BomNav } from './bomNav'
-import { CatalogRegisterPage } from './pages/CatalogRegisterPage'
+import { CatalogRegisterForm } from './pages/CatalogRegisterPage'
 import { UnleashConsolePage } from './pages/UnleashConsolePage'
 import { ApprovalPanel, CatalogApprovalPanel, MyApprovalPage, type RecentApproval } from './pages/MyApprovalPage'
 import { APPROVAL_WINDOW, isApprovalWindow, requestSnapshot, shareSnapshot, subscribeApprovalSync, type ApprovalRequestKey, type ApprovalSnapshot, type ApprovedInDemo } from './adapters/approvalSync'
@@ -280,7 +280,8 @@ function App() {
       vehicleModel: draft.vehicleModel,
       trim: draft.trim,
       relations: draft.relations.filter((relation) => relation.targetFeatureId.trim()).map((relation) => ({ ...relation, targetFeatureId: toFeatureId(relation.targetFeatureId) })),
-      requirementId: draft.requirementIds.join(', '),
+      requirementId: draft.requirementLinks.map((link) => link.id).join(', '),
+      requirementLinks: draft.requirementLinks,
       hwVcs: draft.hwVcs,
       sw: draft.sw,
     }
@@ -495,21 +496,20 @@ function App() {
         return item ? <BomDetailPage item={item} onBack={() => go({ name: 'bom-list' })} /> : null
       }
       case 'catalog-register':
-        return (
-          <CatalogRegisterPage
-            draft={catalogDraft}
-            extraFeatures={registryItems.filter((item) => item.version === '1.0.0' && isDemoFeature(item)).map(toFeature)}
-            onChange={setCatalogDraft}
-            onBack={() => go({ name: 'catalog-list' })}
-            onSubmit={submitCatalog}
-          />
-        )
       case 'catalog-list':
       case 'catalog-detail': {
         const selected = route.name === 'catalog-detail' ? catalogs.find((entry) => entry.id === route.id) ?? null : null
         return (
           <CatalogWorkspacePage
-            mode={selected ? 'view' : 'empty'}
+            mode={route.name === 'catalog-register' ? 'register' : selected ? 'view' : 'empty'}
+            registerForm={(
+              <CatalogRegisterForm
+                draft={catalogDraft}
+                extraFeatures={registryItems.filter((item) => item.version === '1.0.0' && isDemoFeature(item)).map(toFeature)}
+                onChange={setCatalogDraft}
+                onSubmit={submitCatalog}
+              />
+            )}
             catalogs={catalogs}
             selected={selected}
             notice={notice}

@@ -23,7 +23,7 @@ fixture를 다시 만들려면 `python scripts/generate_mock_fixtures.py "<데�
 | Registry | 목록(이전 UI 포맷: 왼쪽 Search·Owner·Lifecycle·Tag·초기화, 오른쪽 표, 데이터셋의 모든 Feature), 상세, Feature 등록(VC·SW 연결 팝업) → `등록하기` → 상세 화면의 `승인 요청` → 승인자(박지원) 시점의 `승인하기` 화면(Gate 통과 여부 확인 → `승인하기` → 확인 창, 이후 Baseline 확정·BOM 반영은 `시연 Feature Baseline 확정`(사용자 메뉴의 시연용 백도어)) |
 | BOM | Feature BOM 목록(Owner·Lifecycle·Tag 필터), Feature 상세(SW/HW 탭) |
 | Catalog | 조회는 이전 UI 포맷의 한 화면(왼쪽 Catalog 패널의 필터·검색·트리, 상품 선택 시 오른쪽에 상세), 하단 `상품 등록`을 누르면 Figma 상품 등록 화면(기본 정보·적용 정보·판매 유형·Feature 연결, `관계 검증` 열) → `Feature 불러오기`의 매핑 관계 검증 팝업(상품 유형·의존관계 확인 팝업 포함) → `등록하기` → 조회 화면의 `승인 요청` → 확인 팝업 → MY APPROVAL 대시보드 새 창(요청한 상품이 첫 카드) → 카드를 눌러 `승인하기`(구성 Feature 상태 확인) → `승인하기` → `APPROVED`(구성 승인) |
-| Policy | 정책 목록(Search·Owner·상태·Tag 필터) → 정책 상세(Policy·구성 Feature 탭) → `정책 배포 승인 요청` → `배포완료`. Catalog 정보는 대상 상품이 등록되면 그 상품의 현재 값을 보여 준다 |
+| Policy | 정책 목록(Search·Owner·상태·Tag 필터) → 정책 상세(Policy·구성 Feature 탭, 정책 유형 카드 없음) → `정책 배포 승인 요청` → `배포완료`. Catalog 정보는 대상 상품이 등록되면 그 상품의 현재 값을 보여 준다 |
 | Kill Switch | 메인(이상 감지·승인 요청 카드와 표, 배포 중, 위험도 분포), Feature 이상 감지 상세(진행 현황) → 승인자 선택 → `Kill Switch 요청` → 확인 팝업. 첫 줄은 시나리오 대상인 시연 Feature `FEAT-00022 전방 안전거리 3단계` |
 
 `A/B Test`는 우리 화면(목록·등록·상세)으로 만들고 저장·실행은 Unleash가 맡습니다(아래 `A/B Test (Unleash)` 절). Figma·시나리오와 다른 지점은 [`docs/scenario-map.md`](docs/scenario-map.md)의 `Figma 기준 화면 구성`과 `미결정 사항`에 정리했습니다.
@@ -46,10 +46,10 @@ fixture를 다시 만들려면 `python scripts/generate_mock_fixtures.py "<데�
 
 - 시연 순서와 화면은 [`docs/scenario-map.md`](docs/scenario-map.md), Feature·Catalog·BOM의 값과 관계는 데이터셋 v0.81을 따른다.
 - 시연 중 처음 등록하는 Feature는 시나리오의 `FEAT-00022`, 처음 등록하는 상품은 `CAT-00019`를 받는다(이름과 관계없음). 두 번째부터는 가장 큰 번호 다음 값을 받는다. 리허설로 먼저 등록했다면 데모 초기화 후 시연한다.
-- Feature 등록은 Requirement ID를 데이터셋의 요구사항 ID 목록에서 1개 이상 골라야 한다(`Requirement ID 불러오기`).
+- Feature 등록은 Requirement ID를 1개 이상 연결해야 한다. `ALM에서 Requirement ID 불러오기`는 ALM 조회처럼 보이게 꾸민 화면이며, 웹 안의 시연용 데이터(`src/mocks/requirementFixtures.ts`)에서 APPROVED 상태의 요구를 고른다(실제 ALM 연동 없음).
 - 신규 Feature는 버전 `1.0.0`, `PROPOSED`로, 신규 상품은 Catalog 버전 `1.0.0`, `PROPOSED`로 만들어진다.
 - Owner는 `src/mocks/teamFixtures.ts`의 임시 팀 목록에서 고른다.
-- 상품 등록은 상품명·Owner·설명·국가·차종·트림·Type·유효기간(시작일 ≤ 종료일)과 구성 Feature 1개 이상이 있어야 한다. 구성 Feature의 `EXCLUDES` 충돌은 등록을 막고, `REQUIRES` 대상이 빠지면 경고만 한다. Type은 구성 Feature 수(1개 단일, 2개 이상 패키지)에 맞춰 바뀐다.
+- 상품 등록은 Catalog 화면 오른쪽에 열리며, 상품명·Owner·설명·국가·차종·트림·Type·유효기간(시작일 ≤ 종료일)·상품 유형(구매 / 구독+결제 주기 / 체험+횟수)과 구성 Feature 1개 이상이 있어야 한다. 구성 Feature의 `EXCLUDES` 충돌은 등록을 막고, `REQUIRES` 대상이 빠지면 경고만 한다. Type은 구성 Feature 수(1개 단일, 2개 이상 패키지)에 맞춰 바뀐다.
 - 상품 구성 승인은 구성 Feature가 모두 APPROVED~RELEASED일 때만 할 수 있다.
 
 ## 검증 명령
@@ -92,7 +92,7 @@ cd unleash && docker compose --env-file ../.env up -d
 
 - Unleash는 `http://localhost:4242/unleash`에서 돈다. Operation Web 서버(`npm run dev`, `vite preview` 모두)가 `/unleash-api`(관리 API, `.env`의 `UNLEASH_ADMIN_TOKEN`을 서버에서 붙임)와 `/unleash`(원본 관리 화면)를 Unleash로 넘긴다(`vite.config.ts`의 proxy).
 - 화면: `/ab-test`(목록), `/ab-test/new`(등록, 시나리오 Scene 1 예시 값이 채워져 있음), `/ab-test/<Policy ID>`(상세, 활성화·비활성화, 삭제), `/ab-test/unleash`(Unleash 원본 관리 화면, 관리자 확인용. 상단 사용자 메뉴의 `설정`의 `Unleash 관리 화면`으로 연다).
-- 등록 화면은 시나리오 v0.81 Scene 1대로 정책명·대상 Feature·대상 그룹·조건 항목별 기준값·대상군별 배분 비율·적용 기간만 입력한다. 조건 항목·비교 기준과 대상군(A 표준 대조군 2D 내비게이션, B 비기너 맞춤형 실험군 3D 내비게이션)은 고정해서 보여 주고, 제공 비율 100%·고객 ID 기준 배정으로 비활성 등록한다.
+- 등록 화면은 정책명·대상 Feature·대상 그룹·조건(조건 항목·비교 기준·기준값, 추가·삭제 가능)·대상군(이름·적용 내용·배분 비율)·적용 기간을 입력한다. 시나리오 v0.81 Scene 1 예시 값(20대 초보 운전자, A 표준 대조군 2D 내비게이션, B 비기너 맞춤형 실험군 3D 내비게이션 등)이 기본값으로 채워져 있고, 제공 비율 100%·고객 ID 기준 배정으로 비활성 등록한다.
 - 활성화는 상세 화면의 `정책 활성화`로 따로 한다(Scene 2). 이때 IVI 서버(기본 `http://127.0.0.1:4174/mock/trigger`, `RC카 연결 설정`의 `IVI 서버 주소`에서 변경)에 `{"event":"ab"}`도 보낸다(IVI 2026-10-15 전달본 이후 지원, `docs/integration-contract.md`). 활성화하면 RC카 연동이 켜져 있을 때 `policy`를 보내고, 디스플레이 화면에 `A/B Test 정책` 수신 흐름을 보여 준다.
 - Unleash가 꺼져 있으면 같은 동작의 시연용 데이터(Mock)로 진행하며 화면에 `시연용 데이터(Unleash 미연결)`가 표시된다. 데모 초기화로 비워진다.
 - Unleash 원본 관리 화면의 처음 로그인은 `admin` / `unleash4all`(Unleash 기본값)이다. Unleash가 꺼져 있으면 원본 관리 화면에 실행 방법과 `다시 연결` 버튼이 나온다.

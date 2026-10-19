@@ -47,6 +47,3 @@ export const createInitialRegistryItems = (): RegistryItem[] =>
       hwVcs: row.upgVc ? [{ upgVc: row.upgVc }] : [],
       sw: row.functions,
   }))
-
-// Feature 등록의 `Requirement ID 불러오기` 후보: 데이터셋 Feature Registry의 Requirement ID(ALM 요구사항 ID)
-export const requirementIdOptions = [...new Set(registryDatasetRows.map((row) => row.requirementId).filter(Boolean))].sort()

@@ -95,9 +95,8 @@ export const Modal = ({ title, onClose, children, small }: { title: string; onCl
 }
 
 // 체크박스 목록 + 검색 + 적용 버튼으로 구성된 다중 선택 드롭다운 (Figma 필터의 `차종 선택`, `Tag 선택`)
-export const MultiSelectFilter = ({ placeholder, options, value, onChange, searchIcon = false }: {
+export const MultiSelectFilter = ({ placeholder, options, value, onChange }: {
   placeholder: string
-  searchIcon?: boolean // 검색칸 오른쪽에 돋보기 표시(Feature 등록의 Requirement ID 불러오기)
   options: string[]
   value: string[]
   onChange: (value: string[]) => void
@@ -125,7 +124,7 @@ export const MultiSelectFilter = ({ placeholder, options, value, onChange, searc
       </button>
       {open && (
         <div className="panel">
-          <label className="find"><input placeholder="검색하기" value={query} onChange={(event) => setQuery(event.target.value)} />{searchIcon && <SearchGlyph />}</label>
+          <label className="find"><input placeholder="검색하기" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
           <ul>
             {visible.map((option) => (
               <li key={option}>

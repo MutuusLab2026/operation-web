@@ -2403,6 +2403,8 @@ export const createEmptyCatalog = (): Catalog => ({
   version: NEW_CATALOG_VERSION,
   tags: [],
   salesType: '',
+  billingCycle: '',
+  trialCount: '',
   owner: '',
   lifecycle: NEW_CATALOG_LIFECYCLE,
   catalogType: '',

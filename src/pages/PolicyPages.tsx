@@ -54,7 +54,7 @@ export function PolicyListPage({ policies, notice, onCloseNotice, onOpen }: {
           </section>
           <section>
             <h3>Owner</h3>
-            <div style={{ maxHeight: 300, overflow: 'auto' }}>
+            <div className="fp-facet-scroll">
               {ownerOptions.map((owner) => (
                 <label className="fp-check-row" key={owner}>
                   <input type="checkbox" checked={owners.includes(owner)} onChange={() => { setOwners(toggle(owners, owner)); setPage(1) }} />
@@ -177,13 +177,6 @@ export function PolicyDetailPage({ policy, catalog, deploying, notice, onCloseNo
                     )) : <tr><td colSpan={4}>등록된 세그먼트가 없습니다.</td></tr>}
                   </tbody>
                 </table>
-              </section>
-              <section className="fp-card">
-                <h2 className="fp-card-title">정책 유형</h2>
-                <dl className="fp-kv">
-                  <KeyValue label="유형">{policy.policyType}</KeyValue>
-                  <KeyValue label="상세 조건">{policy.policyDetail}</KeyValue>
-                </dl>
               </section>
               <section className="fp-card">
                 <h2 className="fp-card-title">활성화 비율</h2>

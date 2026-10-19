@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { connectAbTest, type AbTestAdapter } from '../adapters/abTestAdapter'
 import { Breadcrumb, DatePicker, KeyValue, Modal, Notice, Pager, SearchGlyph, StatusPill } from '../components/ui'
 import {
-  AB_FIELDS, abDraftProblems, createAbDraft, fieldLabel, isNumericField, operatorLabel, toDateText,
-  type AbCondition, type AbDraft, type AbPolicy,
+  AB_FIELDS, AB_OPERATORS, abDraftProblems, createAbDraft, fieldLabel, isNumericField, operatorLabel, toDateText,
+  type AbCondition, type AbDraft, type AbOperator, type AbPolicy, type AbVariant,
 } from '../domain/abTest'
 
 // A/B Test 화면. Policy 화면과 같은 목록·상세 구성을 따르고, 저장과 실행은 Unleash(없으면 Mock)가 맡는다.
@@ -158,6 +158,14 @@ export function AbTestRegisterPage({ features, onBack, onCreated }: {
 
   const update = <K extends keyof AbDraft>(key: K, value: AbDraft[K]) => setDraft((current) => ({ ...current, [key]: value }))
   const updateCondition = (index: number, patch: Partial<AbCondition>) => update('conditions', draft.conditions.map((condition, position) => (position === index ? { ...condition, ...patch } : condition)))
+  const updateVariant = (key: 'A' | 'B', patch: Partial<AbVariant>) => {
+    const [a, b] = draft.variants
+    update('variants', key === 'A' ? [{ ...a, ...patch }, b] : [a, { ...b, ...patch }])
+  }
+  // 조건 항목을 바꾸면 그 항목에 맞는 비교 기준과 기준값으로 다시 시작한다(숫자 항목은 `<`, 선택 항목은 `포함`과 첫 값).
+  const conditionFor = (field: string): AbCondition => (isNumericField(field)
+    ? { field, operator: 'NUM_LT', value: '' }
+    : { field, operator: 'IN', value: AB_FIELDS.find((entry) => entry.name === field)?.values?.[0] ?? '' })
   const setWeight = (key: 'A' | 'B', value: number) => {
     const weight = Math.min(100, Math.max(0, Math.round(value)))
     const [a, b] = draft.variants
@@ -202,25 +210,35 @@ export function AbTestRegisterPage({ features, onBack, onCreated }: {
           <div className="ctl"><input className="fp-input" style={{ flex: 1 }} value={draft.targetGroup} onChange={(event) => update('targetGroup', event.target.value)} placeholder="예: 20대 초보 운전자" aria-label="대상 그룹" /></div>
         </div>
         <table className="fp-table compact ab-cond">
-          <thead><tr><th>조건 항목</th><th>비교 기준</th><th>기준값</th></tr></thead>
+          <thead><tr><th>조건 항목</th><th>비교 기준</th><th>기준값</th><th aria-label="조건 삭제" /></tr></thead>
           <tbody>
             {draft.conditions.map((condition, index) => {
               const numeric = isNumericField(condition.field)
               const options = AB_FIELDS.find((entry) => entry.name === condition.field)?.values ?? []
               return (
                 <tr key={index}>
-                  <td className="ab-fixed">{fieldLabel(condition.field)}</td>
-                  <td className="ab-fixed op">{operatorLabel(condition.operator)}</td>
+                  <td>
+                    <select className="fp-select" value={condition.field} onChange={(event) => updateCondition(index, conditionFor(event.target.value))} aria-label="조건 항목">
+                      {AB_FIELDS.map((field) => <option key={field.name} value={field.name}>{field.label}</option>)}
+                    </select>
+                  </td>
+                  <td>
+                    <select className="fp-select" value={condition.operator} onChange={(event) => updateCondition(index, { operator: event.target.value as AbOperator })} aria-label="비교 기준">
+                      {AB_OPERATORS.filter((operator) => operator.numeric === numeric).map((operator) => <option key={operator.value} value={operator.value}>{operator.label}</option>)}
+                    </select>
+                  </td>
                   <td>
                     {numeric
                       ? <input className="fp-input" type="number" value={condition.value} onChange={(event) => updateCondition(index, { value: event.target.value })} placeholder="숫자" aria-label="기준값" />
                       : <select className="fp-select" value={condition.value} onChange={(event) => updateCondition(index, { value: event.target.value })} aria-label="기준값">{options.map((value) => <option key={value}>{value}</option>)}</select>}
                   </td>
+                  <td><button type="button" className="fp-icon-btn" disabled={draft.conditions.length === 1} onClick={() => update('conditions', draft.conditions.filter((_, position) => position !== index))} aria-label="조건 삭제">×</button></td>
                 </tr>
               )
             })}
           </tbody>
         </table>
+        <button type="button" className="fp-plus-link" style={{ marginTop: 10 }} onClick={() => update('conditions', [...draft.conditions, conditionFor(AB_FIELDS[0].name)])}>조건 추가 <span aria-hidden>+</span></button>
       </section>
 
       <section className="fp-form-section">
@@ -231,8 +249,8 @@ export function AbTestRegisterPage({ features, onBack, onCreated }: {
             {draft.variants.map((variant) => (
               <tr key={variant.key}>
                 <td><span className={`ab-key ${variant.key.toLowerCase()}`}>{variant.key}</span></td>
-                <td className="ab-fixed">{variant.group}</td>
-                <td className="ab-fixed">{variant.mode}</td>
+                <td><input className="fp-input" value={variant.group} onChange={(event) => updateVariant(variant.key, { group: event.target.value })} placeholder="예: 표준 대조군" aria-label={`${variant.key} 대상군 이름`} /></td>
+                <td><input className="fp-input" value={variant.mode} onChange={(event) => updateVariant(variant.key, { mode: event.target.value })} placeholder="예: 2D 내비게이션" aria-label={`${variant.key} 적용 내용`} /></td>
                 <td><input className="fp-input ab-num" type="number" min={0} max={100} value={variant.weight} onChange={(event) => setWeight(variant.key, Number(event.target.value))} aria-label={`${variant.key} 배분 비율`} />%</td>
               </tr>
             ))}

@@ -24,8 +24,6 @@ export type Policy = {
   tags: string[]
   lifecycle: string
   segments: PolicySegment[]
-  policyType: string
-  policyDetail: string
   provisionRule: string
   provisionRate: number
   validFrom: string

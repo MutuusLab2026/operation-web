@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { BomLink, Breadcrumb, KeyValue, Modal, Notice, SearchGlyph, TagChips } from '../components/ui'
 import { useBomNav } from '../bomNav'
-import type { Catalog, Feature } from '../domain/catalog'
+import { salesTypeLabel, type Catalog, type Feature } from '../domain/catalog'
 import { bomItems } from '../mocks/bomFixtures'
 import { DEFAULT_APPROVER } from '../mocks/figmaFixtures'
 
@@ -42,7 +42,7 @@ export function CatalogInfoCards({ catalog }: { catalog: Catalog }) {
                 <span className="fp-chip" style={{ height: 26, padding: '0 14px', borderRadius: 13, background: catalog.catalogType === 'SINGLE' ? '#3563e9' : '#e3eaf9', color: catalog.catalogType === 'SINGLE' ? '#fff' : '#b9c7e3', fontSize: 14 }}>Single</span>
               </span>
             </KeyValue>
-            <KeyValue label="판매 유형">{catalog.salesType || '-'}</KeyValue>
+            <KeyValue label="판매 유형">{salesTypeLabel(catalog)}</KeyValue>
             <KeyValue label="유효기간">
               <span style={{ display: 'inline-grid', gridTemplateColumns: 'auto auto', gap: '2px 40px', textAlign: 'right' }}>
                 <span style={{ color: '#596780', fontSize: 13 }}>시작일</span><span>{catalog.validFrom || '-'}</span>
@@ -176,10 +176,11 @@ function CatalogLookupPanel({ catalogs, activeId, onSelect, onAddProduct }: { ca
 
 // Catalog 메뉴의 기본 화면.
 // - empty: 상품을 선택하기 전(`상품 조회` 안내) / view: 선택한 상품의 상세 / create: 상품 등록 입력
-export type CatalogWorkspaceMode = 'empty' | 'view'
+export type CatalogWorkspaceMode = 'empty' | 'view' | 'register'
 
-export function CatalogWorkspacePage({ mode, catalogs, selected, notice, onCloseNotice, onSelect, onAdd, onRequestApproval }: {
+export function CatalogWorkspacePage({ mode, catalogs, selected, notice, onCloseNotice, onSelect, onAdd, onRequestApproval, registerForm }: {
   mode: CatalogWorkspaceMode
+  registerForm?: ReactNode // mode가 register일 때 오른쪽에 여는 상품 등록 양식
   catalogs: Catalog[]
   selected: Catalog | null
   notice: string
@@ -194,6 +195,13 @@ export function CatalogWorkspacePage({ mode, catalogs, selected, notice, onClose
     <main className="fp-main cr">
       <div className="cr-layout">
         <CatalogLookupPanel catalogs={catalogs} activeId={mode === 'view' ? selected?.id : undefined} onSelect={onSelect} onAddProduct={onAdd} />
+
+        {mode === 'register' && (
+          <div className="cr-detail">
+            <Notice message={notice} onClose={onCloseNotice} />
+            {registerForm}
+          </div>
+        )}
 
         {mode === 'empty' && (
           <section className="cr-panel cr-empty-view">

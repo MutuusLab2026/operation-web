@@ -12,7 +12,7 @@ import {
 import { bomItems } from '../mocks/bomFixtures'
 import { availableFeatures } from '../mocks/catalogFixtures'
 import { swCandidates, upgPartName, vcCandidates } from '../mocks/figmaFixtures'
-import { requirementIdOptions } from '../mocks/registryFixtures'
+import RequirementLinkPicker, { RequirementLinkSummary } from '../components/RequirementLinkPicker'
 import { teamNames } from '../mocks/teamFixtures'
 
 const uniqueSorted = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b))
@@ -69,7 +69,7 @@ export function RegistryListPage({ items, notice, onCloseNotice, onOpen, onRegis
           </section>
           <section>
             <h3>Owner</h3>
-            <div style={{ maxHeight: 300, overflow: 'auto' }}>
+            <div className="fp-facet-scroll">
               {ownerOptions.map((owner) => (
                 <label className="fp-check-row" key={owner}>
                   <input type="checkbox" checked={owners.includes(owner)} onChange={() => { setOwners(toggle(owners, owner)); setPage(1) }} />
@@ -185,7 +185,7 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
                   </span>
                 )) : '-'}
               </KeyValue>
-              <KeyValue label="Requirement ID">{item.requirementId || '-'}</KeyValue>
+              <KeyValue label="Requirement ID"><RequirementLinkSummary requirementId={item.requirementId} links={item.requirementLinks} /></KeyValue>
             </dl>
           </section>
         </div>
@@ -403,7 +403,7 @@ export function RegistryRegisterPage({ onBack, onSubmit }: { onBack: () => void;
           <div className="lab">Control Point</div>
           <div className="ctl span3"><ChipAdder label="Control Point" options={CONTROL_POINT_OPTIONS} values={draft.controlPoints} onChange={(values) => update('controlPoints', values)} /></div>
           <div className="lab">Requirement ID</div>
-          <div className="ctl span3 rg-requirement"><MultiSelectFilter placeholder="Requirement ID 불러오기" searchIcon options={requirementIdOptions} value={draft.requirementIds} onChange={(values) => update('requirementIds', values)} /></div>
+          <div className="ctl span3 rg-requirement"><RequirementLinkPicker value={draft.requirementLinks} onChange={(links) => update('requirementLinks', links)} /></div>
         </div>
         <h3>적용 정보 입력</h3>
         <div className="fp-form-grid one">

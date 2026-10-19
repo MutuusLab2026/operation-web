@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Breadcrumb, DatePicker, Modal, Notice, Pager, SearchGlyph, TagChips } from '../components/ui'
+import { DatePicker, Modal, Notice, Pager, SearchGlyph, TagChips } from '../components/ui'
 import {
+  isSalesConditionComplete,
+  SALES_TYPE_OPTIONS,
+  BILLING_CYCLES,
   getFeatureRelationIssues,
   type Catalog,
   type CatalogType,
@@ -165,11 +168,11 @@ function MappingVerifyModal({ initial, candidates, catalogType, onCancel, onConf
 }
 
 // ---------- 상품 등록 ----------
-export function CatalogRegisterPage({ draft, extraFeatures, onChange, onBack, onSubmit }: {
+// Catalog 화면 오른쪽에 여는 상품 등록 양식(왼쪽 Catalog 패널은 그대로, 2026-10-19 전달 이미지)
+export function CatalogRegisterForm({ draft, extraFeatures, onChange, onSubmit }: {
   draft: Catalog
   extraFeatures: Feature[]
   onChange: (draft: Catalog) => void
-  onBack: () => void
   onSubmit: () => void
 }) {
   const [mappingOpen, setMappingOpen] = useState(false)
@@ -182,7 +185,7 @@ export function CatalogRegisterPage({ draft, extraFeatures, onChange, onBack, on
   const issues = useMemo(() => getFeatureRelationIssues(draft.features), [draft.features])
   const blocking = issues.some((issue) => issue.severity === 'error')
   const dateInvalid = Boolean(draft.validFrom && draft.validTo && draft.validFrom > draft.validTo)
-  const ready = Boolean(draft.name.trim() && draft.owner && draft.description.trim() && draft.country && draft.vehicleModel && draft.trim && draft.catalogType && draft.validFrom && draft.validTo && !dateInvalid && draft.features.length && !blocking)
+  const ready = Boolean(draft.name.trim() && draft.owner && draft.description.trim() && draft.country && draft.vehicleModel && draft.trim && draft.catalogType && draft.validFrom && draft.validTo && !dateInvalid && isSalesConditionComplete(draft) && draft.features.length && !blocking)
 
   // 패키지는 Feature 2개 이상, 단일 상품은 1개. 맞지 않으면 안내하고, 그대로 등록하면 연결 수에 맞춰 유형이 바뀐다.
   const featureCount = draft.features.length
@@ -203,9 +206,7 @@ export function CatalogRegisterPage({ draft, extraFeatures, onChange, onBack, on
   }
 
   return (
-    <main className="fp-main narrow form">
-      <Breadcrumb onBack={onBack} items={[{ label: 'Catalog', onClick: onBack }, { label: '상품 등록' }]} />
-
+    <div className="cr-register form">
       <section className="fp-form-section">
         <h2>기본 정보 입력</h2>
         <div className="fp-form-grid">
@@ -249,6 +250,29 @@ export function CatalogRegisterPage({ draft, extraFeatures, onChange, onBack, on
           </div>
         </div>
         <Notice message={dateInvalid ? '유효 종료일은 유효 시작일보다 빠를 수 없습니다.' : ''} onClose={() => undefined} />
+        <h3>상품 유형</h3>
+        <div className="cr-sales" role="radiogroup" aria-label="상품 유형">
+          {SALES_TYPE_OPTIONS.map((option) => {
+            const on = draft.salesType === option.value
+            return (
+              <div key={option.value} className={`cr-sales-card${on ? ' on' : ''}`}>
+                <label className="head">
+                  <input type="radio" name="sales-type" checked={on} onChange={() => onChange({ ...draft, salesType: option.value, billingCycle: '', trialCount: '' })} />
+                  <b>{option.value}</b>
+                </label>
+                <p>{option.desc}</p>
+                {option.value === '구독' && (
+                  <select className="fp-select" disabled={!on} value={draft.billingCycle ?? ''} onChange={(event) => update('billingCycle', event.target.value)} aria-label="결제 주기">
+                    <option value="">결제 주기 선택</option>{BILLING_CYCLES.map((cycle) => <option key={cycle}>{cycle}</option>)}
+                  </select>
+                )}
+                {option.value === '체험' && (
+                  <input className="fp-input" type="number" min={1} disabled={!on} value={draft.trialCount ?? ''} onChange={(event) => update('trialCount', event.target.value)} placeholder="횟수를 입력해주세요" aria-label="체험 횟수" />
+                )}
+              </div>
+            )
+          })}
+        </div>
       </section>
 
       <section className="fp-form-section">
@@ -279,7 +303,7 @@ export function CatalogRegisterPage({ draft, extraFeatures, onChange, onBack, on
       <div className="fp-center-actions">
         <button type="button" className={`fp-btn ${ready ? 'primary' : 'light'}`} disabled={!ready} onClick={onSubmit}>등록하기</button>
       </div>
-      {!ready && <p className="fp-validation" style={{ textAlign: 'center', color: '#90a3bf' }}>상품명, Owner, 설명, 국가, 차종/트림, Type, 유효기간, 연결 Feature를 모두 입력하면 등록할 수 있습니다.</p>}
+      {!ready && <p className="fp-validation" style={{ textAlign: 'center', color: '#90a3bf' }}>상품명, Owner, 설명, 국가, 차종/트림, Type, 유효기간, 상품 유형(구독은 결제 주기, 체험은 횟수), 연결 Feature를 모두 입력하면 등록할 수 있습니다.</p>}
 
       {mappingOpen && (
         <MappingVerifyModal
@@ -290,6 +314,6 @@ export function CatalogRegisterPage({ draft, extraFeatures, onChange, onBack, on
           onConfirm={(features, catalogType) => { onChange({ ...draft, features, ...(catalogType ? { catalogType } : {}) }); setPage(1); setMappingOpen(false) }}
         />
       )}
-    </main>
+    </div>
   )
 }

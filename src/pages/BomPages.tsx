@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { RequirementLinkSummary } from '../components/RequirementLinkPicker'
 import { Breadcrumb, FeatureBomLink, KeyValue, MultiSelectFilter, Pager, SearchGlyph, TagChips } from '../components/ui'
 import { BOM_LIFECYCLES, DEFAULT_BOM_LIST_FILTERS, filterBomList, type BomItem, type BomListFilters } from '../domain/bom'
 import { DEFAULT_APPROVER } from '../mocks/figmaFixtures'
@@ -38,7 +39,7 @@ export function BomListPage({ items, filters, onFiltersChange, onOpen }: {
           </section>
           <section>
             <h3>Owner</h3>
-            <div style={{ maxHeight: 300, overflow: 'auto' }}>
+            <div className="fp-facet-scroll">
               {owners.map((owner) => (
                 <label className="fp-check-row" key={owner}>
                   <input type="checkbox" checked={filters.owners.includes(owner)} onChange={() => change({ owners: toggle(filters.owners, owner) })} />
@@ -134,7 +135,7 @@ export function BomDetailPage({ item, onBack }: { item: BomItem; onBack: () => v
                   </span>
                 )) : '의존관계 없음'}
               </KeyValue>
-              <KeyValue label="Requirement ID">{item.requirementId || '-'}</KeyValue>
+              <KeyValue label="Requirement ID"><RequirementLinkSummary requirementId={item.requirementId ?? ''} /></KeyValue>
             </dl>
           </section>
         </div>
