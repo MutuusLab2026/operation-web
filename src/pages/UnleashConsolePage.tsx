@@ -26,8 +26,8 @@ export function UnleashConsolePage() {
       {status === 'down' && (
         <div className="ab-msg" role="alert">
           <b>Unleash 서버에 연결할 수 없습니다</b>
-          <p>Docker를 켠 뒤 프로젝트의 <code>unleash</code> 폴더에서 아래 명령으로 Unleash를 띄우세요.</p>
-          <code>docker compose up -d</code>
+          <p>Docker를 켠 뒤 프로젝트 루트에 <code>.env</code>(<code>.env.example</code> 복사)를 만들고, <code>unleash</code> 폴더에서 아래 명령으로 Unleash를 띄우세요.</p>
+          <code>docker compose --env-file ../.env up -d</code>
           <button type="button" className="fp-btn primary" onClick={() => { setStatus('checking'); setAttempt((count) => count + 1) }}>다시 연결</button>
         </div>
       )}

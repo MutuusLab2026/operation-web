@@ -159,12 +159,17 @@ Jetson은 요청을 7초가량 처리한 뒤 응답을 한 번만 보내므로, 
 
 A/B Test 메뉴는 Policy 화면과 같은 구성의 목록·등록·상세 화면이고, 정책 저장과 대상군 배정은 Unleash 관리 API로 한다(Unleash 코드는 수정하지 않음, Apache-2.0). Unleash와의 대응은 [`docs/integration-contract.md`](docs/integration-contract.md)의 `A/B Test (Unleash)` 절에 있다. Unleash는 `unleash/docker-compose.yml`(compose 이름 `ff-poc`, Unleash 7.6.3과 전용 PostgreSQL)로 띄운다.
 
+먼저 프로젝트 루트에서 `.env.example`을 `.env`로 복사하고 토큰·DB 비밀번호를 채운다(`.env`는 깃허브에 올리지 않는다). Unleash와 Operation Web 서버가 모두 이 `.env`를 읽는다.
+
 ```bash
-cd unleash
-docker compose up -d
+cp .env.example .env
 ```
 
-- Unleash는 `http://localhost:4242/unleash`에서 돈다. Operation Web 서버(`npm run dev`, `vite preview` 모두)가 `/unleash-api`(관리 API, 로컬 시연용 관리자 토큰을 서버에서 붙임)와 `/unleash`(원본 관리 화면)를 Unleash로 넘긴다(`vite.config.ts`의 proxy).
+```bash
+cd unleash && docker compose --env-file ../.env up -d
+```
+
+- Unleash는 `http://localhost:4242/unleash`에서 돈다. Operation Web 서버(`npm run dev`, `vite preview` 모두)가 `/unleash-api`(관리 API, `.env`의 `UNLEASH_ADMIN_TOKEN`을 서버에서 붙임)와 `/unleash`(원본 관리 화면)를 Unleash로 넘긴다(`vite.config.ts`의 proxy).
 - 화면: `/ab-test`(목록), `/ab-test/new`(등록, 시나리오 Scene 1 예시 값이 채워져 있음), `/ab-test/<Policy ID>`(상세, 활성화·비활성화, 삭제), `/ab-test/unleash`(Unleash 원본 관리 화면, 관리자 확인용. 상단 사용자 메뉴의 `설정`의 `Unleash 관리 화면`으로 연다).
 - 등록 화면은 시나리오 v0.81 Scene 1대로 정책명·대상 Feature·대상 그룹·조건 항목별 기준값·대상군별 배분 비율·적용 기간만 입력한다. 조건 항목·비교 기준과 대상군(A 표준 대조군 2D 내비게이션, B 비기너 맞춤형 실험군 3D 내비게이션)은 고정해서 보여 주고, 제공 비율 100%·고객 ID 기준 배정으로 비활성 등록한다.
 - 활성화는 상세 화면의 `정책 활성화`로 따로 한다(Scene 2). 이때 IVI 서버(기본 `http://127.0.0.1:4174/mock/trigger`, `RC카 연결 설정`의 `IVI 서버 주소`에서 변경)에 `{"event":"ab"}`도 보낸다(IVI 2026-10-15 전달본 이후 지원, `docs/integration-contract.md`). 활성화하면 RC카 연동이 켜져 있을 때 `policy`를 보내고, 디스플레이 화면에 `A/B Test 정책` 수신 흐름을 보여 준다.

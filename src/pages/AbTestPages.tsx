@@ -29,7 +29,7 @@ function SourceBadge({ adapter }: { adapter: AbTestAdapter | null }) {
   if (!adapter) return <span className="ab-source">연결 확인 중…</span>
   return adapter.kind === 'unleash'
     ? <span className="ab-source on" title="정책은 Unleash에 저장되고 실행됩니다.">Unleash 연결됨</span>
-    : <span className="ab-source" title="Unleash가 꺼져 있어 이 브라우저 안에서만 동작하는 시연용 데이터로 진행합니다. unleash 폴더에서 docker compose up -d로 Unleash를 띄우세요.">시연용 데이터(Unleash 미연결)</span>
+    : <span className="ab-source" title="Unleash가 꺼져 있어 이 브라우저 안에서만 동작하는 시연용 데이터로 진행합니다. .env를 만든 뒤 unleash 폴더에서 docker compose --env-file ../.env up -d로 Unleash를 띄우세요.">시연용 데이터(Unleash 미연결)</span>
 }
 
 function VariantBar({ policy }: { policy: Pick<AbPolicy, 'variants'> }) {

@@ -1,19 +1,18 @@
-import { defineConfig, type ProxyOptions } from 'vite'
+import { defineConfig, loadEnv, type ProxyOptions } from 'vite'
 import react from '@vitejs/plugin-react'
 
 // A/B Test는 Unleash를 쓴다(unleash/docker-compose.yml, BASE_URI_PATH=/unleash).
-// - `/unleash-api/...` → Unleash 관리 API(`/unleash/api/admin/...`). 로컬 시연용 관리자 토큰은 여기서만 붙이고 브라우저에는 두지 않는다.
+// - `/unleash-api/...` → Unleash 관리 API(`/unleash/api/admin/...`). 관리자 토큰은 `.env`의 UNLEASH_ADMIN_TOKEN을 서버에서만 붙이고 브라우저에는 두지 않는다.
 // - `/unleash/...` → Unleash 원본 관리 화면. 같은 사이트처럼 열리게 넘긴다.
 const UNLEASH_URL = 'http://localhost:4242'
-const UNLEASH_ADMIN_TOKEN = '*:*.ff-poc-local-admin-token'
-const unleashProxy = {
+const createUnleashProxy = (adminToken: string) => ({
   '^/unleash-api(/|$)': {
     target: UNLEASH_URL,
     rewrite: (path: string) => path.replace(/^\/unleash-api/, '/unleash/api/admin'),
-    headers: { Authorization: UNLEASH_ADMIN_TOKEN },
+    headers: adminToken ? { Authorization: adminToken } : undefined,
   },
   '^/unleash(/|$)': { target: UNLEASH_URL, ws: true },
-}
+})
 
 // SDK 시뮬레이터 2종을 같은 주소의 하위 경로로 연다. 시뮬레이터는 서버 안(127.0.0.1)에서만 띄운다.
 // - `/unleash-simulation/...` → v1.27(Unleash SDK + OpenFeature SDK), 8089
@@ -72,7 +71,15 @@ const simulatorProxies = {
   '^/openfeature-simulation(/|$|\\?)': simulatorProxy('/openfeature-simulation', 'http://127.0.0.1:8090'),
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  // `.env`의 값(VITE_ 접두어가 없어 브라우저 코드에는 들어가지 않음). 없으면 A/B Test의 Unleash 관리 API 호출이 거절된다.
+  const env = loadEnv(mode, '.', '')
+  const unleashToken = env.UNLEASH_ADMIN_TOKEN ?? ''
+  // vite.config.ts는 Node·DOM 타입 없이 검사하므로 console을 최소 형태로 꺼내 쓴다.
+  const log = (globalThis as { console?: { warn: (message: string) => void } }).console
+  if (!unleashToken) log?.warn('[operation-web] .env에 UNLEASH_ADMIN_TOKEN이 없습니다. .env.example을 복사해 채우세요(A/B Test의 Unleash 연동에 필요).')
+  const unleashProxy = createUnleashProxy(unleashToken)
+  return {
   plugins: [react()],
   // 메인 화면과 별도로 RC카 디스플레이 화면(display.html)을 함께 빌드한다.
   build: { rollupOptions: { input: { main: 'index.html', display: 'display.html' } } },
@@ -86,4 +93,5 @@ export default defineConfig({
     allowedHosts: ['.ainexus.ktcloud.com'],
     proxy: { ...unleashProxy, ...simulatorProxies },
   },
+  }
 })
