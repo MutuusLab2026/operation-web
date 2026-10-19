@@ -1,0 +1,79 @@
+:root {
+  --bg: #111214;
+  --panel: #18191c;
+  --line: #34363c;
+  --line-soft: #26282d;
+  --text: #ececec;
+  --muted: #8b8e95;
+  --accent: #3d6ef5;
+  --bad: #ef4b4b;
+}
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; overflow: hidden; }
+body { background: var(--bg); color: var(--text); font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif; overflow: hidden; }
+h1, p, ol { margin: 0; }
+
+.dp { --done: #3ecf6e; height: 100%; display: flex; flex-direction: column; padding: 5vh 4.5vw 4vh; gap: 3vh; }
+
+/* 상단: 왼쪽 상태 문구, 오른쪽 단계 */
+.dp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 4vw; }
+.dp-kicker { display: flex; align-items: center; gap: 1vh; font-size: 1.8vh; color: var(--muted); }
+.dp-live { width: 1vh; height: 1vh; background: var(--muted); }
+.dp.run .dp-live { background: var(--accent); animation: dp-blink 1s steps(2, start) infinite; }
+.dp.ok .dp-live { background: var(--done); }
+.dp.bad .dp-live { background: var(--bad); }
+.dp-head h1 { margin-top: 1.2vh; font-size: 5.2vh; font-weight: 700; letter-spacing: -.02em; }
+.dp.ok .dp-head h1 { color: var(--done); }
+.dp.bad .dp-head h1 { color: var(--bad); }
+.dp-stage { margin-top: 1.2vh; font-size: 2.4vh; color: var(--muted); }
+
+.dp-steps { list-style: none; padding: 0; display: flex; gap: .4vw; margin-top: .6vh; }
+.dp-steps li { min-width: 8.5vw; padding-top: 1.2vh; border-top: .3vh solid var(--line-soft); font-size: 1.8vh; color: var(--muted); }
+.dp-steps li span { display: block; margin-bottom: .6vh; font-size: 1.5vh; font-variant-numeric: tabular-nums; letter-spacing: .06em; }
+.dp-steps li.done { border-top-color: var(--text); color: var(--text); }
+.dp-steps li.now { border-top-color: var(--accent); color: var(--text); }
+.dp-steps li.bad { border-top-color: var(--bad); color: var(--bad); }
+.dp.ok .dp-steps li.done { border-top-color: var(--done); }
+
+/* RC카 */
+.dp-stage-area { flex: 1; min-height: 0; display: grid; place-items: center; }
+.dp-car { width: 100%; height: 100%; overflow: visible; }
+
+.dp-wheel { fill: #1c1d21; }
+.dp-body { fill: #16171a; stroke: var(--line-soft); stroke-width: 2; }
+.dp-led { fill: none; stroke: #2a2c31; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 0 16; transition: stroke .25s; }
+.dp-led.on { stroke: var(--done); }
+.dp-dir { fill: #5d6067; font-size: 18px; font-weight: 600; letter-spacing: .18em; text-anchor: middle; dominant-baseline: middle; }
+
+/* 연결선과 이동하는 점 */
+.dp-wire-base { fill: none; stroke: var(--line-soft); stroke-width: 2; }
+.dp-wire.lit .dp-wire-base { stroke: var(--accent); }
+.dp-wire.done .dp-wire-base { stroke: var(--done); }
+.dp-wire.fail .dp-wire-base { stroke: var(--bad); stroke-dasharray: 8 8; }
+.dp-wire-trail { fill: none; stroke: var(--accent); stroke-width: 2; }
+.dp-dot { fill: var(--accent); }
+
+/* 모듈 */
+.dp-mod-box { fill: var(--panel); stroke: var(--line-soft); stroke-width: 2; transition: stroke .25s; }
+.dp-mod text { text-anchor: middle; dominant-baseline: middle; }
+.dp-mod-title { fill: var(--text); font-size: 23px; font-weight: 600; }
+.dp-mod.jetson .dp-mod-title { font-size: 30px; }
+.dp-mod-state { fill: var(--muted); font-size: 17px; }
+.dp-mod.jetson .dp-mod-state { font-size: 18px; }
+.dp-mod.wait text { opacity: .5; }
+.dp-mod.active .dp-mod-box { stroke: var(--accent); }
+.dp-mod.active .dp-mod-state { fill: var(--accent); }
+/* Arduino에 도착한 뒤 응답(ACK)을 기다리는 동안 테두리를 천천히 깜빡인다. */
+.dp-mod.arduino.active .dp-mod-box { animation: dp-wait 1s ease-in-out infinite; }
+.dp-mod.passed .dp-mod-box { stroke: var(--line); }
+.dp-mod.passed .dp-mod-state { fill: var(--text); }
+.dp-mod.done .dp-mod-box { stroke: var(--done); }
+.dp-mod.done .dp-mod-state { fill: var(--done); }
+.dp-mod.fail .dp-mod-box { stroke: var(--bad); }
+.dp-mod.fail .dp-mod-state { fill: var(--bad); }
+
+@keyframes dp-blink { 50% { opacity: .25; } }
+@keyframes dp-wait { 50% { stroke-opacity: .2; } }
+@media (prefers-reduced-motion: reduce) {
+  .dp-live, .dp-mod.arduino.active .dp-mod-box { animation: none; }
+}

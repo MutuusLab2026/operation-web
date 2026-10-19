@@ -1,0 +1,484 @@
+import { useMemo, useState, type ReactNode } from 'react'
+import { BomLink, Breadcrumb, FeatureBomLink, KeyValue, Modal, MultiSelectFilter, Notice, Pager, SearchGlyph, TagChips } from '../components/ui'
+import {
+  createEmptyRegistryDraft,
+  isRegistryDraftReady,
+  type RegistryDraft,
+  type RegistryItem,
+  type RegistryRelation,
+  type RegistrySw,
+  type RegistryVc,
+} from '../domain/registry'
+import { bomItems } from '../mocks/bomFixtures'
+import { availableFeatures } from '../mocks/catalogFixtures'
+import { swCandidates, upgPartName, vcCandidates } from '../mocks/figmaFixtures'
+import RequirementLinkPicker, { RequirementLinkSummary } from '../components/RequirementLinkPicker'
+import { teamNames } from '../mocks/teamFixtures'
+
+const uniqueSorted = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b))
+const ASIL_OPTIONS = ['QM', 'A', 'B', 'C', 'D']
+const CONTROL_POINT_OPTIONS = ['Flag', 'Parameter', 'Signal']
+const featureTagOptions = uniqueSorted(bomItems.flatMap((item) => item.tags))
+const relationTargets = availableFeatures.map((feature) => ({ id: feature.id, label: `${feature.id} (${feature.version})` }))
+
+// ---------- 목록 (이전 UI 포맷: 왼쪽 Search·Lifecycle, 오른쪽 표) ----------
+const REGISTRY_PAGE_SIZE = 15
+const REGISTRY_LIFECYCLES = ['PROPOSED', 'APPROVED', 'DEVELOPING', 'VERIFIED', 'RELEASED', 'DEPRECATED', 'RETIRED']
+
+export function RegistryListPage({ items, notice, onCloseNotice, onOpen, onRegister }: {
+  items: RegistryItem[]
+  notice: string
+  onCloseNotice: () => void
+  onOpen: (key: string) => void
+  onRegister: () => void
+}) {
+  const [query, setQuery] = useState('')
+  const [owners, setOwners] = useState<string[]>([])
+  const [lifecycles, setLifecycles] = useState<string[]>([])
+  const [tags, setTags] = useState<string[]>([])
+  const [page, setPage] = useState(1)
+  const ownerOptions = useMemo(() => uniqueSorted(items.map((item) => item.owner)), [items])
+  const ownerCounts = useMemo(() => new Map(ownerOptions.map((owner) => [owner, items.filter((item) => item.owner === owner).length])), [items, ownerOptions])
+  const tagOptions = useMemo(() => uniqueSorted(items.flatMap((item) => item.tags)), [items])
+  const visible = useMemo(() => {
+    const text = query.trim().toLowerCase()
+    return items.filter((item) => (
+      (!owners.length || owners.includes(item.owner))
+      && (!lifecycles.length || lifecycles.includes(item.lifecycle))
+      && (!tags.length || tags.some((tag) => item.tags.includes(tag)))
+      && (!text || [item.name, item.featureId, item.baselineId, item.owner, item.approver].join(' ').toLowerCase().includes(text))
+    ))
+  }, [items, query, owners, lifecycles, tags])
+  const totalPages = Math.max(1, Math.ceil(visible.length / REGISTRY_PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const rows = visible.slice((safePage - 1) * REGISTRY_PAGE_SIZE, safePage * REGISTRY_PAGE_SIZE)
+
+  const toggle = (list: string[], value: string) => (list.includes(value) ? list.filter((entry) => entry !== value) : [...list, value])
+  const resetFilters = () => { setQuery(''); setOwners([]); setLifecycles([]); setTags([]); setPage(1) }
+
+  return (
+    <main className="fp-main wide">
+      <div className="fp-split">
+        <aside className="fp-filter" aria-label="Feature 필터">
+          <section>
+            <h3>Search</h3>
+            <label className="search-box">
+              <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1) }} placeholder="Feature/Baseline ID, 명칭 검색" aria-label="Feature 검색" />
+              <span aria-hidden><SearchGlyph /></span>
+            </label>
+          </section>
+          <section>
+            <h3>Owner</h3>
+            <div className="fp-facet-scroll">
+              {ownerOptions.map((owner) => (
+                <label className="fp-check-row" key={owner}>
+                  <input type="checkbox" checked={owners.includes(owner)} onChange={() => { setOwners(toggle(owners, owner)); setPage(1) }} />
+                  {owner}<span className="count">{ownerCounts.get(owner)}</span>
+                </label>
+              ))}
+            </div>
+          </section>
+          <section>
+            <h3>Lifecycle</h3>
+            <div className="fp-lifecycle-chips">
+              {REGISTRY_LIFECYCLES.map((value) => (
+                <button type="button" key={value} className={lifecycles.includes(value) ? 'on' : ''} aria-pressed={lifecycles.includes(value)} onClick={() => { setLifecycles(toggle(lifecycles, value)); setPage(1) }}>{value}</button>
+              ))}
+            </div>
+          </section>
+          <section>
+            <h3>Tag</h3>
+            <MultiSelectFilter placeholder="Tag 추가" options={tagOptions} value={tags} onChange={(value) => { setTags(value); setPage(1) }} />
+          </section>
+          <section>
+            <button type="button" className="fp-reset" onClick={resetFilters}>초기화</button>
+          </section>
+        </aside>
+
+        <section className="fp-table-card">
+          <div className="head">
+            <h2>Feature Registry</h2>
+            <button type="button" className="fp-btn dark" onClick={onRegister}>Feature 등록</button>
+          </div>
+          <Notice message={notice} onClose={onCloseNotice} />
+          <table className="fp-table reg">
+            <thead><tr><th>Feature ID</th><th>Feature 명칭</th><th>버전</th><th>Owner</th><th>Lifecycle 상태</th><th>Feature Tag</th></tr></thead>
+            <tbody>
+              {rows.map((item) => (
+                <tr key={item.key} className="clickable" onClick={() => onOpen(item.key)}>
+                  <td><button type="button" className="link-btn" onClick={(event) => { event.stopPropagation(); onOpen(item.key) }}>{item.featureId}</button></td>
+                  <td>{item.name}</td>
+                  <td>{item.version}</td>
+                  <td>{item.owner}</td><td>{item.lifecycle}</td>
+                  <td><div className="chips"><TagChips tags={item.tags} /></div></td>
+                </tr>
+              ))}
+              {!rows.length && <tr><td colSpan={6} className="muted" style={{ textAlign: 'center', padding: 48 }}>조건에 해당하는 Feature가 없습니다.</td></tr>}
+            </tbody>
+          </table>
+          <Pager page={safePage} totalPages={totalPages} onChange={setPage} />
+        </section>
+      </div>
+    </main>
+  )
+}
+
+// ---------- 상세 ----------
+// MY APPROVAL의 승인하기는 같은 상세 화면 위에 승인 패널(`topPanel`)을 붙이고 경로 표시만 바꿔 쓴다.
+export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequestApproval, crumbs, topPanel }: {
+  item: RegistryItem
+  notice: string
+  onCloseNotice: () => void
+  onBack: () => void
+  onRequestApproval?: () => void // PROPOSED의 `승인 요청`: 승인자 시점의 승인하기 화면으로 넘어간다. 없으면 버튼을 보이지 않는다
+  crumbs?: { label: string; onClick?: () => void }[]
+  topPanel?: ReactNode
+}) {
+  const [tab, setTab] = useState<'SW' | 'HW'>('SW')
+  const [confirmingRequest, setConfirmingRequest] = useState(false)
+  const total = tab === 'SW' ? item.sw.length : item.hwVcs.length
+
+  return (
+    <main className="fp-main narrow">
+      <Breadcrumb onBack={onBack} items={crumbs ?? [{ label: 'Registry', onClick: onBack }, { label: 'Registry 상세' }]} />
+      <Notice message={notice} onClose={onCloseNotice} />
+      {topPanel}
+      <div className="fp-detail-box">
+      <div className="fp-detail-head">
+        <div>
+          <h1 className="fp-detail-id">{item.featureId}</h1>
+          <p className="fp-detail-name">{item.name}</p>
+          <p className="fp-detail-desc">{item.description}</p>
+        </div>
+        {onRequestApproval && item.lifecycle === 'PROPOSED' && <button type="button" className="fp-btn primary" onClick={() => setConfirmingRequest(true)}>승인 요청</button>}
+      </div>
+      <div className="fp-two-col">
+        <section className="fp-card">
+          <h2 className="fp-card-title">상세 정보</h2>
+          <dl className="fp-kv">
+            <KeyValue label="Feature 버전">{item.version}</KeyValue>
+            <KeyValue label="BOM Baseline ID"><BomLink baselineId={item.baselineId.startsWith('BL-') ? item.baselineId : undefined}>{item.baselineId}</BomLink></KeyValue>
+            <KeyValue label="Owner">{item.owner}</KeyValue>
+            <KeyValue label="Tag"><TagChips tags={item.tags} /></KeyValue>
+            <KeyValue label="Lifecycle">{item.lifecycle}</KeyValue>
+            <KeyValue label="승인자">{item.approver}</KeyValue>
+            <KeyValue label="ASIL">{item.asil}</KeyValue>
+            <KeyValue label="Control Point">{item.controlPoints.join(', ') || '-'}</KeyValue>
+          </dl>
+        </section>
+        <div className="stack">
+          <section className="fp-card">
+            <h2 className="fp-card-title">적용 정보</h2>
+            <dl className="fp-kv">
+              <KeyValue label="국가">{item.country}</KeyValue>
+              <KeyValue label="차종">{item.vehicleModel}</KeyValue>
+              <KeyValue label="트림">{item.trim}</KeyValue>
+            </dl>
+          </section>
+          <section className="fp-card">
+            <h2 className="fp-card-title">Topology</h2>
+            <dl className="fp-kv">
+              <KeyValue label="Feature간 의존 관계" column>
+                {item.relations.length ? item.relations.map((relation) => (
+                  <span className="fp-relation" key={`${relation.type}-${relation.targetFeatureId}`}>
+                    <span className="type">{relation.type}</span><span className="fp-arrow">→</span><span><FeatureBomLink featureId={relation.targetFeatureId}>{relation.targetFeatureId}</FeatureBomLink></span>
+                  </span>
+                )) : '-'}
+              </KeyValue>
+              <KeyValue label="Requirement ID"><RequirementLinkSummary requirementId={item.requirementId} links={item.requirementLinks} /></KeyValue>
+            </dl>
+          </section>
+        </div>
+      </div>
+      </div>
+      <section className="fp-card" style={{ marginTop: 28 }}>
+        <div className="fp-section-bar">
+          <h2 style={{ margin: 0, fontSize: 22, fontWeight: 500 }}>SW/HW</h2>
+          <span className="fp-total" style={{ margin: 0 }}>Total {total || '-'}</span>
+        </div>
+        <div className="fp-tabs sm" role="tablist" style={{ marginTop: 14 }}>
+          <button type="button" role="tab" aria-selected={tab === 'SW'} className={tab === 'SW' ? 'on' : ''} onClick={() => setTab('SW')}>SW</button>
+          <button type="button" role="tab" aria-selected={tab === 'HW'} className={tab === 'HW' ? 'on' : ''} onClick={() => setTab('HW')}>HW</button>
+        </div>
+        {tab === 'SW' ? (
+          <table className="fp-table compact">
+            <thead><tr><th>Function ID</th><th>Function 명</th><th>SW ID</th><th>SW 버전</th><th>목적</th><th>제어기 P/NO</th></tr></thead>
+            <tbody>
+              {item.sw.length ? item.sw.map((row) => (
+                <tr key={row.functionId}><td className="link">{row.functionId}</td><td>{row.functionName}</td><td>{row.swId}</td><td>{row.swVersion}</td><td>{row.purpose}</td><td>{row.controllerPartNo}</td></tr>
+              )) : <tr><td colSpan={6}>연결된 SW가 없습니다.</td></tr>}
+            </tbody>
+          </table>
+        ) : (
+          <table className="fp-table compact">
+            <thead><tr><th>UPG VC</th><th>부품 명칭</th></tr></thead>
+            <tbody>
+              {item.hwVcs.length ? item.hwVcs.map((row) => (
+                <tr key={row.upgVc}><td>{row.upgVc}</td><td>{upgPartName(row.upgVc)}</td></tr>
+              )) : <tr><td colSpan={2}>연결된 VC가 없습니다.</td></tr>}
+            </tbody>
+          </table>
+        )}
+      </section>
+      {confirmingRequest && onRequestApproval && (
+        <Modal title="승인 요청" small onClose={() => setConfirmingRequest(false)}>
+          <p className="rg-request-text"><b>{item.approver}</b>님에게 <b>{item.name}</b>({item.featureId}) 승인 요청을 보내시겠습니까?</p>
+          <div className="fp-modal-actions">
+            <button type="button" className="fp-btn light" onClick={() => setConfirmingRequest(false)}>취소</button>
+            <button type="button" className="fp-btn primary" onClick={() => { setConfirmingRequest(false); onRequestApproval() }}>확인</button>
+          </div>
+        </Modal>
+      )}
+    </main>
+  )
+}
+
+// ---------- 등록 ----------
+type ChipAdderProps = { label: string; options: string[]; values: string[]; onChange: (values: string[]) => void; asTag?: boolean }
+
+function ChipAdder({ label, options, values, onChange, asTag }: ChipAdderProps) {
+  const [adding, setAdding] = useState(false)
+  const [text, setText] = useState('')
+  const listId = `chip-${label.replace(/\s/g, '')}`
+
+  const commit = () => {
+    const next = (asTag ? text.trim().replace(/^#+/, '').toLowerCase().replace(/\s+/g, '-') : text.trim())
+    if (next && !values.includes(next)) onChange([...values, next])
+    setText('')
+    setAdding(false)
+  }
+
+  return (
+    <>
+      {values.map((value) => (
+        <span className={`fp-val-chip${asTag ? ' tag' : ''}`} key={value}>
+          {value}<button type="button" aria-label={`${value} 삭제`} onClick={() => onChange(values.filter((item) => item !== value))}>×</button>
+        </span>
+      ))}
+      {adding ? (
+        <span className="fp-add-chip inline-input">
+          <input autoFocus list={listId} value={text} onChange={(event) => setText(event.target.value)} onBlur={commit} onKeyDown={(event) => { if (event.key === 'Enter') commit(); if (event.key === 'Escape') { setText(''); setAdding(false) } }} placeholder={label} />
+          <datalist id={listId}>{options.filter((option) => !values.includes(option)).map((option) => <option key={option} value={option} />)}</datalist>
+        </span>
+      ) : (
+        <button type="button" className="fp-add-chip" onClick={() => setAdding(true)}>{label} <span aria-hidden>+</span></button>
+      )}
+    </>
+  )
+}
+
+const MODAL_PAGE_SIZE = 7
+
+// VC 연결 팝업(2026-10-16 전달 이미지): 검색 결과 전체를 한 목록으로 보여 주고(페이지 없음, 목록 안 스크롤) UPG VC와 부품 명칭을 고른다.
+function VcModal({ selected, onCancel, onConfirm }: { selected: RegistryVc[]; onCancel: () => void; onConfirm: (rows: RegistryVc[]) => void }) {
+  const [query, setQuery] = useState('')
+  const [applied, setApplied] = useState('')
+  const [picked, setPicked] = useState<string[]>(selected.map((row) => row.upgVc))
+  const rows = vcCandidates.filter((row) => !applied || `${row.upgVc} ${upgPartName(row.upgVc)}`.toLowerCase().includes(applied.toLowerCase()))
+  const allChecked = rows.length > 0 && rows.every((row) => picked.includes(row.upgVc))
+
+  const toggle = (vc: string) => setPicked((current) => (current.includes(vc) ? current.filter((item) => item !== vc) : [...current, vc]))
+  const toggleAll = () => setPicked((current) => (allChecked
+    ? current.filter((vc) => !rows.some((row) => row.upgVc === vc))
+    : [...new Set([...current, ...rows.map((row) => row.upgVc)])]))
+  const search = () => setApplied(query)
+
+  return (
+    <Modal title="VC 연결" onClose={onCancel} small>
+      <div className="fp-modal-search vc">
+        <span className="count">총 {rows.length}개</span>
+        <input className="fp-input" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') search() }} placeholder="UPG VC 또는 부품 명칭 검색" aria-label="VC 검색" />
+        <button type="button" className="fp-btn search" onClick={search}>검색 <span aria-hidden><SearchGlyph /></span></button>
+      </div>
+      <div className="vc-list">
+        <table className="fp-modal-table">
+          <thead><tr><th className="chk"><input type="checkbox" aria-label="검색 결과 전체 선택" checked={allChecked} onChange={toggleAll} /></th><th>UPG VC</th><th>부품 명칭</th></tr></thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.upgVc}>
+                <td className="chk"><input type="checkbox" aria-label={`${row.upgVc} 선택`} checked={picked.includes(row.upgVc)} onChange={() => toggle(row.upgVc)} /></td>
+                <td>{row.upgVc}</td><td>{upgPartName(row.upgVc)}</td>
+              </tr>
+            ))}
+            {!rows.length && <tr><td colSpan={3} style={{ color: '#90a3bf' }}>검색 결과가 없습니다.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <div className="fp-picked">
+        <div className="label">선택한 VC<b>{picked.length}개</b></div>
+        <div className="chips">
+          {picked.map((vc) => <span key={vc}>{vc}<button type="button" aria-label={`${vc} 선택 해제`} onClick={() => toggle(vc)}>×</button></span>)}
+        </div>
+      </div>
+      <div className="fp-modal-actions">
+        <button type="button" className="fp-btn dark vc-connect" disabled={!picked.length} onClick={() => onConfirm(vcCandidates.filter((row) => picked.includes(row.upgVc)))}>연결하기</button>
+      </div>
+    </Modal>
+  )
+}
+
+// Figma에 SW 불러오기 팝업 화면이 없어 VC 연결 팝업과 같은 형식으로 구성했다.
+function SwModal({ selected, onCancel, onConfirm }: { selected: RegistrySw[]; onCancel: () => void; onConfirm: (rows: RegistrySw[]) => void }) {
+  const [query, setQuery] = useState('')
+  const [applied, setApplied] = useState('')
+  const [picked, setPicked] = useState<string[]>(selected.map((row) => row.functionId))
+  const rows = swCandidates.filter((row) => !applied || `${row.functionId} ${row.functionName} ${row.swId}`.toLowerCase().includes(applied.toLowerCase()))
+  const [page, setPage] = useState(1)
+  const totalPages = Math.max(1, Math.ceil(rows.length / MODAL_PAGE_SIZE))
+  const pageRows = rows.slice((Math.min(page, totalPages) - 1) * MODAL_PAGE_SIZE, Math.min(page, totalPages) * MODAL_PAGE_SIZE)
+  const allChecked = pageRows.length > 0 && pageRows.every((row) => picked.includes(row.functionId))
+  const toggleAll = () => setPicked((current) => (allChecked
+    ? current.filter((id) => !pageRows.some((row) => row.functionId === id))
+    : [...new Set([...current, ...pageRows.map((row) => row.functionId)])]))
+  const search = () => { setApplied(query); setPage(1) }
+  const toggle = (id: string) => setPicked((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]))
+
+  return (
+    <Modal title="SW 연결" onClose={onCancel}>
+      <div className="fp-modal-search">
+        <span className="count">총 {rows.length}개</span>
+        <input className="fp-input" style={{ width: 460 }} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') search() }} placeholder="Function ID, Function 명, SW ID 검색" aria-label="SW 검색" />
+        <button type="button" className="fp-btn search" onClick={search}>검색 <SearchGlyph /></button>
+      </div>
+      <div className="fp-modal-page">
+        <table className="fp-modal-table">
+          <thead><tr><th className="chk"><input type="checkbox" aria-label="현재 페이지 전체 선택" checked={allChecked} onChange={toggleAll} /></th><th>Function ID</th><th>Function 명</th><th>SW ID</th><th>SW 버전</th><th>제어기 P/NO</th></tr></thead>
+          <tbody>
+            {pageRows.map((row) => (
+              <tr key={row.functionId}>
+                <td className="chk"><input type="checkbox" aria-label={`${row.functionId} 선택`} checked={picked.includes(row.functionId)} onChange={() => toggle(row.functionId)} /></td>
+                <td>{row.functionId}</td><td>{row.functionName}</td><td>{row.swId}</td><td>{row.swVersion}</td><td>{row.controllerPartNo}</td>
+              </tr>
+            ))}
+            {!rows.length && <tr><td colSpan={6} style={{ color: '#90a3bf' }}>검색 결과가 없습니다.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <Pager page={Math.min(page, totalPages)} totalPages={totalPages} onChange={setPage} />
+      <div className="fp-picked">
+        <div className="label">선택한 SW<b>{picked.length}개</b></div>
+        <div className="chips">
+          {picked.map((id) => <span key={id}>{id}<button type="button" aria-label={`${id} 선택 해제`} onClick={() => toggle(id)}>×</button></span>)}
+        </div>
+      </div>
+      <div className="fp-modal-actions">
+        <button type="button" className="fp-btn primary" disabled={!picked.length} onClick={() => onConfirm(swCandidates.filter((row) => picked.includes(row.functionId)))}>연결하기</button>
+      </div>
+    </Modal>
+  )
+}
+
+export function RegistryRegisterPage({ onBack, onSubmit }: { onBack: () => void; onSubmit: (draft: RegistryDraft) => void }) {
+  const [draft, setDraft] = useState<RegistryDraft>(createEmptyRegistryDraft)
+  const [vcOpen, setVcOpen] = useState(false)
+  const [swOpen, setSwOpen] = useState(false)
+
+  const update = <K extends keyof RegistryDraft>(key: K, value: RegistryDraft[K]) => setDraft((current) => ({ ...current, [key]: value }))
+  const countries = useMemo(() => uniqueSorted(availableFeatures.map((feature) => feature.country)), [])
+  const vehicleModels = useMemo(() => uniqueSorted(availableFeatures.filter((feature) => !draft.country || feature.country === draft.country).map((feature) => feature.vehicleModel)), [draft.country])
+  const trims = useMemo(() => uniqueSorted(availableFeatures.filter((feature) => (!draft.country || feature.country === draft.country) && (!draft.vehicleModel || feature.vehicleModel === draft.vehicleModel)).map((feature) => feature.trim)), [draft.country, draft.vehicleModel])
+  const ready = isRegistryDraftReady(draft)
+
+  const updateRelation = (index: number, patch: Partial<RegistryRelation>) =>
+    update('relations', draft.relations.map((relation, position) => (position === index ? { ...relation, ...patch } : relation)))
+
+  return (
+    <main className="fp-main narrow form">
+      <Breadcrumb onBack={onBack} items={[{ label: 'Registry', onClick: onBack }, { label: 'Feature 등록' }]} />
+      <section className="fp-form-section">
+        <h2>기본 정보 입력</h2>
+        <div className="fp-form-grid">
+          <div className="lab">Feature ID</div>
+          <div className="ctl"><input className="fp-input" disabled placeholder="등록 시 ID 체계에 따라 자동 부여됩니다" aria-label="Feature ID" /></div>
+          <div className="lab">Feature 명</div>
+          <div className="ctl"><input className="fp-input" value={draft.name} onChange={(event) => update('name', event.target.value)} placeholder="Feature 명을 입력해주세요" /></div>
+          <div className="lab">Owner</div>
+          <div className="ctl"><select className="fp-select" value={draft.owner} onChange={(event) => update('owner', event.target.value)}><option value="">Owner를 선택해주세요</option>{teamNames.map((team) => <option key={team}>{team}</option>)}</select></div>
+          <div className="lab">ASIL</div>
+          <div className="ctl"><select className="fp-select" value={draft.asil} onChange={(event) => update('asil', event.target.value)}><option value="">등급을 선택해주세요</option>{ASIL_OPTIONS.map((value) => <option key={value}>{value}</option>)}</select></div>
+          <div className="lab">설명</div>
+          <div className="ctl span3"><input className="fp-input" value={draft.description} onChange={(event) => update('description', event.target.value)} placeholder="Feature에 대한 설명을 입력해주세요" /></div>
+          <div className="lab">Tag</div>
+          <div className="ctl span3"><ChipAdder asTag label="Tag" options={featureTagOptions} values={draft.tags} onChange={(values) => update('tags', values)} /></div>
+          <div className="lab">Control Point</div>
+          <div className="ctl span3"><ChipAdder label="Control Point" options={CONTROL_POINT_OPTIONS} values={draft.controlPoints} onChange={(values) => update('controlPoints', values)} /></div>
+          <div className="lab">Requirement ID</div>
+          <div className="ctl span3 rg-requirement"><RequirementLinkPicker value={draft.requirementLinks} onChange={(links) => update('requirementLinks', links)} /></div>
+        </div>
+        <h3>적용 정보 입력</h3>
+        <div className="fp-form-grid one">
+          <div className="lab">국가</div>
+          <div className="ctl"><select className="fp-select" value={draft.country} onChange={(event) => setDraft((current) => ({ ...current, country: event.target.value, vehicleModel: '', trim: '' }))}><option value="">국가를 선택해주세요</option>{countries.map((value) => <option key={value}>{value}</option>)}</select></div>
+          <div className="lab">차종/트림</div>
+          <div className="ctl">
+            <select className="fp-select" style={{ flex: 1, width: 'auto' }} value={draft.vehicleModel} disabled={!draft.country} onChange={(event) => setDraft((current) => ({ ...current, vehicleModel: event.target.value, trim: '' }))}><option value="">차종을 선택해주세요</option>{vehicleModels.map((value) => <option key={value}>{value}</option>)}</select>
+            <select className="fp-select" style={{ flex: 1, width: 'auto' }} value={draft.trim} disabled={!draft.vehicleModel} onChange={(event) => update('trim', event.target.value)}><option value="">트림을 선택해주세요</option>{trims.map((value) => <option key={value}>{value}</option>)}</select>
+          </div>
+        </div>
+      </section>
+
+      <section className="fp-form-section">
+        <h2 style={{ borderBottom: 0, paddingBottom: 0 }}>Topology</h2>
+        {draft.relations.length === 0 && (
+          <div className="fp-form-grid one">
+            <div className="lab">의존 관계</div>
+            <div className="ctl" style={{ color: '#90a3bf' }}>등록된 관계가 없습니다. 아래 `관계 추가`로 의존 관계를 추가하세요.</div>
+          </div>
+        )}
+        {draft.relations.map((relation, index) => (
+          <div className="fp-form-grid one" key={index}>
+            <div className="lab">의존 관계</div>
+            <div className="ctl">
+              <select className="fp-select pill" value={relation.type} aria-label="관계 유형" onChange={(event) => updateRelation(index, { type: event.target.value as RegistryRelation['type'] })}>
+                <option value="REQUIRES">REQUIRES</option><option value="EXCLUDES">EXCLUDES</option>
+              </select>
+              <span className="fp-arrow">→</span>
+              <input className="fp-input" style={{ width: 380 }} list="registry-relation-targets" placeholder="대상 Feature ID를 선택해주세요" aria-label="대상 Feature ID" value={relation.targetFeatureId} onChange={(event) => updateRelation(index, { targetFeatureId: event.target.value })} />
+              <button type="button" className="fp-icon-btn" aria-label="관계 삭제" onClick={() => update('relations', draft.relations.filter((_, position) => position !== index))}>×</button>
+            </div>
+          </div>
+        ))}
+        <datalist id="registry-relation-targets">{relationTargets.map((target) => <option key={target.id} value={target.label} />)}</datalist>
+        <button type="button" className="fp-add-relation" onClick={() => update('relations', [...draft.relations, { type: 'REQUIRES', targetFeatureId: '' }])}>관계 추가 <i aria-hidden>+</i></button>
+      </section>
+
+      <section className="fp-form-section">
+        <div className="fp-table-section-head">
+          <h2 style={{ margin: 0, padding: 0, border: 0 }}>HW UPG</h2>
+          <button type="button" className="fp-plus-link" onClick={() => setVcOpen(true)}>VC 불러오기 <span aria-hidden>+</span></button>
+        </div>
+        <table className="fp-table compact">
+          <thead><tr><th>UPG VC</th><th>부품 명칭</th><th style={{ width: 80 }}>삭제</th></tr></thead>
+          <tbody>
+            {draft.hwVcs.length ? draft.hwVcs.map((row) => (
+              <tr key={row.upgVc}><td>{row.upgVc}</td><td>{upgPartName(row.upgVc)}</td><td><button type="button" className="fp-icon-btn" aria-label={`${row.upgVc} 삭제`} onClick={() => update('hwVcs', draft.hwVcs.filter((item) => item !== row))}>×</button></td></tr>
+            )) : <tr><td colSpan={3}>연결된 VC가 없습니다</td></tr>}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="fp-form-section">
+        <div className="fp-table-section-head">
+          <h2 style={{ margin: 0, padding: 0, border: 0 }}>SW ID</h2>
+          <button type="button" className="fp-plus-link" onClick={() => setSwOpen(true)}>SW 불러오기 <span aria-hidden>+</span></button>
+        </div>
+        <table className="fp-table compact">
+          <thead><tr><th>Function ID</th><th>Function 명</th><th>SW ID</th><th>SW 버전</th><th>목적</th><th>제어기 P/NO</th><th style={{ width: 80 }}>삭제</th></tr></thead>
+          <tbody>
+            {draft.sw.length ? draft.sw.map((row) => (
+              <tr key={row.functionId}><td>{row.functionId}</td><td>{row.functionName}</td><td>{row.swId}</td><td>{row.swVersion}</td><td>{row.purpose}</td><td>{row.controllerPartNo}</td><td><button type="button" className="fp-icon-btn" aria-label={`${row.functionId} 삭제`} onClick={() => update('sw', draft.sw.filter((item) => item !== row))}>×</button></td></tr>
+            )) : <tr><td colSpan={7}>연결된 SW가 없습니다</td></tr>}
+          </tbody>
+        </table>
+      </section>
+
+      <div className="fp-center-actions">
+        <button type="button" className={`fp-btn ${ready ? 'primary' : 'light'}`} disabled={!ready} onClick={() => onSubmit(draft)}>등록하기</button>
+      </div>
+      {!ready && <p className="fp-validation" style={{ textAlign: 'center', color: '#90a3bf' }}>Feature 명, Owner, ASIL, 설명, Tag, Control Point, Requirement ID, 국가, 차종/트림을 모두 입력하면 등록할 수 있습니다.</p>}
+
+      {vcOpen && <VcModal selected={draft.hwVcs} onCancel={() => setVcOpen(false)} onConfirm={(rows) => { update('hwVcs', rows); setVcOpen(false) }} />}
+      {swOpen && <SwModal selected={draft.sw} onCancel={() => setSwOpen(false)} onConfirm={(rows) => { update('sw', rows); setSwOpen(false) }} />}
+    </main>
+  )
+}
