@@ -36,7 +36,7 @@ import { DEFAULT_APPROVER } from './mocks/figmaFixtures'
 
 import { AbTestDetailPage, AbTestListPage, AbTestRegisterPage, type AbFeatureOption } from './pages/AbTestPages'
 import { resetAbPolicies } from './adapters/abTestAdapter'
-import { sendIviEvent } from './adapters/iviTriggerAdapter'
+import { sendIviEvent, sendIviVariantEvents } from './adapters/iviTriggerAdapter'
 import type { AbPolicy } from './domain/abTest'
 import type { DisplayEvent } from './display/protocol'
 import { fromPath, toPath, type Route } from './routes'
@@ -176,14 +176,14 @@ function App() {
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
 
-  // 화면 동작 결과를 RC카 LED에 전달한다. RC카 연결이 connected가 아니면 정책·Kill Switch는 IVI 서버로 직접 보낸다.
+  // 화면 동작 결과를 RC카 LED에 전달한다. RC카 연결이 connected가 아니면 정책·Kill Switch는 IVI B(3D) 서버로 직접 보낸다.
   // 실패해도 화면 시연은 계속하고, 안내(toast)에는 업무 결과(`base`)만 보여 준다(연결 상태는 왼쪽 아래 배지와 RC카 연결 설정에서 확인).
   // displayEvent: 디스플레이 화면에 보여 줄 이벤트(기본은 RC카 이벤트와 같음)
   const sendSceneEvent = (event: RcCarEvent, base: string, displayEvent?: DisplayEvent) => {
     // display.html이 열려 있으면 진행 상황을 알린다. (policy·kill·A/B만 화면이 있고, reset은 대기 화면으로 돌린다)
     const shown = displayEvent ?? (event === 'policy' || event === 'kill' ? event : null)
     // RC카 연결이 connected일 때만 RC카로 보낸다. 그 밖(꺼짐·확인 중·이벤트 실패·연결 안 됨)에는
-    // 정책·Kill Switch 결과가 IVI 화면에 그대로 보이도록 IVI 서버에 직접 보낸다(policy → offer, kill → notification).
+    // 정책·Kill Switch 결과가 시나리오 1의 B(3D) 화면에 그대로 보이도록 IVI 서버에 직접 보낸다(policy → offer, kill → notification).
     const viaRcCar = rc.enabled && rcLinkNow() === 'connected'
     const displayId = shown ? announceRcStart(shown, viaRcCar) : null
     if (event === 'reset') announceRcIdle()
@@ -460,12 +460,12 @@ function App() {
   const abFeatures: AbFeatureOption[] = [...new Map(registryItems.map((item) => [item.featureId, { id: item.featureId, name: item.name }])).values()]
     .sort((left, right) => left.id.localeCompare(right.id))
   const featureName = (id: string) => abFeatures.find((feature) => feature.id === id)?.name ?? id
-  // A/B 정책 활성화: RC카에는 이벤트를 보내지 않고 같은 PC의 IVI 서버(ab)에만 알린다(운영자 요청, 2026-10-20).
+  // A/B 정책 활성화: RC카에는 이벤트를 보내지 않고 같은 PC의 IVI 2D(A)·3D(B) 서버에 a·b를 동시에 알린다(운영자 요청, 2026-10-20).
   // IVI 결과는 안내 문구에 넣지 않고 콘솔에만 남긴다(IVI 화면에서 바로 확인).
   const abActivated = (base: string) => {
     setNotice(base)
-    void sendIviEvent('ab').then((result) => {
-      if (!result.ok) console.warn(`[IVI] ab 이벤트 실패: ${result.message}`)
+    void sendIviVariantEvents().then((result) => {
+      if (!result.ok) console.warn(`[IVI] A/B 이벤트 실패: ${result.message}`)
     })
   }
   const abCreated = (policy: AbPolicy) => {

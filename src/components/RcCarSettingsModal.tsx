@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { createHttpRcCarAdapter } from '../adapters/httpRcCarAdapter'
 import { DEFAULT_RC_ENDPOINT, parseRcAddress, reportRcResult, setRcEndpoint, useRcCar, useRcLink } from '../adapters/rcCarAdapter'
-import { parseIviAddress, setIviEndpoint, useIviEndpoint } from '../adapters/iviTriggerAdapter'
+import { parseIviAddress, parseIviPort, setIviEndpoint, setIviVariantPort, useIviEndpoint, useIviVariantPort } from '../adapters/iviTriggerAdapter'
 import type { RcLink } from '../adapters/rcCarAdapter'
 import { Modal } from './ui'
 
@@ -60,7 +60,7 @@ export default function RcCarSettingsModal({ onClose }: { onClose: () => void })
         <p className="rc-note"><b>연결 확인</b>은 RC카에 LED를 모두 끄는 <code>reset</code>을 한 번 보냅니다.</p>
 
         <IviAddressField />
-
+        <IviVariantPortField />
 
         <div className="rc-actions">
           {rc.enabled && <button type="button" className="fp-btn light" onClick={() => { setRcEndpoint(null); onClose() }}>연동 끄기</button>}
@@ -72,7 +72,7 @@ export default function RcCarSettingsModal({ onClose }: { onClose: () => void })
   )
 }
 
-// A/B 정책 활성화 때 `ab`를 받을 IVI 서버 주소. RC카 연동과 따로 저장한다.
+// A/B 정책 활성화 때 `a`를 받을 IVI A(2D) 서버 주소. RC카 연동과 따로 저장한다.
 function IviAddressField() {
   const current = useIviEndpoint()
   const [text, setText] = useState(current.replace(/^http:\/\//, '').replace(/\/mock\/trigger$/, ''))
@@ -80,9 +80,9 @@ function IviAddressField() {
   const next = parseIviAddress(text)
   return (
     <>
-      <h3>IVI 서버 주소</h3>
+      <h3>IVI A(2D) 서버 주소</h3>
       <label className="rc-field">
-        <span>IVI를 켠 PC의 IP (같은 PC면 127.0.0.1)</span>
+        <span>A/B의 A(2D) 화면을 여는 서버 주소 (같은 PC면 127.0.0.1)</span>
         <span className="rc-inline">
           <input className="fp-input" value={text} onChange={(event) => { setText(event.target.value); setSaved(false) }} placeholder="예: 127.0.0.1 또는 192.168.219.100" aria-label="IVI 서버 IP" />
           <button type="button" className="fp-btn light" disabled={!next || next === current} onClick={() => { if (next) { setIviEndpoint(next); setSaved(true) } }}>저장</button>
@@ -90,6 +90,31 @@ function IviAddressField() {
       </label>
       {!next && text.trim() !== '' && <p className="rc-msg bad">주소 형식이 맞지 않습니다. 예: 127.0.0.1 또는 192.168.219.100:4174</p>}
       {saved && <p className="rc-msg ok" role="status">저장했습니다. {current}</p>}
+    </>
+  )
+}
+
+// A/B의 `b`와 RC 미연동 `offer`·`notification`을 받을 B(3D) 서버 포트. 위 주소와 같은 PC의 다른 포트를 쓴다.
+function IviVariantPortField() {
+  const current = useIviVariantPort()
+  const ivi = useIviEndpoint()
+  const [text, setText] = useState(String(current))
+  const [saved, setSaved] = useState(false)
+  const next = parseIviPort(text)
+  const iviPort = Number(new URL(ivi).port) || 80
+  return (
+    <>
+      <h3>IVI B(3D) 서버 포트</h3>
+      <label className="rc-field">
+        <span>A/B의 B(3D) 및 RC 미연동 체험권·정차 안내를 받는 서버 포트 (위 주소와 같은 PC)</span>
+        <span className="rc-inline">
+          <input className="fp-input" value={text} onChange={(event) => { setText(event.target.value); setSaved(false) }} placeholder="예: 4175" aria-label="IVI B 서버 포트" />
+          <button type="button" className="fp-btn light" disabled={!next || next === current} onClick={() => { if (next) { setIviVariantPort(next); setSaved(true) } }}>저장</button>
+        </span>
+      </label>
+      {!next && text.trim() !== '' && <p className="rc-msg bad">포트는 1~65535 사이 숫자로 입력하세요.</p>}
+      {next === iviPort && <p className="rc-msg bad">위 IVI 서버와 같은 포트입니다. A/B에서는 두 서버가 각각 떠 있어야 합니다.</p>}
+      {saved && <p className="rc-msg ok" role="status">저장했습니다. B(3D)는 {current} 포트로 보냅니다.</p>}
     </>
   )
 }
