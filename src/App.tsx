@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import AppHeader, { type MenuKey } from './components/AppHeader'
 import { demoAdapter } from './adapters/demoAdapter'
-import { reportRcResult, useRcCar, useRcLink } from './adapters/rcCarAdapter'
+import { rcLinkNow, reportRcResult, useRcCar, useRcLink } from './adapters/rcCarAdapter'
 import { announceRcFinish, announceRcIdle, announceRcStart } from './adapters/rcDisplayChannel'
 import RcCarSettingsModal from './components/RcCarSettingsModal'
 import type { RcCarEvent } from './adapters/types'
@@ -31,15 +31,18 @@ import { BomNavProvider, type BomNav } from './bomNav'
 import { CatalogRegisterForm } from './pages/CatalogRegisterPage'
 import { UnleashConsolePage } from './pages/UnleashConsolePage'
 import { ApprovalPanel, CatalogApprovalPanel, MyApprovalPage, type RecentApproval } from './pages/MyApprovalPage'
-import { APPROVAL_WINDOW, isApprovalWindow, requestSnapshot, shareSnapshot, subscribeApprovalSync, type ApprovalRequestKey, type ApprovalSnapshot, type ApprovedInDemo } from './adapters/approvalSync'
+import { isApprovalWindow, nextApprovalWindowName, requestSnapshot, shareSnapshot, subscribeApprovalSync, type ApprovalRequestKey, type ApprovalSnapshot, type ApprovedInDemo } from './adapters/approvalSync'
 import { DEFAULT_APPROVER } from './mocks/figmaFixtures'
 
 import { AbTestDetailPage, AbTestListPage, AbTestRegisterPage, type AbFeatureOption } from './pages/AbTestPages'
 import { resetAbPolicies } from './adapters/abTestAdapter'
-import { sendIviEvent } from './adapters/iviTriggerAdapter'
+import { sendIviEvent, sendIviVariantEvents } from './adapters/iviTriggerAdapter'
 import type { AbPolicy } from './domain/abTest'
 import type { DisplayEvent } from './display/protocol'
 import { fromPath, toPath, type Route } from './routes'
+
+// 승인 창이 열리면 승인자 계정으로 전환하는 화면을 이 시간(ms)만큼은 보여 준다. 데이터 동기화가 더 빨라도 깜빡이지 않게 한다.
+const APPROVAL_LOADING_MS = 2500
 
 // MY APPROVAL은 아직 헤더 메뉴가 없어 어느 메뉴도 강조하지 않는다.
 const menuOf = (route: Route): MenuKey | null => {
@@ -123,9 +126,14 @@ function App() {
   const [killState, setKillState] = useState<KillSwitchState>(createInitialKillSwitchState)
   // `승인 요청`으로 새로 열린 승인 창은 요청한 창의 데이터를 받을 때까지(최대 1.5초) 기다린다.
   const [syncing, setSyncing] = useState(isApprovalWindow)
+  // 승인 요청으로 연 승인 창은 승인자 계정으로 전환하는 화면을 잠깐 보여 준다. 데이터가 준비돼도 최소 시간 동안은 유지한다.
+  const [approvalWindowOpened] = useState(isApprovalWindow)
+  const [approvalMinElapsed, setApprovalMinElapsed] = useState(!isApprovalWindow)
 
   // 승인 창과 요청한 창이 같은 Registry·BOM 반영·승인 이력을 보도록 맞춘다(adapters/approvalSync.ts).
   const snapshotRef = useRef<ApprovalSnapshot>({ registryItems, liveBom: [], catalogs: initialCatalogs, approvedInDemo: [] })
+  // `승인 요청`으로 열린 승인 창. 데모 초기화 때 닫아 옛 데이터로 승인하는 일을 막는다.
+  const approvalWindowRef = useRef<Window | null>(null)
   useEffect(() => {
     return subscribeApprovalSync({
       onNeed: () => shareSnapshot(snapshotRef.current),
@@ -145,6 +153,13 @@ function App() {
     const timer = window.setTimeout(() => setSyncing(false), 1500)
     return () => window.clearTimeout(timer)
   }, [syncing])
+
+  // 진입 화면은 데이터가 준비돼도 APPROVAL_LOADING_MS만큼은 유지한다(빈 목록이 잠깐 보였다 사라지는 깜빡임 방지).
+  useEffect(() => {
+    if (approvalMinElapsed) return
+    const timer = window.setTimeout(() => setApprovalMinElapsed(true), APPROVAL_LOADING_MS)
+    return () => window.clearTimeout(timer)
+  }, [approvalMinElapsed])
 
   // 정책의 대상 Catalog는 Catalog ID로 찾는다. 시연 상품은 처음 등록할 때 정책에 적힌 CAT-00019를 받는다.
   const catalogOfPolicy = (policy: Policy) => catalogs.find((catalog) => catalog.id === policy.catalogId)
@@ -176,29 +191,48 @@ function App() {
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
 
-  // 화면 동작 결과를 RC카 LED에 전달한다. 연동이 꺼져 있으면 아무것도 하지 않고, 실패해도 화면 시연은 계속한다.
-  // 안내(toast)에는 업무 결과(`base`)만 보여 주고 RC카 전달 결과는 표시하지 않는다(연결 상태는 우측 하단 배지와 RC카 연결 설정에서 확인).
-  // displayEvent: 디스플레이 화면에 보여 줄 이벤트(기본은 RC카 이벤트와 같음. A/B 정책 활성화는 RC카에 policy를 보내고 화면에는 A/B로 표시)
-  const sendToRcCar = (event: RcCarEvent, base: string, displayEvent?: DisplayEvent) => {
+  // 화면 동작 결과를 RC카 LED에 전달한다. RC카 연결이 connected가 아니면 정책·Kill Switch는 IVI B(3D) 서버로 직접 보낸다.
+  // 실패해도 화면 시연은 계속하고, 안내(toast)에는 업무 결과(`base`)만 보여 준다(연결 상태는 왼쪽 아래 배지와 RC카 연결 설정에서 확인).
+  // displayEvent: 디스플레이 화면에 보여 줄 이벤트(기본은 RC카 이벤트와 같음)
+  const sendSceneEvent = (event: RcCarEvent, base: string, displayEvent?: DisplayEvent) => {
     // display.html이 열려 있으면 진행 상황을 알린다. (policy·kill·A/B만 화면이 있고, reset은 대기 화면으로 돌린다)
     const shown = displayEvent ?? (event === 'policy' || event === 'kill' ? event : null)
-    const displayId = shown ? announceRcStart(shown, rc.enabled) : null
+    // RC카 연결이 connected일 때만 RC카로 보낸다. 그 밖(꺼짐·확인 중·이벤트 실패·연결 안 됨)에는
+    // 정책·Kill Switch 결과가 시나리오 1의 B(3D) 화면에 그대로 보이도록 IVI 서버에 직접 보낸다(policy → offer, kill → notification).
+    const viaRcCar = rc.enabled && rcLinkNow() === 'connected'
+    const displayId = shown ? announceRcStart(shown, viaRcCar) : null
     if (event === 'reset') announceRcIdle()
     setNotice(base)
+    if (event === 'policy' || event === 'kill') {
+      if (viaRcCar) {
+        void rc.send(event).then((result) => {
+          reportRcResult(result.ok, result.ok || result.reachable)
+          if (displayId !== null) announceRcFinish(displayId, result)
+        })
+        return
+      }
+      const iviEvent = event === 'policy' ? 'offer' : 'notification'
+      void sendIviEvent(iviEvent).then((result) => {
+        if (!result.ok) console.warn(`[IVI] ${iviEvent} 이벤트 실패: ${result.message}`)
+      })
+      return
+    }
     if (!rc.enabled) return
-    void rc.send(event).then((result) => {
-      reportRcResult(result.ok, result.ok || result.reachable)
-      if (displayId !== null) announceRcFinish(displayId, result)
-    })
+    void rc.send(event).then((result) => reportRcResult(result.ok, result.ok || result.reachable))
   }
 
   const resetDemo = async () => {
+    // 초기화하면 승인 창은 닫는다. 남아 있으면 이전 화면을 계속 보게 되고, 다음 요청 때 새 탭도 열리지 않는다.
+    if (approvalWindowRef.current && !approvalWindowRef.current.closed) approvalWindowRef.current.close()
+    approvalWindowRef.current = null
     await demoAdapter.reset()
     // Unleash의 A/B 정책은 DB에 남으므로 함께 지운다. 실패해도 나머지 초기화는 계속한다.
     const abResetFailed = await resetAbPolicies().then(() => false, () => true)
-    setRegistryItems(createInitialRegistryItems())
+    const resetRegistryItems = createInitialRegistryItems()
+    const resetRequested: ApprovalRequestKey[] = []
+    setRegistryItems(resetRegistryItems)
     setApprovedInDemo([])
-    setRequested([])
+    setRequested(resetRequested)
     setBomFilters(DEFAULT_BOM_LIST_FILTERS)
     setLiveBom([])
     setCatalogs(initialCatalogs)
@@ -206,8 +240,12 @@ function App() {
     setPolicies(createInitialPolicies())
     setPolicyDeploying(false)
     setKillState(createInitialKillSwitchState())
+    // 초기화 결과는 다른 창에 자동으로 전파되지 않는다. 창 참조를 잃어 닫지 못한 승인 창이 옛 데이터로 승인하지 않도록 직접 알린다.
+    const resetSnapshot: ApprovalSnapshot = { registryItems: resetRegistryItems, liveBom: [], catalogs: initialCatalogs, approvedInDemo: [], requested: resetRequested }
+    snapshotRef.current = resetSnapshot
+    shareSnapshot(resetSnapshot)
     go({ name: 'registry-list' })
-    sendToRcCar('reset', abResetFailed ? '데모를 초기화했습니다. Unleash의 A/B 정책은 지우지 못했습니다(Unleash 연결 확인).' : '데모를 초기화했습니다.')
+    sendSceneEvent('reset', abResetFailed ? '데모를 초기화했습니다. Unleash의 A/B 정책은 지우지 못했습니다(Unleash 연결 확인).' : '데모를 초기화했습니다.')
   }
 
   useEffect(() => { snapshotRef.current = { registryItems, liveBom, catalogs, approvedInDemo, requested } }, [registryItems, liveBom, catalogs, approvedInDemo, requested])
@@ -222,12 +260,15 @@ function App() {
 
   // 승인 요청: 요청 순서 맨 앞에 넣고(다른 창에도 알림), 승인자 시점의 MY APPROVAL 대시보드를 새 창으로 연다.
   // 대시보드의 NEW APPROVAL 첫 카드가 방금 요청한 건이 된다. 새 창이 막히면(팝업 차단) 이 창에서 이동한다.
+  // 앞서 연 승인 창을 닫지 않았어도 새 창이 뜨도록, 이전 창을 닫고 매번 다른 창 이름으로 연다.
   const sendApprovalRequest = (request: ApprovalRequestKey, sent: string) => {
     const next = [request, ...requested.filter((entry) => !(entry.kind === request.kind && entry.key === request.key))]
     setRequested(next)
     snapshotRef.current = { ...snapshotRef.current, requested: next }
     shareSnapshot({ registryItems, liveBom, catalogs, approvedInDemo, requested: next })
-    const opened = window.open(`${toPath({ name: 'my-approval' })}?approval`, APPROVAL_WINDOW)
+    if (approvalWindowRef.current && !approvalWindowRef.current.closed) approvalWindowRef.current.close()
+    const opened = window.open(`${toPath({ name: 'my-approval' })}?approval`, nextApprovalWindowName())
+    approvalWindowRef.current = opened
     if (opened) setNotice(`${sent} 승인 화면이 새 창으로 열렸습니다.`)
     else go({ name: 'my-approval' }, `${sent} (새 창이 차단되어 이 창에서 승인 화면을 엽니다)`)
   }
@@ -337,6 +378,10 @@ function App() {
     ? registryItems.find((entry) => entry.key === route.key)?.approver ?? REGISTRY_APPROVER
     : route.name === 'catalog-approval' ? DEFAULT_APPROVER
       : route.name === 'my-approval' ? REGISTRY_APPROVER : undefined
+  // 승인 창을 연 요청의 승인자. 요청 정보가 도착하기 전에는 MY APPROVAL 목록의 기본 승인자를 쓴다.
+  const approvalPersona = requested[0]?.kind === 'CAT' ? DEFAULT_APPROVER : REGISTRY_APPROVER
+  // 데이터가 준비되고 최소 노출 시간이 지나기 전까지 승인 창 진입 화면을 보여 준다.
+  const showApprovalLoading = approvalWindowOpened && (syncing || !approvalMinElapsed)
   const recentApprovedInDemo: (RecentApproval & { kind: 'FEAT' | 'CAT' })[] = approvedInDemo.flatMap(({ kind, key, date }): (RecentApproval & { kind: 'FEAT' | 'CAT' })[] => {
     if (kind === 'CAT') {
       const catalog = catalogs.find((entry) => entry.id === key)
@@ -428,7 +473,7 @@ function App() {
     window.setTimeout(() => {
       setPolicies((current) => current.map((entry) => (entry.id === id ? { ...entry, deployState: '배포완료', approver: POLICY_APPROVER, deployedAt: todayText() } : entry)))
       setPolicyDeploying(false)
-      sendToRcCar('policy', '정책 배포가 완료되었습니다.')
+      sendSceneEvent('policy', '정책 배포가 완료되었습니다.')
     }, 800)
   }
 
@@ -439,19 +484,19 @@ function App() {
     setKillState((current) => ({
       items: current.items.map((row) => (row.key === key ? { ...row, status: 'Kill Switch 요청', approver, requestedAt: nowText() } : row)),
     }))
-    sendToRcCar('kill', 'Kill Switch 승인 요청이 접수되었습니다.')
+    sendSceneEvent('kill', 'Kill Switch 승인 요청이 접수되었습니다.')
   }
 
   // A/B Test: 대상 Feature 선택 목록(Registry의 Feature), 정책 활성화 시 RC카 LED와 디스플레이에 A/B 정책 수신을 알린다.
   const abFeatures: AbFeatureOption[] = [...new Map(registryItems.map((item) => [item.featureId, { id: item.featureId, name: item.name }])).values()]
     .sort((left, right) => left.id.localeCompare(right.id))
   const featureName = (id: string) => abFeatures.find((feature) => feature.id === id)?.name ?? id
-  // A/B 정책 활성화: RC카에는 이벤트를 보내지 않고 같은 PC의 IVI 서버(ab)에만 알린다(운영자 요청, 2026-10-20).
+  // A/B 정책 활성화: RC카에는 이벤트를 보내지 않고 같은 PC의 IVI 2D(A)·3D(B) 서버에 a·b를 동시에 알린다(운영자 요청, 2026-10-20).
   // IVI 결과는 안내 문구에 넣지 않고 콘솔에만 남긴다(IVI 화면에서 바로 확인).
   const abActivated = (base: string) => {
     setNotice(base)
-    void sendIviEvent('ab').then((result) => {
-      if (!result.ok) console.warn(`[IVI] ab 이벤트 실패: ${result.message}`)
+    void sendIviVariantEvents().then((result) => {
+      if (!result.ok) console.warn(`[IVI] A/B 이벤트 실패: ${result.message}`)
     })
   }
   const abCreated = (policy: AbPolicy) => {
@@ -578,6 +623,13 @@ function App() {
 
   return (
     <div className="fp-app">
+      {showApprovalLoading && (
+        <div className="fp-boot" role="status" aria-live="polite">
+          <span className="fp-boot-spin" aria-hidden="true" />
+          <p className="fp-boot-title">{approvalPersona} 계정으로 승인 화면을 여는 중…</p>
+          <p className="fp-boot-sub">승인 마스터 화면을 불러옵니다.</p>
+        </div>
+      )}
       <AppHeader active={menuOf(route)} onSelect={(key) => go(menuHome[key])} onResetDemo={resetDemo} onOpenRcSettings={() => setRcSettingsOpen(true)} onOpenUnleash={() => go({ name: 'ab-console' })} onOpenApproval={() => go({ name: 'my-approval' })} onReleaseDemoCatalog={releaseDemoCatalog} onConfirmDemoBaseline={confirmDemoBaselines}
         userLabel={headerUser} />
       <BomNavProvider value={bomNav}>{renderPage()}</BomNavProvider>

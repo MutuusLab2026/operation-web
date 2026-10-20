@@ -26,6 +26,12 @@ type ApprovalMessage = { type: 'need' } | { type: 'snapshot'; snapshot: Approval
 const CHANNEL = 'fp-approval'
 export const APPROVAL_WINDOW = 'fp-approval-window'
 
+// 승인 창은 매번 다른 이름으로 연다. 앞서 연 승인 창을 닫지 않았어도 브라우저가 그 창을 재사용하지 않고 새 창을 띄운다.
+// 이름이 창을 연 페이지마다 겹치지 않도록 페이지를 열 때 한 번 만든 접두사를 붙인다(새로고침 뒤에도 이전 창과 겹치지 않음).
+const windowNamePrefix = `${APPROVAL_WINDOW}-${Math.random().toString(36).slice(2, 8)}`
+let windowSequence = 0
+export const nextApprovalWindowName = () => `${windowNamePrefix}-${++windowSequence}`
+
 const open = () => (typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(CHANNEL))
 const channel = open()
 

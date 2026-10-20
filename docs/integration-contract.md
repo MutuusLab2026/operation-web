@@ -109,6 +109,7 @@ RC카 담당자가 전달한 규격이다. 값은 그대로 옮겼다.
 | (연결하지 않음) | `fault` | Operation Web에서는 연동하지 않는다(운영자 결정). 규격에는 있으나 웹이 보내지 않는다 |
 
 - RC카 호출이 실패하거나 응답이 없어도(15초 제한) 화면 시연은 그대로 진행하며, 안내 문구에는 성공·실패 모두 RC카 결과를 표시하지 않는다. 실패는 `RC카 연결됨` 배너가 사라지는 것으로 알 수 있고, `RC카 연결 설정`의 `연결 확인`으로 사유를 볼 수 있다.
+- RC카 연결 상태가 `connected`일 때만 RC카로 보낸다. 꺼짐·확인 중·이벤트 실패·연결 안 됨이면 정책 배포는 IVI B(3D) 서버에 `offer`, Kill Switch 요청은 B(3D) 서버에 `notification`을 직접 보낸다(운영자 요청, 2026-10-20). 이때 RC카 디스플레이 화면(`display.html`)은 미연동 시연으로 표시한다. `reset`(데모 초기화)은 지금처럼 RC카에만 보낸다.
 - 연동은 **기본으로 꺼져 있다**(Mock, 네트워크 호출 없음). 켜고 주소를 바꾸는 방법은 두 가지이며, 설정한 값은 이 브라우저에 저장되어 다시 열어도 유지된다(데모 초기화로는 지워지지 않는다). 화면 왼쪽 아래의 `RC카 연결됨 · 주소` 배너는 연동을 켜 두는 것만으로는 뜨지 않고, **RC카가 실제로 동작할 때만** 표시된다. 서버가 응답하는 것만으로는 부족하고 `reset` 이벤트가 성공해야 한다. 연동을 켜거나 다시 닿을 때 `reset`을 한 번 보내 확인하고(LED를 모두 끈다), 이후 5초마다 같은 주소에 GET만 보내(이벤트 아님, 3초 안에 응답이 없으면 연결 안 됨) 서버가 살아 있는지 본다. 이벤트를 보낼 때마다 그 결과로 바로 갱신하며, 서버는 응답하나 이벤트가 실패(예: HTTP 502, 처리 중 409)하면 배너를 숨긴다. 이때 진행 중인 LED 동작을 끄지 않도록 `reset`을 자동으로 다시 보내지 않으며, 다음 이벤트가 성공하거나 `RC카 연결 설정`의 `연결 확인`이 성공하면 다시 표시한다. `reset` 확인은 연동을 켤 때와 응답이 없던 서버에 다시 닿을 때만 한 번 보낸다. 성공 응답의 `ack.targets`에서 장치별 ACK 문자열(`response='ACK PRODUCT_ON_FRONT'` 등)을 꺼내 RC카 디스플레이 화면(`display.html`)에 전달하며, 이 메시지 규격은 `src/display/protocol.ts`에 있다. 실제 Jetson은 GET에 404로 응답하며 서버가 응답하면 닿는 것으로 본다. 탭이 숨겨져 있는 동안은 확인을 쉬고 다시 보일 때 바로 확인한다.
   - 상단 사용자 메뉴의 `설정` `RC카 연결 설정`: Wi-Fi 환경이 달라졌을 때 Jetson 터미널에서 `hostname -I`로 IP를 확인해 입력하고 `완료`. `연결 확인`은 `reset`을 한 번 보내 응답을 확인하며, `연동 끄기`도 있다.
   - 주소 끝에 `?rc`(기본 주소) / `?rc=주소:포트` / `?rc=off`.
@@ -122,23 +123,23 @@ RC카 담당자가 전달한 규격이다. 값은 그대로 옮겼다.
 
 IVI 서버(`001_IVI/ivi-app-mock-trigger-3d-2026-10-14`)가 Jetson의 `http://192.168.219.100:8080/ivi/events`(SSE)에 먼저 연결해 이벤트를 받는다. Operation Web이 보낸 `policy`의 LED 동작이 끝나면 IVI 초기 화면에 체험권 배너(`offer`)가, `kill`이 끝나면 주행 화면에 정차 안내(`notification`)가 자동으로 뜬다. Operation Web은 이 과정에 관여하지 않으며 추가 설정이 없다. LED 종료 시점은 Jetson이 펌웨어 동작 길이(13초)로 계산한다. IVI 화면 상태가 맞지 않으면(`offer`는 초기 화면, `notification`은 주행 중일 때만) IVI가 이벤트를 버리고 로그만 남긴다. Jetson 주소가 바뀌면 IVI 실행 전 `IVI_RC_EVENTS_URL`을 설정한다. 연결 상태는 IVI의 `/health`의 `rcLink.connected`로 확인한다.
 
-## IVI 이벤트 (A/B Test)
+## IVI 이벤트 (A/B Test·RC카 미연동)
 
-A/B 정책을 활성화하면 Operation Web이 IVI 서버(IVI Mock `ivi-app-mock-trigger-3d-ab-2026-10-15` 이후)에 이벤트를 직접 보낸다(운영자 요청, 2026-10-16). 구현: `src/adapters/iviTriggerAdapter.ts`.
+A/B 정책을 활성화하면 Operation Web이 화면을 나눈 두 IVI 서버(IVI Mock `ivi-app-mock-trigger-3d-ab-2026-10-15` 이후)에 `a`(2D)·`b`(3D) 이벤트를 동시에 직접 보낸다(운영자 요청, 2026-10-16 / 두 서버로 분리 2026-10-20). RC카 연결이 `connected`가 아닐 때는 기능제어·Kill Switch 시나리오를 진행하는 B(3D) 서버에 정책 배포 `offer`, Kill Switch 요청 `notification`을 직접 보낸다(운영자 요청, 2026-10-20). 구현: `src/adapters/iviTriggerAdapter.ts`.
 
 | 항목 | 값 |
 | --- | --- |
-| 주소 | 기본 `http://127.0.0.1:4174/mock/trigger`(같은 PC). IVI를 다른 기기에서 띄우면 IVI 시작 로그의 `trigger from network` 주소를 `RC카 연결 설정`의 `IVI 서버 주소`(또는 웹 주소 끝 `?ivi=IP[:포트]`)에 넣는다. 브라우저에 저장 |
-| 방식·본문 | `POST`, `Content-Type: application/json`, `{"event":"ab"}` |
-| 보내는 시점 | A/B 정책 상세의 `정책 활성화` (RC카에는 보내지 않음, 운영자 요청 2026-10-20) |
-| 응답 | 성공 `200 {"status":"ok","state":"driving"}`, IVI가 받을 수 없는 화면이면 `409`(초기 화면·Safe Default 안내·목적지 화면에서만 받음), 잘못된 event `400` |
-| IVI 동작 | 화면 전체를 A(왼쪽, 2D 지도)·B(오른쪽, 3D)로 나누고 코스 처음부터 주행 |
+| 주소 | A(2D)는 `IVI A(2D) 서버 주소`에 설정한 주소(기본 `http://127.0.0.1:4174/mock/trigger`), B(3D)는 같은 호스트의 다른 포트(기본 4175, `RC카 연결 설정`의 `IVI B(3D) 서버 포트` 또는 웹 주소 끝 `?ivib=포트`로 변경)다. `offer`·`notification`도 B(3D) 주소로 보낸다. IVI를 다른 기기에서 띄우면 IVI 시작 로그의 `trigger from network` 주소를 `RC카 연결 설정`의 `IVI A(2D) 서버 주소`(또는 웹 주소 끝 `?ivi=IP[:포트]`)에 넣는다. 브라우저에 저장 |
+| 방식·본문 | `POST`, `Content-Type: application/json`, `{"event":"a" \| "b" \| "offer" \| "notification"}` |
+| 보내는 시점 | `a`·`b`: A/B 정책 상세의 `정책 활성화`(A·B 두 서버에 동시에 보냄, RC카에는 보내지 않음, 운영자 요청 2026-10-20)<br>`offer`: Policy 상세의 `정책 배포 승인 요청` 완료 시 RC카 연결이 `connected`가 아닐 때 B 서버로<br>`notification`: Kill Switch 상세의 `Kill Switch 요청` 확인 시 RC카 연결이 `connected`가 아닐 때 B 서버로 |
+| 응답 | 성공 `200 {"status":"ok","state":"..."}`, IVI가 그 이벤트를 받을 수 없는 화면이면 `409`(`a`·`b`·`offer`는 초기 화면, `notification`은 주행 중에만 받음. A 서버에 `b`, B 서버에 `a`를 보내면 `409`), 잘못된 event `400`(`ab` 포함) |
+| IVI 동작 | `a`: A 서버(2D 지도) 전체 화면으로 코스 처음부터 주행<br>`b`: B 서버(3D) 전체 화면으로 코스 처음부터 주행<br>`offer`: 체험권 배너 표시<br>`notification`: 정차 안내 표시 |
 | 조건 | IVI 서버가 켜져 있고 브라우저에서 그 주소로 닿을 것 |
 
 - 브라우저가 직접 보내므로 Operation Web을 다른 서버(예: 사내 프록시 주소)에서 열어도 요청은 발표 PC의 127.0.0.1로 간다.
-- 다른 출처 요청이라 IVI 서버가 CORS를 허용해야 하며, 2026-10-15 전달본은 `/mock/trigger`와 `/health`에 CORS(사설망 접근 포함)를 허용한다. 2026-10-14 전달본에는 `ab`와 CORS가 없어 동작하지 않는다.
+- 다른 출처 요청이라 IVI 서버가 CORS를 허용해야 하며, 2026-10-15 전달본은 `/mock/trigger`와 `/health`에 CORS(사설망 접근 포함)를 허용한다. A/B를 두 서버로 나눈 전달본은 `a`·`b`만 받고 `ab`는 `400`이다. 2026-10-14 전달본에는 A/B 이벤트와 CORS가 없어 동작하지 않는다.
 - Operation Web을 `https://`(예: 사내 프록시 주소)로 열면 브라우저가 `http://<IP>` 요청을 막을 수 있다(`127.0.0.1`은 허용).
-- 실패(IVI 꺼짐, 409, CORS 거부)해도 웹 시연은 그대로 진행하고 브라우저 콘솔에만 `[IVI] ab 이벤트 실패`를 남긴다.
+- 실패(IVI 꺼짐, 409, CORS 거부)해도 웹 시연은 그대로 진행하고 브라우저 콘솔에만 `[IVI] <event> 이벤트 실패`(A/B는 `[IVI] A/B 이벤트 실패`)를 남긴다.
 
 ## A/B Test (Unleash)
 
@@ -158,7 +159,7 @@ A/B Test 화면은 Unleash(로컬 Docker, `unleash/docker-compose.yml`, Unleash 
 | 활성화 / 비활성화 | `production` 환경 켜기 / 끄기 |
 
 - Unleash가 응답하지 않으면 같은 동작을 하는 Mock으로 진행하고 화면에 `시연용 데이터(Unleash 미연결)`를 표시한다. Mock은 데모 초기화로 비워진다.
-- 정책을 활성화하면(등록과 함께 또는 상세의 `정책 활성화`) RC카에는 이벤트를 보내지 않고 IVI 서버에 `ab`만 보낸다(운영자 요청, 2026-10-20).
+- 정책을 활성화하면(등록과 함께 또는 상세의 `정책 활성화`) RC카에는 이벤트를 보내지 않고 IVI의 2D·3D 두 서버에 `a`·`b`를 동시에 보낸다(운영자 요청, 2026-10-20).
 - 차량(IVI)이 Unleash에서 Variant를 받아 화면을 바꾸는 연동(SDK·Frontend API, 클라이언트 토큰)은 이 저장소 범위가 아니며 정하지 않았다.
 
 ## ALM 요구사항 연결 (화면만, 2026-10-19)
