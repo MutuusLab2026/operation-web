@@ -4,7 +4,7 @@ import { DEMO_UPG_VC } from './registryFixtures'
 import type { RegistrySw, RegistryVc } from '../domain/registry'
 
 // Figma 화면에 표시되지만 데이터셋(v0.81)에 없는 값. 확정되면 이 파일만 교체한다.
-export const DEFAULT_APPROVER = '김지민 책임매니저'
+export const DEFAULT_APPROVER = '박승인 책임연구원'
 
 const uniqueBy = <T,>(rows: T[], keyOf: (row: T) => string) => {
   const seen = new Set<string>()

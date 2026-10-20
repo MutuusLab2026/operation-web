@@ -332,7 +332,7 @@ function App() {
     })
     setNotice(`${target.name}(${target.featureId}) 정의 승인을 완료했습니다. Lifecycle이 PROPOSED에서 APPROVED로 바뀌었습니다.`)
   }
-  // 상단 사용자: 승인하기는 그 Feature의 승인자, MY APPROVAL 목록은 기본 Feature 승인자(박지원), 그 밖은 작성자(김현대).
+  // 상단 사용자: 승인하기는 그 Feature의 승인자, MY APPROVAL 목록은 기본 Feature 승인자(박승인), 그 밖은 작성자(김현대).
   const headerUser = route.name === 'approval-detail'
     ? registryItems.find((entry) => entry.key === route.key)?.approver ?? REGISTRY_APPROVER
     : route.name === 'catalog-approval' ? DEFAULT_APPROVER
