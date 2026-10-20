@@ -31,7 +31,7 @@ import { BomNavProvider, type BomNav } from './bomNav'
 import { CatalogRegisterForm } from './pages/CatalogRegisterPage'
 import { UnleashConsolePage } from './pages/UnleashConsolePage'
 import { ApprovalPanel, CatalogApprovalPanel, MyApprovalPage, type RecentApproval } from './pages/MyApprovalPage'
-import { APPROVAL_WINDOW, isApprovalWindow, requestSnapshot, shareSnapshot, subscribeApprovalSync, type ApprovalRequestKey, type ApprovalSnapshot, type ApprovedInDemo } from './adapters/approvalSync'
+import { isApprovalWindow, nextApprovalWindowName, requestSnapshot, shareSnapshot, subscribeApprovalSync, type ApprovalRequestKey, type ApprovalSnapshot, type ApprovedInDemo } from './adapters/approvalSync'
 import { DEFAULT_APPROVER } from './mocks/figmaFixtures'
 
 import { AbTestDetailPage, AbTestListPage, AbTestRegisterPage, type AbFeatureOption } from './pages/AbTestPages'
@@ -260,12 +260,14 @@ function App() {
 
   // 승인 요청: 요청 순서 맨 앞에 넣고(다른 창에도 알림), 승인자 시점의 MY APPROVAL 대시보드를 새 창으로 연다.
   // 대시보드의 NEW APPROVAL 첫 카드가 방금 요청한 건이 된다. 새 창이 막히면(팝업 차단) 이 창에서 이동한다.
+  // 앞서 연 승인 창을 닫지 않았어도 새 창이 뜨도록, 이전 창을 닫고 매번 다른 창 이름으로 연다.
   const sendApprovalRequest = (request: ApprovalRequestKey, sent: string) => {
     const next = [request, ...requested.filter((entry) => !(entry.kind === request.kind && entry.key === request.key))]
     setRequested(next)
     snapshotRef.current = { ...snapshotRef.current, requested: next }
     shareSnapshot({ registryItems, liveBom, catalogs, approvedInDemo, requested: next })
-    const opened = window.open(`${toPath({ name: 'my-approval' })}?approval`, APPROVAL_WINDOW)
+    if (approvalWindowRef.current && !approvalWindowRef.current.closed) approvalWindowRef.current.close()
+    const opened = window.open(`${toPath({ name: 'my-approval' })}?approval`, nextApprovalWindowName())
     approvalWindowRef.current = opened
     if (opened) setNotice(`${sent} 승인 화면이 새 창으로 열렸습니다.`)
     else go({ name: 'my-approval' }, `${sent} (새 창이 차단되어 이 창에서 승인 화면을 엽니다)`)
