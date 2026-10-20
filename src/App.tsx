@@ -332,7 +332,7 @@ function App() {
     })
     setNotice(`${target.name}(${target.featureId}) 정의 승인을 완료했습니다. Lifecycle이 PROPOSED에서 APPROVED로 바뀌었습니다.`)
   }
-  // 상단 사용자: 승인하기는 그 Feature의 승인자, MY APPROVAL 목록은 기본 Feature 승인자(박지원), 그 밖은 작성자(김현대).
+  // 상단 사용자: 승인하기는 그 Feature의 승인자, MY APPROVAL 목록은 기본 Feature 승인자(박승인), 그 밖은 작성자(김현대).
   const headerUser = route.name === 'approval-detail'
     ? registryItems.find((entry) => entry.key === route.key)?.approver ?? REGISTRY_APPROVER
     : route.name === 'catalog-approval' ? DEFAULT_APPROVER
@@ -446,17 +446,16 @@ function App() {
   const abFeatures: AbFeatureOption[] = [...new Map(registryItems.map((item) => [item.featureId, { id: item.featureId, name: item.name }])).values()]
     .sort((left, right) => left.id.localeCompare(right.id))
   const featureName = (id: string) => abFeatures.find((feature) => feature.id === id)?.name ?? id
-  // A/B 정책 활성화: RC카(policy, 디스플레이는 A/B로 표시)와 같은 PC의 IVI 서버(ab)에 함께 알린다.
+  // A/B 정책 활성화: RC카에는 이벤트를 보내지 않고 같은 PC의 IVI 서버(ab)에만 알린다(운영자 요청, 2026-10-20).
   // IVI 결과는 안내 문구에 넣지 않고 콘솔에만 남긴다(IVI 화면에서 바로 확인).
   const abActivated = (base: string) => {
-    sendToRcCar('policy', base, 'ab')
+    setNotice(base)
     void sendIviEvent('ab').then((result) => {
       if (!result.ok) console.warn(`[IVI] ab 이벤트 실패: ${result.message}`)
     })
   }
   const abCreated = (policy: AbPolicy) => {
-    go({ name: 'ab-detail', id: policy.id }, `${policy.name} 정책이 ${policy.id}로 등록되었습니다.${policy.enabled ? '' : ' 정책 활성화로 적용을 시작하세요.'}`)
-    if (policy.enabled) abActivated(`${policy.name} 정책이 ${policy.id}로 등록되고 활성화되었습니다.`)
+    go({ name: 'ab-detail', id: policy.id }, `${policy.name} 정책이 ${policy.id}로 등록되었습니다. 정책 활성화로 적용을 시작하세요.`)
   }
   const abDeleted = (policy: AbPolicy) => go({ name: 'ab-list' }, `${policy.name} (${policy.id}) 정책을 삭제했습니다.`)
   const abToggled = (policy: AbPolicy) => {

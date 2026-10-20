@@ -32,7 +32,7 @@ export type AbPolicy = {
   createdAt: string // YYYY-MM-DD
 }
 
-export type AbDraft = Omit<AbPolicy, 'id' | 'enabled' | 'createdAt'> & { activate: boolean }
+export type AbDraft = Omit<AbPolicy, 'id' | 'enabled' | 'createdAt'>
 
 // 대상 그룹 조건에 쓰는 항목. Unleash의 Context 필드로 만들어 쓴다.
 // CRM 연계 전이라 시연용 항목만 둔다(시나리오: 향후 CRM 고객 데이터 기반 대상 그룹 구성으로 확장).
@@ -70,7 +70,6 @@ export const createAbDraft = (today: string): AbDraft => ({
   featureId: 'FEAT-00022',
   rollout: 100,
   stickiness: 'userId',
-  activate: false,
   targetGroup: '20대 초보 운전자',
   conditions: [
     { field: 'ageGroup', operator: 'IN', value: '20대' },

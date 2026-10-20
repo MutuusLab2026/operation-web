@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BomLink, Breadcrumb, FeatureBomLink, KeyValue, Modal, MultiSelectFilter, Notice, Pager, SearchGlyph, TagChips } from '../components/ui'
 import {
   createEmptyRegistryDraft,
@@ -18,7 +18,7 @@ import { teamNames } from '../mocks/teamFixtures'
 
 const uniqueSorted = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b))
 const ASIL_OPTIONS = ['QM', 'A', 'B', 'C', 'D']
-const CONTROL_POINT_OPTIONS = ['Flag', 'Parameter', 'Signal']
+const CONTROL_POINT_OPTIONS = ['Flag', 'Parameter', 'Signal', 'DTC']
 const featureTagOptions = uniqueSorted(bomItems.flatMap((item) => item.tags))
 // 의존 관계 대상 후보: 데이터셋 Feature(Catalog `Feature 불러오기`와 같은 목록, ID 순)
 const relationTargets = [...availableFeatures].sort((left, right) => left.id.localeCompare(right.id))
@@ -236,36 +236,159 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
 }
 
 // ---------- 등록 ----------
-type ChipAdderProps = { label: string; options: string[]; values: string[]; onChange: (values: string[]) => void; asTag?: boolean }
+const normalizeTag = (value: string) => value.trim().replace(/^#+/, '').toLowerCase().replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
 
-function ChipAdder({ label, options, values, onChange, asTag }: ChipAdderProps) {
-  const [adding, setAdding] = useState(false)
+function TagInput({ options, values, onChange }: { options: string[]; values: string[]; onChange: (values: string[]) => void }) {
   const [text, setText] = useState('')
-  const listId = `chip-${label.replace(/\s/g, '')}`
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(-1)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const query = normalizeTag(text)
+  const suggestions = options.filter((option) => !values.includes(option) && (!query || option.includes(query))).slice(0, 8)
 
-  const commit = () => {
-    const next = (asTag ? text.trim().replace(/^#+/, '').toLowerCase().replace(/\s+/g, '-') : text.trim())
-    if (next && !values.includes(next)) onChange([...values, next])
+  const add = (input: string) => {
+    const tags = input.split(/[,\n]/).map(normalizeTag).filter(Boolean)
+    if (!tags.length) {
+      setText('')
+      setActive(-1)
+      return false
+    }
+    const next = [...values]
+    tags.forEach((tag) => { if (!next.includes(tag)) next.push(tag) })
+    if (next.length !== values.length) onChange(next)
     setText('')
-    setAdding(false)
+    setActive(-1)
+    return true
   }
 
+  const addSuggestion = (option: string) => {
+    add(option)
+    setOpen(true)
+  }
+
+  const remove = (value: string) => onChange(values.filter((item) => item !== value))
+
   return (
-    <>
+    <div
+      ref={rootRef}
+      className="fp-tag-editor"
+      onBlur={(event) => {
+        if (rootRef.current?.contains(event.relatedTarget as Node | null)) return
+        if (text.trim()) add(text)
+        setOpen(false)
+        setActive(-1)
+      }}
+    >
       {values.map((value) => (
-        <span className={`fp-val-chip${asTag ? ' tag' : ''}`} key={value}>
-          {value}<button type="button" aria-label={`${value} 삭제`} onClick={() => onChange(values.filter((item) => item !== value))}>×</button>
+        <span className="fp-tag-edit-chip" key={value}>
+          {value}
+          <button type="button" aria-label={`${value} 삭제`} onMouseDown={(event) => event.preventDefault()} onClick={() => remove(value)}>×</button>
         </span>
       ))}
-      {adding ? (
-        <span className="fp-add-chip inline-input">
-          <input autoFocus list={listId} value={text} onChange={(event) => setText(event.target.value)} onBlur={commit} onKeyDown={(event) => { if (event.key === 'Enter') commit(); if (event.key === 'Escape') { setText(''); setAdding(false) } }} placeholder={label} />
-          <datalist id={listId}>{options.filter((option) => !values.includes(option)).map((option) => <option key={option} value={option} />)}</datalist>
-        </span>
-      ) : (
-        <button type="button" className="fp-add-chip" onClick={() => setAdding(true)}>{label} <span aria-hidden>+</span></button>
+      <input
+        value={text}
+        onChange={(event) => { setText(event.target.value); setOpen(true); setActive(-1) }}
+        onFocus={() => setOpen(true)}
+        onPaste={(event) => {
+          const pasted = event.clipboardData.getData('text')
+          if (!/[,\n]/.test(pasted)) return
+          event.preventDefault()
+          add(pasted)
+        }}
+        onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing) return
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            if (active >= 0 && suggestions[active]) addSuggestion(suggestions[active])
+            else { add(text); setOpen(false) }
+          }
+          if (event.key === ',') {
+            event.preventDefault()
+            add(text)
+          }
+          if (event.key === 'Backspace' && !text && values.length) remove(values[values.length - 1])
+          if (event.key === 'ArrowDown' && suggestions.length) {
+            event.preventDefault()
+            setOpen(true)
+            setActive((current) => (current + 1) % suggestions.length)
+          }
+          if (event.key === 'ArrowUp' && suggestions.length) {
+            event.preventDefault()
+            setOpen(true)
+            setActive((current) => (current <= 0 ? suggestions.length - 1 : current - 1))
+          }
+          if (event.key === 'Escape') {
+            setOpen(false)
+            setActive(-1)
+          }
+        }}
+        placeholder="Tag 입력 후 Enter 또는 기존 Tag 선택"
+        aria-label="Tag 입력"
+        aria-expanded={open && suggestions.length > 0}
+        aria-controls="feature-tag-suggestions"
+        aria-activedescendant={active >= 0 ? `feature-tag-option-${active}` : undefined}
+        role="combobox"
+        aria-autocomplete="list"
+      />
+      {open && suggestions.length > 0 && (
+        <div className="fp-tag-suggest" id="feature-tag-suggestions" role="listbox" aria-label="기존 Tag">
+          <div className="fp-tag-suggest-head">기존 Tag</div>
+          {suggestions.map((option, index) => (
+            <button
+              type="button"
+              role="option"
+              id={`feature-tag-option-${index}`}
+              aria-selected={index === active}
+              className={index === active ? 'on' : undefined}
+              tabIndex={-1}
+              key={option}
+              onMouseDown={(event) => event.preventDefault()}
+              onMouseEnter={() => setActive(index)}
+              onClick={() => addSuggestion(option)}
+            >
+              <span>{option}</span><span className="plus" aria-hidden="true">+</span>
+            </button>
+          ))}
+        </div>
       )}
-    </>
+    </div>
+  )
+}
+
+function ControlPointSelect({ options, values, onChange }: { options: string[]; values: string[]; onChange: (values: string[]) => void }) {
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return undefined
+    const onDown = (event: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false)
+    }
+    window.addEventListener('mousedown', onDown)
+    return () => window.removeEventListener('mousedown', onDown)
+  }, [open])
+
+  const toggle = (option: string) => onChange(values.includes(option) ? values.filter((value) => value !== option) : [...values, option])
+
+  return (
+    <div className="fp-cp-select" ref={rootRef} onKeyDown={(event) => { if (event.key === 'Escape') setOpen(false) }}>
+      <button type="button" className="trigger" aria-haspopup="listbox" aria-expanded={open} aria-controls="control-point-options" onClick={() => setOpen((current) => !current)}>
+        {values.length ? <span className="values">{values.map((value) => <span className="value-chip" key={value}>{value}</span>)}</span> : <span className="placeholder">Control Point 선택</span>}
+        <span className="arrow" aria-hidden="true">⌄</span>
+      </button>
+      {open && (
+        <div className="panel" id="control-point-options" role="listbox" aria-label="Control Point" aria-multiselectable="true">
+          {options.map((option) => {
+            const selected = values.includes(option)
+            return (
+              <button type="button" key={option} role="option" aria-selected={selected} className={selected ? 'on' : undefined} onClick={() => toggle(option)}>
+                <span className="check" aria-hidden="true">{selected ? '✓' : ''}</span>{option}
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -401,9 +524,9 @@ export function RegistryRegisterPage({ onBack, onSubmit }: { onBack: () => void;
           <div className="lab is-required">설명</div>
           <div className="ctl span3"><input className="fp-input" value={draft.description} onChange={(event) => update('description', event.target.value)} placeholder="Feature에 대한 설명을 입력해주세요" /></div>
           <div className="lab">Tag</div>
-          <div className="ctl span3"><ChipAdder asTag label="Tag" options={featureTagOptions} values={draft.tags} onChange={(values) => update('tags', values)} /></div>
+          <div className="ctl span3"><TagInput options={featureTagOptions} values={draft.tags} onChange={(values) => update('tags', values)} /></div>
           <div className="lab">Control Point</div>
-          <div className="ctl span3"><ChipAdder label="Control Point" options={CONTROL_POINT_OPTIONS} values={draft.controlPoints} onChange={(values) => update('controlPoints', values)} /></div>
+          <div className="ctl span3"><ControlPointSelect options={CONTROL_POINT_OPTIONS} values={draft.controlPoints} onChange={(values) => update('controlPoints', values)} /></div>
         </div>
         <h3>적용 정보 입력</h3>
         <div className="fp-form-grid one">

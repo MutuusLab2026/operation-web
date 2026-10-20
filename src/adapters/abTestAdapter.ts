@@ -160,7 +160,6 @@ const unleashAdapter: AbTestAdapter = {
       segments: [segment.id],
       variants: [toUnleashVariant(draft.variants[0], draft.stickiness, weightA), toUnleashVariant(draft.variants[1], draft.stickiness, 1000 - weightA)],
     })
-    if (draft.activate) await api('POST', `/projects/default/features/${encodeURIComponent(id)}/environments/${ENVIRONMENT}/on`)
     const created = await this.get(id)
     if (!created) throw new Error('등록한 정책을 Unleash에서 다시 읽지 못했습니다')
     return created
@@ -182,8 +181,7 @@ const mockAdapter: AbTestAdapter = {
   async list() { return [...mockPolicies].sort(byNewest) },
   async get(id) { return mockPolicies.find((policy) => policy.id === id) ?? null },
   async create(draft) {
-    const { activate, ...rest } = draft
-    const policy: AbPolicy = { ...rest, id: nextId(draft.featureId, mockPolicies.map((entry) => entry.id)), enabled: activate, createdAt: todayText() }
+    const policy: AbPolicy = { ...draft, id: nextId(draft.featureId, mockPolicies.map((entry) => entry.id)), enabled: false, createdAt: todayText() }
     mockPolicies = [policy, ...mockPolicies]
     return policy
   },

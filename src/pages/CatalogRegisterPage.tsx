@@ -283,7 +283,10 @@ export function CatalogRegisterForm({ draft, extraFeatures, onChange, onSubmit }
                   </select>
                 )}
                 {option.value === '체험' && (
-                  <input className="fp-input" disabled={!on} value={draft.trialPeriod ?? ''} onChange={(event) => update('trialPeriod', event.target.value)} placeholder="기간 입력" aria-label="체험 기간" />
+                  <div className="cr-period-field">
+                    <input className="fp-input" type="text" inputMode="numeric" pattern="[0-9]*" disabled={!on} value={draft.trialPeriod ?? ''} onChange={(event) => update('trialPeriod', event.target.value.replace(/\D/g, ''))} placeholder="일 수 입력" aria-label="체험 기간(일)" />
+                    <span className="unit" aria-hidden="true">일</span>
+                  </div>
                 )}
               </div>
             )
@@ -319,7 +322,7 @@ export function CatalogRegisterForm({ draft, extraFeatures, onChange, onSubmit }
       <div className="fp-center-actions">
         <button type="button" className={`fp-btn ${ready ? 'primary' : 'light'}`} disabled={!ready} onClick={onSubmit}>등록하기</button>
       </div>
-      {!ready && <p className="fp-validation" style={{ textAlign: 'center', color: '#90a3bf' }}>상품명, Owner, 설명, 국가, 차종/트림, Type, 유효기간, 상품 유형(구독은 결제 주기, 체험은 기간), 연결 Feature를 모두 입력하면 등록할 수 있습니다.</p>}
+      {!ready && <p className="fp-validation" style={{ textAlign: 'center', color: '#90a3bf' }}>상품명, Owner, 설명, 국가, 차종/트림, Type, 유효기간, 상품 유형(구독은 결제 주기, 체험은 기간(일)), 연결 Feature를 모두 입력하면 등록할 수 있습니다.</p>}
 
       {mappingOpen && (
         <MappingVerifyModal

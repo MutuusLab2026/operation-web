@@ -130,7 +130,7 @@ A/B 정책을 활성화하면 Operation Web이 IVI 서버(IVI Mock `ivi-app-mock
 | --- | --- |
 | 주소 | 기본 `http://127.0.0.1:4174/mock/trigger`(같은 PC). IVI를 다른 기기에서 띄우면 IVI 시작 로그의 `trigger from network` 주소를 `RC카 연결 설정`의 `IVI 서버 주소`(또는 웹 주소 끝 `?ivi=IP[:포트]`)에 넣는다. 브라우저에 저장 |
 | 방식·본문 | `POST`, `Content-Type: application/json`, `{"event":"ab"}` |
-| 보내는 시점 | A/B 정책 상세의 `정책 활성화` (RC카 `policy`와 함께) |
+| 보내는 시점 | A/B 정책 상세의 `정책 활성화` (RC카에는 보내지 않음, 운영자 요청 2026-10-20) |
 | 응답 | 성공 `200 {"status":"ok","state":"driving"}`, IVI가 받을 수 없는 화면이면 `409`(초기 화면·Safe Default 안내·목적지 화면에서만 받음), 잘못된 event `400` |
 | IVI 동작 | 화면 전체를 A(왼쪽, 2D 지도)·B(오른쪽, 3D)로 나누고 코스 처음부터 주행 |
 | 조건 | IVI 서버가 켜져 있고 브라우저에서 그 주소로 닿을 것 |
@@ -158,7 +158,7 @@ A/B Test 화면은 Unleash(로컬 Docker, `unleash/docker-compose.yml`, Unleash 
 | 활성화 / 비활성화 | `production` 환경 켜기 / 끄기 |
 
 - Unleash가 응답하지 않으면 같은 동작을 하는 Mock으로 진행하고 화면에 `시연용 데이터(Unleash 미연결)`를 표시한다. Mock은 데모 초기화로 비워진다.
-- 정책을 활성화하면(등록과 함께 또는 상세의 `정책 활성화`) RC카에 `policy`를 보내고 디스플레이 화면에는 `A/B Test 정책`으로 표시한다.
+- 정책을 활성화하면(등록과 함께 또는 상세의 `정책 활성화`) RC카에는 이벤트를 보내지 않고 IVI 서버에 `ab`만 보낸다(운영자 요청, 2026-10-20).
 - 차량(IVI)이 Unleash에서 Variant를 받아 화면을 바꾸는 연동(SDK·Frontend API, 클라이언트 토큰)은 이 저장소 범위가 아니며 정하지 않았다.
 
 ## ALM 요구사항 연결 (화면만, 2026-10-19)
