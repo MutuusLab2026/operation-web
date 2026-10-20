@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import AppHeader, { type MenuKey } from './components/AppHeader'
 import { demoAdapter } from './adapters/demoAdapter'
-import { reportRcResult, useRcCar, useRcLink } from './adapters/rcCarAdapter'
+import { rcLinkNow, reportRcResult, useRcCar, useRcLink } from './adapters/rcCarAdapter'
 import { announceRcFinish, announceRcIdle, announceRcStart } from './adapters/rcDisplayChannel'
 import RcCarSettingsModal from './components/RcCarSettingsModal'
 import type { RcCarEvent } from './adapters/types'
@@ -176,20 +176,34 @@ function App() {
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
 
-  // 화면 동작 결과를 RC카 LED에 전달한다. 연동이 꺼져 있으면 아무것도 하지 않고, 실패해도 화면 시연은 계속한다.
-  // 안내(toast)에는 업무 결과(`base`)만 보여 주고 RC카 전달 결과는 표시하지 않는다(연결 상태는 우측 하단 배지와 RC카 연결 설정에서 확인).
-  // displayEvent: 디스플레이 화면에 보여 줄 이벤트(기본은 RC카 이벤트와 같음. A/B 정책 활성화는 RC카에 policy를 보내고 화면에는 A/B로 표시)
-  const sendToRcCar = (event: RcCarEvent, base: string, displayEvent?: DisplayEvent) => {
+  // 화면 동작 결과를 RC카 LED에 전달한다. RC카 연결이 connected가 아니면 정책·Kill Switch는 IVI 서버로 직접 보낸다.
+  // 실패해도 화면 시연은 계속하고, 안내(toast)에는 업무 결과(`base`)만 보여 준다(연결 상태는 왼쪽 아래 배지와 RC카 연결 설정에서 확인).
+  // displayEvent: 디스플레이 화면에 보여 줄 이벤트(기본은 RC카 이벤트와 같음)
+  const sendSceneEvent = (event: RcCarEvent, base: string, displayEvent?: DisplayEvent) => {
     // display.html이 열려 있으면 진행 상황을 알린다. (policy·kill·A/B만 화면이 있고, reset은 대기 화면으로 돌린다)
     const shown = displayEvent ?? (event === 'policy' || event === 'kill' ? event : null)
-    const displayId = shown ? announceRcStart(shown, rc.enabled) : null
+    // RC카 연결이 connected일 때만 RC카로 보낸다. 그 밖(꺼짐·확인 중·이벤트 실패·연결 안 됨)에는
+    // 정책·Kill Switch 결과가 IVI 화면에 그대로 보이도록 IVI 서버에 직접 보낸다(policy → offer, kill → notification).
+    const viaRcCar = rc.enabled && rcLinkNow() === 'connected'
+    const displayId = shown ? announceRcStart(shown, viaRcCar) : null
     if (event === 'reset') announceRcIdle()
     setNotice(base)
+    if (event === 'policy' || event === 'kill') {
+      if (viaRcCar) {
+        void rc.send(event).then((result) => {
+          reportRcResult(result.ok, result.ok || result.reachable)
+          if (displayId !== null) announceRcFinish(displayId, result)
+        })
+        return
+      }
+      const iviEvent = event === 'policy' ? 'offer' : 'notification'
+      void sendIviEvent(iviEvent).then((result) => {
+        if (!result.ok) console.warn(`[IVI] ${iviEvent} 이벤트 실패: ${result.message}`)
+      })
+      return
+    }
     if (!rc.enabled) return
-    void rc.send(event).then((result) => {
-      reportRcResult(result.ok, result.ok || result.reachable)
-      if (displayId !== null) announceRcFinish(displayId, result)
-    })
+    void rc.send(event).then((result) => reportRcResult(result.ok, result.ok || result.reachable))
   }
 
   const resetDemo = async () => {
@@ -207,7 +221,7 @@ function App() {
     setPolicyDeploying(false)
     setKillState(createInitialKillSwitchState())
     go({ name: 'registry-list' })
-    sendToRcCar('reset', abResetFailed ? '데모를 초기화했습니다. Unleash의 A/B 정책은 지우지 못했습니다(Unleash 연결 확인).' : '데모를 초기화했습니다.')
+    sendSceneEvent('reset', abResetFailed ? '데모를 초기화했습니다. Unleash의 A/B 정책은 지우지 못했습니다(Unleash 연결 확인).' : '데모를 초기화했습니다.')
   }
 
   useEffect(() => { snapshotRef.current = { registryItems, liveBom, catalogs, approvedInDemo, requested } }, [registryItems, liveBom, catalogs, approvedInDemo, requested])
@@ -428,7 +442,7 @@ function App() {
     window.setTimeout(() => {
       setPolicies((current) => current.map((entry) => (entry.id === id ? { ...entry, deployState: '배포완료', approver: POLICY_APPROVER, deployedAt: todayText() } : entry)))
       setPolicyDeploying(false)
-      sendToRcCar('policy', '정책 배포가 완료되었습니다.')
+      sendSceneEvent('policy', '정책 배포가 완료되었습니다.')
     }, 800)
   }
 
@@ -439,7 +453,7 @@ function App() {
     setKillState((current) => ({
       items: current.items.map((row) => (row.key === key ? { ...row, status: 'Kill Switch 요청', approver, requestedAt: nowText() } : row)),
     }))
-    sendToRcCar('kill', 'Kill Switch 승인 요청이 접수되었습니다.')
+    sendSceneEvent('kill', 'Kill Switch 승인 요청이 접수되었습니다.')
   }
 
   // A/B Test: 대상 Feature 선택 목록(Registry의 Feature), 정책 활성화 시 RC카 LED와 디스플레이에 A/B 정책 수신을 알린다.

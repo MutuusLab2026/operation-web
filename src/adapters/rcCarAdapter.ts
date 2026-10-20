@@ -131,3 +131,5 @@ export const reportRcResult = (ok: boolean, reachable: boolean, endpoint?: strin
 // 화면이 연동 설정(켜짐 여부와 주소)과 연결 상태를 따라가도록 한다.
 export const useRcCar = (): RcCarAdapter => useSyncExternalStore(subscribe, () => current)
 export const useRcLink = (): RcLink => useSyncExternalStore(subscribe, () => link)
+// 화면 상태를 거치지 않고 지금 연결 상태를 읽는다(이벤트를 보낼 때 RC카로 보낼지 IVI로 보낼지 판단).
+export const rcLinkNow = (): RcLink => link
