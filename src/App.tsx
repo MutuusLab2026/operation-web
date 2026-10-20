@@ -41,6 +41,9 @@ import type { AbPolicy } from './domain/abTest'
 import type { DisplayEvent } from './display/protocol'
 import { fromPath, toPath, type Route } from './routes'
 
+// 승인 창이 열리면 승인자 계정으로 전환하는 화면을 이 시간(ms)만큼은 보여 준다. 데이터 동기화가 더 빨라도 깜빡이지 않게 한다.
+const APPROVAL_LOADING_MS = 2500
+
 // MY APPROVAL은 아직 헤더 메뉴가 없어 어느 메뉴도 강조하지 않는다.
 const menuOf = (route: Route): MenuKey | null => {
   if (route.name === 'my-approval' || route.name === 'approval-detail' || route.name === 'catalog-approval') return null
@@ -123,9 +126,14 @@ function App() {
   const [killState, setKillState] = useState<KillSwitchState>(createInitialKillSwitchState)
   // `승인 요청`으로 새로 열린 승인 창은 요청한 창의 데이터를 받을 때까지(최대 1.5초) 기다린다.
   const [syncing, setSyncing] = useState(isApprovalWindow)
+  // 승인 요청으로 연 승인 창은 승인자 계정으로 전환하는 화면을 잠깐 보여 준다. 데이터가 준비돼도 최소 시간 동안은 유지한다.
+  const [approvalWindowOpened] = useState(isApprovalWindow)
+  const [approvalMinElapsed, setApprovalMinElapsed] = useState(!isApprovalWindow)
 
   // 승인 창과 요청한 창이 같은 Registry·BOM 반영·승인 이력을 보도록 맞춘다(adapters/approvalSync.ts).
   const snapshotRef = useRef<ApprovalSnapshot>({ registryItems, liveBom: [], catalogs: initialCatalogs, approvedInDemo: [] })
+  // `승인 요청`으로 열린 승인 창. 데모 초기화 때 닫아 옛 데이터로 승인하는 일을 막는다.
+  const approvalWindowRef = useRef<Window | null>(null)
   useEffect(() => {
     return subscribeApprovalSync({
       onNeed: () => shareSnapshot(snapshotRef.current),
@@ -145,6 +153,13 @@ function App() {
     const timer = window.setTimeout(() => setSyncing(false), 1500)
     return () => window.clearTimeout(timer)
   }, [syncing])
+
+  // 진입 화면은 데이터가 준비돼도 APPROVAL_LOADING_MS만큼은 유지한다(빈 목록이 잠깐 보였다 사라지는 깜빡임 방지).
+  useEffect(() => {
+    if (approvalMinElapsed) return
+    const timer = window.setTimeout(() => setApprovalMinElapsed(true), APPROVAL_LOADING_MS)
+    return () => window.clearTimeout(timer)
+  }, [approvalMinElapsed])
 
   // 정책의 대상 Catalog는 Catalog ID로 찾는다. 시연 상품은 처음 등록할 때 정책에 적힌 CAT-00019를 받는다.
   const catalogOfPolicy = (policy: Policy) => catalogs.find((catalog) => catalog.id === policy.catalogId)
@@ -207,12 +222,17 @@ function App() {
   }
 
   const resetDemo = async () => {
+    // 초기화하면 승인 창은 닫는다. 남아 있으면 이전 화면을 계속 보게 되고, 다음 요청 때 새 탭도 열리지 않는다.
+    if (approvalWindowRef.current && !approvalWindowRef.current.closed) approvalWindowRef.current.close()
+    approvalWindowRef.current = null
     await demoAdapter.reset()
     // Unleash의 A/B 정책은 DB에 남으므로 함께 지운다. 실패해도 나머지 초기화는 계속한다.
     const abResetFailed = await resetAbPolicies().then(() => false, () => true)
-    setRegistryItems(createInitialRegistryItems())
+    const resetRegistryItems = createInitialRegistryItems()
+    const resetRequested: ApprovalRequestKey[] = []
+    setRegistryItems(resetRegistryItems)
     setApprovedInDemo([])
-    setRequested([])
+    setRequested(resetRequested)
     setBomFilters(DEFAULT_BOM_LIST_FILTERS)
     setLiveBom([])
     setCatalogs(initialCatalogs)
@@ -220,6 +240,10 @@ function App() {
     setPolicies(createInitialPolicies())
     setPolicyDeploying(false)
     setKillState(createInitialKillSwitchState())
+    // 초기화 결과는 다른 창에 자동으로 전파되지 않는다. 창 참조를 잃어 닫지 못한 승인 창이 옛 데이터로 승인하지 않도록 직접 알린다.
+    const resetSnapshot: ApprovalSnapshot = { registryItems: resetRegistryItems, liveBom: [], catalogs: initialCatalogs, approvedInDemo: [], requested: resetRequested }
+    snapshotRef.current = resetSnapshot
+    shareSnapshot(resetSnapshot)
     go({ name: 'registry-list' })
     sendSceneEvent('reset', abResetFailed ? '데모를 초기화했습니다. Unleash의 A/B 정책은 지우지 못했습니다(Unleash 연결 확인).' : '데모를 초기화했습니다.')
   }
@@ -242,6 +266,7 @@ function App() {
     snapshotRef.current = { ...snapshotRef.current, requested: next }
     shareSnapshot({ registryItems, liveBom, catalogs, approvedInDemo, requested: next })
     const opened = window.open(`${toPath({ name: 'my-approval' })}?approval`, APPROVAL_WINDOW)
+    approvalWindowRef.current = opened
     if (opened) setNotice(`${sent} 승인 화면이 새 창으로 열렸습니다.`)
     else go({ name: 'my-approval' }, `${sent} (새 창이 차단되어 이 창에서 승인 화면을 엽니다)`)
   }
@@ -351,6 +376,10 @@ function App() {
     ? registryItems.find((entry) => entry.key === route.key)?.approver ?? REGISTRY_APPROVER
     : route.name === 'catalog-approval' ? DEFAULT_APPROVER
       : route.name === 'my-approval' ? REGISTRY_APPROVER : undefined
+  // 승인 창을 연 요청의 승인자. 요청 정보가 도착하기 전에는 MY APPROVAL 목록의 기본 승인자를 쓴다.
+  const approvalPersona = requested[0]?.kind === 'CAT' ? DEFAULT_APPROVER : REGISTRY_APPROVER
+  // 데이터가 준비되고 최소 노출 시간이 지나기 전까지 승인 창 진입 화면을 보여 준다.
+  const showApprovalLoading = approvalWindowOpened && (syncing || !approvalMinElapsed)
   const recentApprovedInDemo: (RecentApproval & { kind: 'FEAT' | 'CAT' })[] = approvedInDemo.flatMap(({ kind, key, date }): (RecentApproval & { kind: 'FEAT' | 'CAT' })[] => {
     if (kind === 'CAT') {
       const catalog = catalogs.find((entry) => entry.id === key)
@@ -592,6 +621,13 @@ function App() {
 
   return (
     <div className="fp-app">
+      {showApprovalLoading && (
+        <div className="fp-boot" role="status" aria-live="polite">
+          <span className="fp-boot-spin" aria-hidden="true" />
+          <p className="fp-boot-title">{approvalPersona} 계정으로 승인 화면을 여는 중…</p>
+          <p className="fp-boot-sub">승인 마스터 화면을 불러옵니다.</p>
+        </div>
+      )}
       <AppHeader active={menuOf(route)} onSelect={(key) => go(menuHome[key])} onResetDemo={resetDemo} onOpenRcSettings={() => setRcSettingsOpen(true)} onOpenUnleash={() => go({ name: 'ab-console' })} onOpenApproval={() => go({ name: 'my-approval' })} onReleaseDemoCatalog={releaseDemoCatalog} onConfirmDemoBaseline={confirmDemoBaselines}
         userLabel={headerUser} />
       <BomNavProvider value={bomNav}>{renderPage()}</BomNavProvider>

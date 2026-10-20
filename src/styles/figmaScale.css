@@ -692,3 +692,12 @@
 .fs-empty { margin: 0; padding: 30px 0; text-align: center; color: var(--fp-muted); font-size: 13px; }
 .fs-foot { display: flex; justify-content: space-between; margin: 8px 2px 0; font-size: 12px; color: var(--fp-light); }
 .fs-foot button { border: 0; background: none; color: var(--fp-info); font-size: 12px; cursor: pointer; padding: 0; }
+
+/* ---------- 승인 창 진입 화면 ---------- */
+/* `승인 요청`으로 승인 창을 열 때 승인자 계정으로 전환됐음을 알리는 화면. 데이터가 준비돼도 잠깐 유지한다. */
+.fp-boot { position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: var(--fp-bg); animation: fp-boot-in 0.18s ease-out; }
+.fp-boot-spin { width: 40px; height: 40px; margin-bottom: 12px; border-radius: 50%; border: 3px solid var(--fp-line); border-top-color: var(--fp-primary); animation: fp-spin 0.8s linear infinite; }
+.fp-boot-title { margin: 0; font-size: 20px; font-weight: 600; color: var(--fp-text); }
+.fp-boot-sub { margin: 0; font-size: 15px; color: var(--fp-muted); }
+@keyframes fp-spin { to { transform: rotate(360deg); } }
+@keyframes fp-boot-in { from { opacity: 0; } to { opacity: 1; } }
