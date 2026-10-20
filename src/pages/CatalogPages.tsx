@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { BomLink, Breadcrumb, KeyValue, Modal, Notice, SearchGlyph, TagChips } from '../components/ui'
 import { useBomNav } from '../bomNav'
-import { salesTypeLabel, type Catalog, type Feature } from '../domain/catalog'
+import { trialPeriodLabel, type Catalog, type Feature } from '../domain/catalog'
 import { bomItems } from '../mocks/bomFixtures'
 import { DEFAULT_APPROVER } from '../mocks/figmaFixtures'
 
@@ -34,7 +34,7 @@ export function CatalogInfoCards({ catalog }: { catalog: Catalog }) {
           </dl>
         </section>
         <section className="fp-card">
-          <h2 className="fp-card-title">적용 조건</h2>
+          <h2 className="fp-card-title">판매 유형</h2>
           <dl className="fp-kv">
             <KeyValue label="Type">
               <span style={{ display: 'inline-flex', gap: 4 }}>
@@ -42,13 +42,34 @@ export function CatalogInfoCards({ catalog }: { catalog: Catalog }) {
                 <span className="fp-chip" style={{ height: 26, padding: '0 14px', borderRadius: 13, background: catalog.catalogType === 'SINGLE' ? '#3563e9' : '#e3eaf9', color: catalog.catalogType === 'SINGLE' ? '#fff' : '#b9c7e3', fontSize: 14 }}>Single</span>
               </span>
             </KeyValue>
-            <KeyValue label="판매 유형">{salesTypeLabel(catalog)}</KeyValue>
             <KeyValue label="유효기간">
               <span style={{ display: 'inline-grid', gridTemplateColumns: 'auto auto', gap: '2px 40px', textAlign: 'right' }}>
                 <span style={{ color: '#596780', fontSize: 13 }}>시작일</span><span>{catalog.validFrom || '-'}</span>
                 <span style={{ color: '#596780', fontSize: 13 }}>종료일</span><span>{catalog.validTo || '-'}</span>
               </span>
             </KeyValue>
+          </dl>
+        </section>
+        <section className="fp-card">
+          <h2 className="fp-card-title">상품 유형</h2>
+          <dl className="fp-kv">
+            <KeyValue label="유형">{catalog.salesType || '-'}</KeyValue>
+            {catalog.salesType === '체험' && (
+              <KeyValue label="값">
+                <span className="cr-type-answer">
+                  <span className="label">기간</span>
+                  <span className="value">{trialPeriodLabel(catalog.trialPeriod)}</span>
+                </span>
+              </KeyValue>
+            )}
+            {catalog.salesType === '구독' && (
+              <KeyValue label="값">
+                <span className="cr-type-answer">
+                  <span className="label">결제 주기</span>
+                  <span className="value">{catalog.billingCycle || '-'}</span>
+                </span>
+              </KeyValue>
+            )}
           </dl>
         </section>
       </div>
