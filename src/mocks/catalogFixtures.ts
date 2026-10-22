@@ -2393,6 +2393,9 @@ export const initialCatalogs: Catalog[] = [
   }
 ]
 
+// Catalog 상품 등록 화면의 Owner는 팀 고정값을 쓴다.
+export const CATALOG_OWNER = '선행상품기획팀'
+
 export const createEmptyCatalog = (): Catalog => ({
   id: '-',
   name: '',

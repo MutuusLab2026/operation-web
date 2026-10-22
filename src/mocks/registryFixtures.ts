@@ -1,5 +1,6 @@
 import type { RegistryItem } from '../domain/registry'
 import { registryDatasetRows } from './registryDataset'
+import { FEATURE_USER } from './userFixtures'
 
 export { datasetFeatureIds } from './registryDataset'
 
@@ -18,7 +19,8 @@ export const initialFeatureIds = new Set(registryDatasetRows.map((row) => row.fe
 // 데이터셋(v0.81) Feature Registry의 모든 Feature Version(시연 중 등록할 Feature 제외)을 Registry 목록의 예시로 쓴다.
 // Lifecycle, BOM Baseline ID, Owner, Tag 등은 데이터셋 값이다.
 // 등록자·승인자·등록일은 데이터셋에 없어 Figma 카드 값을 그대로 쓴다.
-export const REGISTRANT = '김현대 책임연구원'
+// 등록자는 Registry/BOM 화면의 로그인 사용자와 맞춘다.
+export const REGISTRANT = FEATURE_USER.name
 export const REGISTRY_APPROVER = '박승인 책임연구원'
 // Mock 모드는 같은 입력에 같은 결과를 내야 하므로 등록일은 Figma 목록의 값으로 고정한다.
 export const REGISTERED_DATE = '2026.10.06'

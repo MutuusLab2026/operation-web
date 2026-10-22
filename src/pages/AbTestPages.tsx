@@ -204,7 +204,13 @@ export function AbTestRegisterPage({ features, onBack, onCreated }: {
       </section>
 
       <section className="fp-form-section">
-        <h2>대상 그룹 · 조건</h2>
+        <h2 className="row">
+          대상 그룹 · 조건
+          <span style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="fp-btn ghost sm">엑셀 불러오기</button>
+            <button type="button" className="fp-btn ghost sm">CRM 연결</button>
+          </span>
+        </h2>
         <div className="fp-form-grid one">
           <div className="lab">대상 그룹</div>
           <div className="ctl"><input className="fp-input" style={{ flex: 1 }} value={draft.targetGroup} onChange={(event) => update('targetGroup', event.target.value)} placeholder="예: 20대 초보 운전자" aria-label="대상 그룹" /></div>
