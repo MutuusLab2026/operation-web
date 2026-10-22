@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { findAlmRequirement } from '../adapters/requirementAdapter'
 import { toDotDate } from '../domain/demoClock'
 import { Modal, Notice } from '../components/ui'
 import type { Catalog } from '../domain/catalog'
@@ -146,15 +145,10 @@ export function ApprovalPanel({ item, requestedAt, onApprove }: {
   const [confirming, setConfirming] = useState(false)
   const proposed = item.lifecycle === 'PROPOSED'
   const hasBaseline = item.baselineId.startsWith('BL-')
-  // G2 Requirement Gate는 이 Feature에 연결한 ALM 요구로 판정 근거를 보여 준다(연결 정보가 없으면 기본 문구).
-  const requirementIds = item.requirementId.split(',').map((id) => id.trim()).filter((id) => id && id !== '-')
-  const requirementChecks = requirementIds.map((id) => {
-    const link = item.requirementLinks?.find((entry) => entry.id === id)
-    const requirement = findAlmRequirement(id)
-    return `${id} ${link?.title || requirement?.title || ''} · ALM ${requirement?.status ?? '확인'}`
-  })
-  const checksOf = (gate: typeof APPROVAL_GATES[number]) => (gate.id === 'G2' && requirementChecks.length
-    ? [...requirementChecks, `유효한 상위 요구사항 ${requirementChecks.length}건 연결 확인`]
+  // G2 Requirement Gate는 연결한 ALM 요구 건수로 판정 근거를 보여 준다(개별 요구 ID는 Registry 상세에 있다).
+  const requirementCount = item.requirementId.split(',').map((id) => id.trim()).filter((id) => id && id !== '-').length
+  const checksOf = (gate: typeof APPROVAL_GATES[number]) => (gate.id === 'G2' && requirementCount
+    ? [`유효한 상위 요구사항 ${requirementCount}건 연결 확인`]
     : gate.check)
   return (
     <section className="ma-approve">

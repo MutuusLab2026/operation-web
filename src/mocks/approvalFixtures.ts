@@ -25,7 +25,7 @@ export const weeklyApprovals = [
 
 export const APPROVAL_GATES = [
   // check: Gate에서 확인하는 항목(Control Plane 사양서 v0.2 표 17 요약)
-  { id: 'G1', name: 'Feature Gate', date: '2026-10-13', role: 'Feature 정의 승인자', check: ['Feature ID 유일 여부', 'Owner 지정', '필수 속성 입력'] },
+  { id: 'G1', name: 'Feature Gate', date: '2026-10-13', role: 'Feature 정의 승인자', check: ['Feature ID + Version 유일 여부', 'Owner 지정', '필수 속성 입력'] },
   { id: 'G2', name: 'Requirement Gate', date: '2026-10-13', role: '요구사항 검토 책임자', check: ['유효한 상위 요구사항(ALM) 최소 1건 연결'] },
   { id: 'G3', name: 'Variant Gate', date: '2026-10-14', role: '차량 사양 승인자', check: ['대상 차량 사양(UPG-VC)이 적용 가능 범위에 포함되는지'] },
 ]
