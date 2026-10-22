@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { findAlmRequirement } from '../adapters/requirementAdapter'
 import { toDotDate } from '../domain/demoClock'
 import { Modal, Notice } from '../components/ui'
 import type { Catalog } from '../domain/catalog'
@@ -146,16 +145,6 @@ export function ApprovalPanel({ item, requestedAt, onApprove }: {
   const [confirming, setConfirming] = useState(false)
   const proposed = item.lifecycle === 'PROPOSED'
   const hasBaseline = item.baselineId.startsWith('BL-')
-  // G2 Requirement Gate는 이 Feature에 연결한 ALM 요구로 판정 근거를 보여 준다(연결 정보가 없으면 기본 문구).
-  const requirementIds = item.requirementId.split(',').map((id) => id.trim()).filter((id) => id && id !== '-')
-  const requirementChecks = requirementIds.map((id) => {
-    const link = item.requirementLinks?.find((entry) => entry.id === id)
-    const requirement = findAlmRequirement(id)
-    return `${id} ${link?.title || requirement?.title || ''} · ALM ${requirement?.status ?? '확인'}`
-  })
-  const checksOf = (gate: typeof APPROVAL_GATES[number]) => (gate.id === 'G2' && requirementChecks.length
-    ? [...requirementChecks, `유효한 상위 요구사항 ${requirementChecks.length}건 연결 확인`]
-    : gate.check)
   return (
     <section className="ma-approve">
       <h2>승인하기</h2>
@@ -172,13 +161,13 @@ export function ApprovalPanel({ item, requestedAt, onApprove }: {
               {APPROVAL_GATES.map((gate) => (
                 <li key={gate.id}>
                   <span>{gate.id} {gate.name}</span><time>{requestedAt ?? gate.date}</time>
-                  {/* 체크 표시에 마우스를 올리거나(키보드 포커스) 하면 이 Gate에서 무엇을 확인해 통과했는지 보여 준다. */}
-                  <span className="ok ma-tip-anchor" tabIndex={0} aria-label={`${gate.id} ${gate.name} 통과: ${checksOf(gate).join(', ')}`}>
+                  {/* 체크 표시에 마우스를 올리거나(키보드 포커스) 하면 이 Gate가 무엇을 확인하는지(조건)를 보여 준다. */}
+                  <span className="ok ma-tip-anchor" tabIndex={0} aria-label={`${gate.id} ${gate.name} 통과: ${gate.check.join(', ')}`}>
                     ✓
                     <span className="ma-tip" role="tooltip">
                       <em>검증 주체: Topology</em>
                       <b>{gate.id} {gate.name} 통과</b>
-                      <ul>{checksOf(gate).map((check) => <li key={check}>{check}</li>)}</ul>
+                      <ul>{gate.check.map((check) => <li key={check}>{check}</li>)}</ul>
                       <small>판정일 {requestedAt ?? gate.date}</small>
                     </span>
                   </span>
