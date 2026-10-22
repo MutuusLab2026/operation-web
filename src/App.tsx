@@ -17,7 +17,7 @@ import type { KillSwitchState } from './domain/killSwitch'
 import type { Policy } from './domain/policy'
 import { getNextFeatureId, type RegistryDraft, type RegistryItem } from './domain/registry'
 import { bomItems } from './mocks/bomFixtures'
-import { DEMO_CATALOG_ID, createEmptyCatalog, initialCatalogs } from './mocks/catalogFixtures'
+import { CATALOG_OWNER, DEMO_CATALOG_ID, createEmptyCatalog, initialCatalogs } from './mocks/catalogFixtures'
 import { createInitialKillSwitchState } from './mocks/killSwitchFixtures'
 import { nowText, todayText, toDotDate } from './domain/demoClock'
 import { POLICY_APPROVER, createInitialPolicies } from './mocks/policyFixtures'
@@ -43,6 +43,9 @@ import { fromPath, toPath, type Route } from './routes'
 
 // 승인 창이 열리면 승인자 계정으로 전환하는 화면을 이 시간(ms)만큼은 보여 준다. 데이터 동기화가 더 빨라도 깜빡이지 않게 한다.
 const APPROVAL_LOADING_MS = 2500
+
+// 상품 등록 초안은 Owner를 로그인 사용자 팀 고정값으로 채운다.
+const newCatalogDraft = (): Catalog => ({ ...createEmptyCatalog(), owner: CATALOG_OWNER })
 
 // MY APPROVAL은 아직 헤더 메뉴가 없어 어느 메뉴도 강조하지 않는다.
 const menuOf = (route: Route): MenuKey | null => {
@@ -120,7 +123,7 @@ function App() {
   const [liveBom, setLiveBom] = useState<BomItem[]>([])
   const [bomFilters, setBomFilters] = useState<BomListFilters>(DEFAULT_BOM_LIST_FILTERS)
   const [catalogs, setCatalogs] = useState<Catalog[]>(initialCatalogs)
-  const [catalogDraft, setCatalogDraft] = useState<Catalog>(createEmptyCatalog)
+  const [catalogDraft, setCatalogDraft] = useState<Catalog>(newCatalogDraft)
   const [policies, setPolicies] = useState<Policy[]>(createInitialPolicies)
   const [policyDeploying, setPolicyDeploying] = useState(false)
   const [killState, setKillState] = useState<KillSwitchState>(createInitialKillSwitchState)
@@ -236,7 +239,7 @@ function App() {
     setBomFilters(DEFAULT_BOM_LIST_FILTERS)
     setLiveBom([])
     setCatalogs(initialCatalogs)
-    setCatalogDraft(createEmptyCatalog())
+    setCatalogDraft(newCatalogDraft())
     setPolicies(createInitialPolicies())
     setPolicyDeploying(false)
     setKillState(createInitialKillSwitchState())
@@ -373,7 +376,7 @@ function App() {
     })
     setNotice(`${target.name}(${target.featureId}) 정의 승인을 완료했습니다. Lifecycle이 PROPOSED에서 APPROVED로 바뀌었습니다.`)
   }
-  // 상단 사용자: 승인하기는 그 Feature의 승인자, MY APPROVAL 목록은 기본 Feature 승인자(박승인), 그 밖은 작성자(김현대).
+  // 상단 사용자: 승인하기는 그 Feature의 승인자, MY APPROVAL 목록은 기본 Feature 승인자(박승인), 그 밖은 화면별 로그인 사용자.
   const headerUser = route.name === 'approval-detail'
     ? registryItems.find((entry) => entry.key === route.key)?.approver ?? REGISTRY_APPROVER
     : route.name === 'catalog-approval' ? DEFAULT_APPROVER
@@ -408,7 +411,7 @@ function App() {
       features: [...catalogDraft.features],
     }
     setCatalogs((current) => [created, ...current])
-    setCatalogDraft(createEmptyCatalog())
+    setCatalogDraft(newCatalogDraft())
     const typeNote = typeChanged ? ` 연결한 Feature가 ${created.features.length}개라 상품 유형이 ${catalogType === 'SINGLE' ? '단일 상품' : '패키지'}로 변경되었습니다.` : ''
     go({ name: 'catalog-detail', id: created.id }, `${created.name} 상품이 ${created.id}(PROPOSED)로 등록되었습니다.${typeNote} 승인 요청으로 구성 승인과 출시 승인을 진행하세요.`)
   }
@@ -560,7 +563,7 @@ function App() {
             notice={notice}
             onCloseNotice={() => setNotice('')}
             onSelect={(id) => go({ name: 'catalog-detail', id })}
-            onAdd={() => { setCatalogDraft(createEmptyCatalog()); go({ name: 'catalog-register' }) }}
+            onAdd={() => { setCatalogDraft(newCatalogDraft()); go({ name: 'catalog-register' }) }}
             onRequestApproval={requestCatalogApproval}
           />
         )

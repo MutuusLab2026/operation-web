@@ -10,8 +10,7 @@ import {
   type CatalogType,
   type Feature,
 } from '../domain/catalog'
-import { availableFeatures } from '../mocks/catalogFixtures'
-import { teamNames } from '../mocks/teamFixtures'
+import { CATALOG_OWNER, availableFeatures } from '../mocks/catalogFixtures'
 
 // Figma `상품 등록` 화면(기본 정보 입력, 적용 정보 입력, 판매 유형, Feature 연결)과 `매핑 관계 검증` 팝업.
 const MODAL_PAGE_SIZE = 7
@@ -231,7 +230,7 @@ export function CatalogRegisterForm({ draft, extraFeatures, onChange, onSubmit }
           <div className="lab is-required">상품명</div>
           <div className="ctl"><input className="fp-input" value={draft.name} onChange={(event) => update('name', event.target.value)} placeholder="상품명을 입력해주세요" /></div>
           <div className="lab is-required">Owner</div>
-          <div className="ctl"><select className="fp-select" value={draft.owner} onChange={(event) => update('owner', event.target.value)}><option value="">Owner를 선택해주세요</option>{teamNames.map((team) => <option key={team}>{team}</option>)}</select></div>
+          <div className="ctl"><input className="fp-input" disabled value={draft.owner || CATALOG_OWNER} aria-label="Owner" /></div>
           <div className="lab is-required">설명</div>
           <div className="ctl span3"><input className="fp-input" value={draft.description} onChange={(event) => update('description', event.target.value)} placeholder="상품에 대한 설명을 입력해주세요" /></div>
         </div>

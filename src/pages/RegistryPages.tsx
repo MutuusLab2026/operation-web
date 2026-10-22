@@ -14,11 +14,12 @@ import { availableFeatures } from '../mocks/catalogFixtures'
 import { swCandidates, upgPartName, vcCandidates } from '../mocks/figmaFixtures'
 import RequirementLinkPicker, { RequirementLinkSummary } from '../components/RequirementLinkPicker'
 import FeatureSearchSelect from '../components/FeatureSearchSelect'
-import { teamNames } from '../mocks/teamFixtures'
 
 const uniqueSorted = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b))
 const ASIL_OPTIONS = ['QM', 'A', 'B', 'C', 'D']
 const CONTROL_POINT_OPTIONS = ['Flag', 'Parameter', 'Signal', 'DTC']
+// Registry Feature 등록 화면의 Owner는 팀 고정값을 쓴다.
+const REGISTRY_OWNER = 'ADAS상품기획팀'
 const featureTagOptions = uniqueSorted(bomItems.flatMap((item) => item.tags))
 // 의존 관계 대상 후보: 데이터셋 Feature(Catalog `Feature 불러오기`와 같은 목록, ID 순)
 const relationTargets = [...availableFeatures].sort((left, right) => left.id.localeCompare(right.id))
@@ -494,7 +495,8 @@ function SwModal({ selected, onCancel, onConfirm }: { selected: RegistrySw[]; on
 }
 
 export function RegistryRegisterPage({ onBack, onSubmit }: { onBack: () => void; onSubmit: (draft: RegistryDraft) => void }) {
-  const [draft, setDraft] = useState<RegistryDraft>(createEmptyRegistryDraft)
+  // Owner는 로그인한 사용자의 소속 팀으로 고정한다.
+  const [draft, setDraft] = useState<RegistryDraft>(() => ({ ...createEmptyRegistryDraft(), owner: REGISTRY_OWNER }))
   const [vcOpen, setVcOpen] = useState(false)
   const [swOpen, setSwOpen] = useState(false)
 
@@ -518,7 +520,7 @@ export function RegistryRegisterPage({ onBack, onSubmit }: { onBack: () => void;
           <div className="lab is-required">Feature 명</div>
           <div className="ctl"><input className="fp-input" value={draft.name} onChange={(event) => update('name', event.target.value)} placeholder="Feature 명을 입력해주세요" /></div>
           <div className="lab is-required">Owner</div>
-          <div className="ctl"><select className="fp-select" value={draft.owner} onChange={(event) => update('owner', event.target.value)}><option value="">Owner를 선택해주세요</option>{teamNames.map((team) => <option key={team}>{team}</option>)}</select></div>
+          <div className="ctl"><input className="fp-input" disabled value={draft.owner} aria-label="Owner" /></div>
           <div className="lab is-required">ASIL</div>
           <div className="ctl"><select className="fp-select" value={draft.asil} onChange={(event) => update('asil', event.target.value)}><option value="">등급을 선택해주세요</option>{ASIL_OPTIONS.map((value) => <option key={value}>{value}</option>)}</select></div>
           <div className="lab is-required">설명</div>
@@ -528,7 +530,7 @@ export function RegistryRegisterPage({ onBack, onSubmit }: { onBack: () => void;
           <div className="lab">Control Point</div>
           <div className="ctl span3"><ControlPointSelect options={CONTROL_POINT_OPTIONS} values={draft.controlPoints} onChange={(values) => update('controlPoints', values)} /></div>
         </div>
-        <h3>적용 정보 입력</h3>
+        <h2 style={{ margin: '26px 0 14px', paddingBottom: 0, borderBottom: 0 }}>적용 정보 입력</h2>
         <div className="fp-form-grid one">
           <div className="lab is-required">국가</div>
           <div className="ctl"><select className="fp-select" value={draft.country} onChange={(event) => setDraft((current) => ({ ...current, country: event.target.value, vehicleModel: '', trim: '' }))}><option value="">국가를 선택해주세요</option>{countries.map((value) => <option key={value}>{value}</option>)}</select></div>
@@ -542,6 +544,11 @@ export function RegistryRegisterPage({ onBack, onSubmit }: { onBack: () => void;
 
       <section className="fp-form-section">
         <h2 style={{ borderBottom: 0, paddingBottom: 0 }}>Topology</h2>
+        {/* 이미지 배치대로 Requirement ID를 의존 관계 위에 둔다. */}
+        <div className="fp-form-grid one">
+          <div className="lab is-required">Requirement ID</div>
+          <div className="ctl rg-requirement"><RequirementLinkPicker value={draft.requirementLinks} onChange={(links) => update('requirementLinks', links)} /></div>
+        </div>
         {draft.relations.length === 0 && (
           <div className="fp-form-grid one">
             <div className="lab">의존 관계</div>
@@ -562,11 +569,6 @@ export function RegistryRegisterPage({ onBack, onSubmit }: { onBack: () => void;
           </div>
         ))}
         <button type="button" className="fp-add-relation" onClick={() => update('relations', [...draft.relations, { type: 'REQUIRES', targetFeatureId: '' }])}>관계 추가 <i aria-hidden>+</i></button>
-        {/* 상세 화면처럼 Requirement ID를 Topology에 둔다(의존 관계 다음). */}
-        <div className="fp-form-grid one rg-requirement-row">
-          <div className="lab is-required">Requirement ID</div>
-          <div className="ctl rg-requirement"><RequirementLinkPicker value={draft.requirementLinks} onChange={(links) => update('requirementLinks', links)} /></div>
-        </div>
       </section>
 
       <section className="fp-form-section">

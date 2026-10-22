@@ -30,5 +30,4 @@ export const APPROVAL_GATES = [
   { id: 'G3', name: 'Variant Gate', date: '2026-10-14', role: '차량 사양 승인자', check: ['대상 차량 사양(UPG-VC)이 적용 가능 범위에 포함되는지'] },
 ]
 
-export const REQUESTER_TEAM = '상품 기획팀'
-// MY APPROVAL·승인하기 화면에서 상단에 보이는 사용자(승인자). 요청자(김현대)와 구분하려고 이 화면들에서만 바꿔 보여 준다
+// MY APPROVAL·승인하기 화면에서 상단에 보이는 사용자(승인자). 요청자(김피처·김상품)와 구분하려고 이 화면들에서만 바꿔 보여 준다

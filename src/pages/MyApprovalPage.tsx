@@ -4,9 +4,10 @@ import { Modal, Notice } from '../components/ui'
 import type { Catalog } from '../domain/catalog'
 import { initialCatalogs } from '../mocks/catalogFixtures'
 import type { RegistryItem } from '../domain/registry'
-import { APPROVAL_GATES, REQUESTER_TEAM, approvalHistoryKeys, weeklyApprovals } from '../mocks/approvalFixtures'
+import { APPROVAL_GATES, approvalHistoryKeys, weeklyApprovals } from '../mocks/approvalFixtures'
 import { bomItems } from '../mocks/bomFixtures'
-import { REGISTRANT, REGISTERED_DATE, createInitialRegistryItems } from '../mocks/registryFixtures'
+import { REGISTERED_DATE, createInitialRegistryItems } from '../mocks/registryFixtures'
+import { FEATURE_USER, PRODUCT_USER } from '../mocks/userFixtures'
 
 // MY APPROVAL: 내가 승인할 요청(NEW APPROVAL), 최근 승인(RECENT APPROVAL), 주간 승인 건수(WEEKLY APPROVAL).
 // 2026-10-16 전달 이미지 기준. 헤더 메뉴에는 아직 넣지 않고 상단 사용자 메뉴에서 임시로 연다.
@@ -17,7 +18,7 @@ export type RecentApproval = { id: string; name: string; version: string; baseli
 const initialKeys = new Set(createInitialRegistryItems().map((item) => item.key))
 const initialCatalogIds = new Set(initialCatalogs.map((catalog) => catalog.id))
 
-type ApprovalCard = { kind: 'FEAT' | 'CAT'; key: string; id: string; version: string; name: string; requester: string; isNew: boolean }
+type ApprovalCard = { kind: 'FEAT' | 'CAT'; key: string; id: string; version: string; name: string; requester: string; team: string; isNew: boolean }
 
 export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs, approvedInDemo, notice, onCloseNotice, onOpen, onOpenCatalog }: {
   requested: { kind: 'FEAT' | 'CAT'; key: string; date: string }[] // 승인 요청을 보낸 순서(최근이 앞): 이 순서로 카드 맨 앞에 둔다
@@ -31,8 +32,8 @@ export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs
   onOpenCatalog: (id: string) => void
 }) {
   const allCards: ApprovalCard[] = [
-    ...proposedCatalogs.map((catalog) => ({ kind: 'CAT' as const, key: catalog.id, id: catalog.id, version: catalog.version, name: catalog.name, requester: REGISTRANT, isNew: !initialCatalogIds.has(catalog.id) })),
-    ...proposed.map((item) => ({ kind: 'FEAT' as const, key: item.key, id: item.featureId, version: item.version, name: item.name, requester: item.registrant, isNew: !initialKeys.has(item.key) })),
+    ...proposedCatalogs.map((catalog) => ({ kind: 'CAT' as const, key: catalog.id, id: catalog.id, version: catalog.version, name: catalog.name, requester: PRODUCT_USER.name, team: PRODUCT_USER.team, isNew: !initialCatalogIds.has(catalog.id) })),
+    ...proposed.map((item) => ({ kind: 'FEAT' as const, key: item.key, id: item.featureId, version: item.version, name: item.name, requester: FEATURE_USER.name, team: FEATURE_USER.team, isNew: !initialKeys.has(item.key) })),
   ]
   // NEW APPROVAL에는 실제로 승인 요청을 보낸 건만 보여 준다(PROPOSED라고 해서 승인 요청된 것은 아니다). 최근 요청이 앞.
   const cards = requested.flatMap((entry) => allCards.filter((card) => card.kind === entry.kind && card.key === entry.key))
@@ -67,7 +68,7 @@ export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs
               </span>
               <span className="ma-card-name">{card.name}</span>
               <span className="ma-card-label">요청자</span>
-              <span className="ma-card-requester">{card.requester}<span>{REQUESTER_TEAM}</span></span>
+              <span className="ma-card-requester">{card.requester}<span>{card.team}</span></span>
               <span className="ma-transition"><b>PROPOSED</b><span className="chev" aria-hidden="true">›</span>APPROVED</span>
             </button>
           ))}
@@ -150,9 +151,9 @@ export function ApprovalPanel({ item, requestedAt, onApprove }: {
       <h2>승인하기</h2>
       <div className="ma-approve-grid">
         <dl className="ma-approve-kv">
-          <div><dt>요청자</dt><dd>{item.registrant}<span>{REQUESTER_TEAM}</span></dd></div>
+          <div><dt>요청자</dt><dd>{FEATURE_USER.name}<span>{FEATURE_USER.team}</span></dd></div>
           <div><dt>요청일</dt><dd>{requestedAt ? toDotDate(requestedAt) : item.registeredAt}</dd></div>
-          <div><dt>Owner</dt><dd>{item.owner}</dd></div>
+          <div><dt>Owner</dt><dd>{FEATURE_USER.team}</dd></div>
         </dl>
         <div className="ma-approve-right">
           <div className="ma-approve-gates">
@@ -223,9 +224,9 @@ export function CatalogApprovalPanel({ catalog, requestedAt, featureState, onApp
       <h2>승인하기</h2>
       <div className="ma-approve-grid">
         <dl className="ma-approve-kv">
-          <div><dt>요청자</dt><dd>{REGISTRANT}<span>{REQUESTER_TEAM}</span></dd></div>
+          <div><dt>요청자</dt><dd>{PRODUCT_USER.name}<span>{PRODUCT_USER.team}</span></dd></div>
           <div><dt>요청일</dt><dd>{requestedAt ? toDotDate(requestedAt) : REGISTERED_DATE}</dd></div>
-          <div><dt>Owner</dt><dd>{catalog.owner || '-'}</dd></div>
+          <div><dt>Owner</dt><dd>{PRODUCT_USER.team}</dd></div>
         </dl>
         <div className="ma-approve-right">
           <div className="ma-approve-gates">

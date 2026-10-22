@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { AB_USER, FEATURE_USER, KILL_USER, POLICY_USER, PRODUCT_USER, type UserPersona } from '../mocks/userFixtures'
 
 export type MenuKey = 'registry' | 'bom' | 'catalog' | 'policy' | 'kill' | 'ab'
 
@@ -11,7 +12,17 @@ const MENUS: { key: MenuKey; label: string; disabled?: boolean }[] = [
   { key: 'ab', label: 'A/B Test' },
 ]
 
-export default function AppHeader({ active, onSelect, onResetDemo, onOpenRcSettings, onOpenUnleash, onOpenApproval, onReleaseDemoCatalog, onConfirmDemoBaseline, userLabel = '김현대책임연구원' }: {
+// 화면(메뉴)별 로그인 사용자. 아바타 색으로 현재 계정이 바뀐 것을 바로 알아볼 수 있게 한다.
+const PERSONAS: Record<MenuKey, UserPersona> = {
+  registry: FEATURE_USER,
+  bom: FEATURE_USER,
+  catalog: PRODUCT_USER,
+  policy: POLICY_USER,
+  kill: KILL_USER,
+  ab: AB_USER,
+}
+
+export default function AppHeader({ active, onSelect, onResetDemo, onOpenRcSettings, onOpenUnleash, onOpenApproval, onReleaseDemoCatalog, onConfirmDemoBaseline, userLabel }: {
   active: MenuKey | null
   onSelect: (key: MenuKey) => void
   onResetDemo: () => void
@@ -22,6 +33,11 @@ export default function AppHeader({ active, onSelect, onResetDemo, onOpenRcSetti
   onReleaseDemoCatalog: () => void // 시연용 백도어: 시연 상품(Beginner Care Pass 1회 체험)을 APPROVED → RELEASED로 전환
   userLabel?: string // 상단에 보이는 사용자(이름과 직급). 승인 화면에서는 그 Feature의 승인자로 바꿔 보여 준다
 }) {
+  const persona = active ? PERSONAS[active] : PERSONAS.registry
+  const displayName = userLabel ?? persona.name
+  // 승인 화면은 이름만 승인자로 바꿔 보여 주므로 기존 팀 표기와 아바타 색을 유지한다.
+  const displayTeam = userLabel ? '상품 기획팀' : persona.team
+  const avatarColor = userLabel ? '#1a202c' : persona.color
   const [menuOpen, setMenuOpen] = useState(false)
   // 사용자 메뉴의 `설정`에 마우스를 올리면(또는 누르면) 하위 항목을 펼친다.
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -56,10 +72,10 @@ export default function AppHeader({ active, onSelect, onResetDemo, onOpenRcSetti
       </nav>
       <div ref={wrapRef} style={{ position: 'relative' }}>
         <button type="button" className="fp-user" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => { setMenuOpen((current) => !current); setSettingsOpen(false) }}>
-          <span className="fp-avatar" aria-hidden>{userLabel.slice(0, 1)}</span>
+          <span className="fp-avatar" style={{ background: avatarColor }} aria-hidden>{displayName.slice(0, 1)}</span>
           <span className="fp-user-text">
-            <span className="fp-user-name" style={{ display: 'block' }}>{userLabel}</span>
-            <span className="fp-user-team" style={{ display: 'block' }}>상품 기획팀</span>
+            <span className="fp-user-name" style={{ display: 'block' }}>{displayName}</span>
+            <span className="fp-user-team" style={{ display: 'block' }}>{displayTeam}</span>
           </span>
           <span aria-hidden>⌄</span>
         </button>
