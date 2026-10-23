@@ -1,3 +1,5 @@
+import type { Catalog } from './catalog'
+
 // Figma Demo > Policy 기준(2026-10-13 재구성 시안). 상태 표기는 Figma 문구(`미배포`, `배포완료`)를 사용한다.
 export type PolicyDeployState = '미배포' | '배포완료'
 
@@ -28,4 +30,23 @@ export type Policy = {
   provisionRate: number
   validFrom: string
   validTo: string
+}
+
+// 정책 원본 데이터가 없어, 상품 화면에 보이는 범위 정보와 판매 유형으로 세그먼트를 만든다.
+export const policySegmentsForCatalog = (catalog: Pick<Catalog, 'name' | 'country' | 'vehicleModel' | 'trim' | 'salesType'>): PolicySegment[] => {
+  const segments: PolicySegment[] = [
+    { type: '고객 유형', item: '고객 연령대', operator: '≤', value: '29' },
+    { type: '고객 유형', item: '고객 구분', operator: '=', value: '개인' },
+  ]
+  if (catalog.country) segments.push({ type: '차량 정보', item: '판매 국가', operator: '=', value: catalog.country })
+  if (catalog.vehicleModel) segments.push({ type: '차량 정보', item: '차종', operator: '=', value: catalog.vehicleModel })
+  if (catalog.trim) segments.push({ type: '차량 정보', item: '트림', operator: '=', value: catalog.trim })
+  if (catalog.name) {
+    const usageItem = catalog.salesType === '구독' ? '구독 중인 상품'
+      : catalog.salesType === '체험' ? '체험 중인 상품'
+        : catalog.salesType === '구매' ? '보유한 구매 상품'
+          : '이용 중인 상품'
+    segments.push({ type: '서비스 이용', item: usageItem, operator: '≠', value: catalog.name })
+  }
+  return segments
 }

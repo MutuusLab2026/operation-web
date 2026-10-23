@@ -14,7 +14,7 @@ import {
   type Feature,
 } from './domain/catalog'
 import type { KillSwitchState } from './domain/killSwitch'
-import type { Policy } from './domain/policy'
+import { policySegmentsForCatalog, type Policy } from './domain/policy'
 import { getNextFeatureId, type RegistryDraft, type RegistryItem } from './domain/registry'
 import { bomItems } from './mocks/bomFixtures'
 import { CATALOG_OWNER, DEMO_CATALOG_ID, createEmptyCatalog, initialCatalogs } from './mocks/catalogFixtures'
@@ -171,7 +171,7 @@ function App() {
   const withCatalogValues = (policy: Policy): Policy => {
     const catalog = catalogOfPolicy(policy)
     return catalog
-      ? { ...policy, catalogName: catalog.name, catalogVersion: catalog.version, owner: catalog.owner, tags: catalog.tags, lifecycle: catalog.lifecycle, validFrom: catalog.validFrom, validTo: catalog.validTo }
+      ? { ...policy, catalogName: catalog.name, catalogVersion: catalog.version, owner: catalog.owner, tags: catalog.tags, lifecycle: catalog.lifecycle, validFrom: catalog.validFrom, validTo: catalog.validTo, segments: policySegmentsForCatalog(catalog) }
       : policy
   }
 
