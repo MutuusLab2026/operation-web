@@ -51,9 +51,19 @@ export function BomListPage({ items, filters, onFiltersChange, onOpen }: {
           <section>
             <h3>Lifecycle</h3>
             <div className="fp-lifecycle-chips">
-              {BOM_LIFECYCLES.map((state) => (
-                <button type="button" key={state} className={filters.lifecycles.includes(state) ? 'on' : ''} aria-pressed={filters.lifecycles.includes(state)} onClick={() => change({ lifecycles: toggle(filters.lifecycles, state) })}>{state}</button>
-              ))}
+              {BOM_LIFECYCLES.map((state) => {
+                const disabled = state === 'PROPOSED'
+                return (
+                  <button
+                    type="button"
+                    key={state}
+                    disabled={disabled}
+                    className={filters.lifecycles.includes(state) ? 'on' : ''}
+                    aria-pressed={filters.lifecycles.includes(state)}
+                    onClick={() => change({ lifecycles: toggle(filters.lifecycles, state) })}
+                  >{state}</button>
+                )
+              })}
             </div>
           </section>
           <section>

@@ -132,6 +132,7 @@ a { color: inherit; }
 .fp-lifecycle-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .fp-lifecycle-chips button { height: 27px; padding: 0 9px; border-radius: 6px; border: 0; background: #f0f3f8; font-size: 11px; font-weight: 600; color: #1a202c; }
 .fp-lifecycle-chips button.on { background: #d6e4fd; color: var(--fp-info); }
+.fp-lifecycle-chips button:disabled { background: #f7f9fc; color: #c3ccda; cursor: not-allowed; }
 .fp-reset { width: 100%; height: 33px; border: 0; border-radius: 6px; background: #f0f3f8; color: var(--fp-muted); font-size: 14px; }
 .fp-multiselect { position: relative; }
 .fp-multiselect > button.trigger { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 40px; padding: 0 14px; border: 1px solid var(--fp-line); border-radius: 6px; background: #fff; color: var(--fp-light); font-size: 14px; }
