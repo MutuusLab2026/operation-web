@@ -31,6 +31,7 @@ import { BomNavProvider, type BomNav } from './bomNav'
 import { CatalogRegisterForm } from './pages/CatalogRegisterPage'
 import { UnleashConsolePage } from './pages/UnleashConsolePage'
 import { ApprovalPanel, CatalogApprovalPanel, MyApprovalPage, type RecentApproval } from './pages/MyApprovalPage'
+import { LifecycleHistoryPage } from './components/GateRecordPanel'
 import { isApprovalWindow, nextApprovalWindowName, requestSnapshot, shareSnapshot, subscribeApprovalSync, type ApprovalRequestKey, type ApprovalSnapshot, type ApprovedInDemo } from './adapters/approvalSync'
 import { DEFAULT_APPROVER } from './mocks/figmaFixtures'
 
@@ -287,6 +288,7 @@ function App() {
   // 없는 항목의 주소(새로고침으로 시연 데이터가 사라진 경우 등)는 해당 메뉴의 목록 화면으로 돌린다.
   const route: Route = (() => {
     if (rawRoute.name === 'registry-detail' && !registryItems.some((entry) => entry.key === rawRoute.key)) return { name: 'registry-list' }
+    if (rawRoute.name === 'registry-lifecycle' && !registryItems.some((entry) => entry.key === rawRoute.key)) return { name: 'registry-list' }
     if (rawRoute.name === 'catalog-detail' && !catalogs.some((entry) => entry.id === rawRoute.id)) return { name: 'catalog-list' }
     if (rawRoute.name === 'bom-detail' && !allBom.some((entry) => entry.baselineId === rawRoute.baselineId)) return { name: 'bom-list' }
     if (rawRoute.name === 'policy-detail' && !policies.some((entry) => entry.id === rawRoute.id)) return { name: 'policy-list' }
@@ -533,7 +535,28 @@ function App() {
         return <RegistryListPage items={registryItems} notice={notice} onCloseNotice={() => setNotice('')} onOpen={(key) => go({ name: 'registry-detail', key })} onRegister={() => go({ name: 'registry-register' })} />
       case 'registry-detail': {
         const item = registryItems.find((entry) => entry.key === route.key)
-        return item ? <RegistryDetailPage item={item} notice={notice} onCloseNotice={() => setNotice('')} onBack={() => go({ name: 'registry-list' })} onRequestApproval={() => requestApproval(item.key)} /> : null
+        return item ? <RegistryDetailPage item={item} notice={notice} onCloseNotice={() => setNotice('')} onBack={() => go({ name: 'registry-list' })} onRequestApproval={() => requestApproval(item.key)} onOpenLifecycle={() => go({ name: 'registry-lifecycle', key: item.key })} /> : null
+      }
+      case 'registry-lifecycle': {
+        const item = registryItems.find((entry) => entry.key === route.key)
+        return item ? (
+          <LifecycleHistoryPage
+            key={item.key}
+            feature={{
+              key: item.key,
+              id: item.featureId,
+              version: item.version,
+              name: item.name,
+              owner: item.owner,
+              lifecycle: item.lifecycle,
+              registeredAt: item.registeredAt,
+            }}
+            requestedAt={requestedOn('FEAT', item.key)}
+            onBack={() => go({ name: 'registry-detail', key: item.key })}
+            onOpenList={() => go({ name: 'registry-list' })}
+            onOpenDetail={() => go({ name: 'registry-detail', key: item.key })}
+          />
+        ) : null
       }
       case 'registry-register':
         return <RegistryRegisterPage onBack={() => go({ name: 'registry-list' })} onSubmit={submitRegistry} />

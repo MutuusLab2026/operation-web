@@ -532,6 +532,137 @@
 .ma-approve-btn.light { background: #e9eef8; color: #1a3f8c; }
 .ma-approve-btn.light:hover { background: #dbe4f5; }
 
+/* MY APPROVAL / Lifecycle history: Lifecycle 전이와 9 Gate Record를 한 표에 시간 순서로 보여 준다(2026-10-23 전달 이미지) */
+.ma-lifecycle { margin-top: 24px; }
+.lh-section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; }
+.lh-section-head .ma-title { margin-bottom: 4px; }
+.lh-section-sub { margin: 0 0 14px; font-size: 13px; color: #8a94a6; }
+.lh-legend { display: flex; gap: 6px; padding-bottom: 14px; }
+.lh-legend span, .lh-status { display: inline-flex; align-items: center; justify-content: center; min-width: 42px; padding: 2px 7px; border-radius: 3px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.lh-legend .pass, .lh-status.pass { background: #e8f7ee; color: #1e9e57; }
+.lh-legend .fail, .lh-status.fail { background: #fdecec; color: #d64545; }
+.lh-legend .warning, .lh-status.warning { background: #fff3e0; color: #c47b00; }
+.lh-legend .pending, .lh-status.pending { background: #f2f4f7; color: #98a2b3; }
+
+.lh-features { display: grid; gap: 26px; }
+.lh-block { min-width: 0; }
+.lh-head { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 22px 28px; border-radius: 10px; background: #fff; box-shadow: 0 1px 3px rgba(16, 24, 40, 0.07); }
+.lh-head-main { min-width: 0; }
+.lh-head-title { display: flex; align-items: baseline; gap: 8px; }
+.lh-head-id { padding: 0; border: 0; background: none; font: inherit; font-size: 22px; font-weight: 700; color: #1a202c; cursor: pointer; }
+.lh-head-id:hover { text-decoration: underline; }
+.lh-head-ver { font-size: 12px; color: #7a8699; }
+.lh-head-name { margin: 5px 0 0; font-size: 16px; font-weight: 600; color: #1a202c; }
+.lh-meta { display: flex; align-items: flex-start; gap: 36px; margin: 0; flex: none; }
+.lh-meta dt { margin-bottom: 6px; font-size: 12px; font-weight: 400; color: #8a94a6; }
+.lh-meta dd { margin: 0; font-size: 14px; font-weight: 500; color: #2d3748; }
+.lh-meta-applied dd { white-space: nowrap; }
+.lh-current { display: inline-block; padding: 2px 8px; border-radius: 4px; background: #eef0ff; color: #4747d1; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
+
+.lh-card { margin-top: 14px; padding: 22px 28px 10px; border-radius: 10px; background: #fff; box-shadow: 0 1px 3px rgba(16, 24, 40, 0.07); }
+.lh-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.lh-col-step { width: 230px; }
+.lh-col-input { width: 210px; }
+.lh-col-owner { width: 160px; }
+.lh-col-date { width: 95px; }
+.lh-col-status { width: 76px; }
+.lh-table th { padding: 9px 12px; background: #f7f8fa; font-size: 13px; font-weight: 600; color: #4a5468; text-align: left; white-space: nowrap; }
+.lh-table th:first-child { border-radius: 4px 0 0 4px; }
+.lh-table th:last-child { border-radius: 0 4px 4px 0; }
+.lh-table td { padding: 10px 12px; border-bottom: 1px solid #f1f3f7; font-size: 13px; line-height: 1.45; color: #3b4458; vertical-align: middle; }
+.lh-row-gate:hover td { background: #fafbfd; }
+.lh-step { display: flex; align-items: center; gap: 7px; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.lh-step:disabled { cursor: default; }
+.lh-chev { display: inline-block; flex: none; width: 10px; font-size: 10px; color: #98a2b3; transition: transform 0.15s ease; }
+.lh-chev.open { transform: rotate(90deg); }
+.lh-badge { display: inline-flex; align-items: center; flex: none; height: 20px; padding: 0 7px; border: 1px solid transparent; border-radius: 3px; font-size: 11px; font-weight: 700; letter-spacing: 0.01em; }
+.lh-badge.life { background: #fff5e8; border-color: #f7dfb9; color: #c47b00; }
+.lh-badge.gate { background: #eef4fe; border-color: #d5e4fb; color: #2b5fc9; }
+.lh-step-name { min-width: 0; overflow: hidden; font-size: 13px; color: #4a5468; text-overflow: ellipsis; white-space: nowrap; }
+
+.lh-detail td { padding: 0 14px 14px 36px; background: #fff; }
+.lh-detail-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 22px; margin: 0; padding: 14px 16px; border-radius: 6px; background: #f7f9fc; }
+.lh-detail-grid dt { margin-bottom: 3px; font-size: 12px; color: #8a94a6; }
+.lh-detail-grid dd { margin: 0; font-size: 14px; color: #2d3748; word-break: break-word; }
+.lh-detail-grid .wide { grid-column: span 2; }
+.lh-detail-grid .full { grid-column: 1 / -1; }
+
+/* Gate Record 판정 근거: 라벨 + 실제 증거 값(칩·ALM 요구 표기) */
+.lh-basis { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid #ebecf0; border-radius: 6px; background: #fafbfc; }
+.lh-basis-row { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 12px; align-items: start; }
+.lh-basis-criterion { padding-top: 3px; font-size: 12px; line-height: 1.5; color: #8a94a6; }
+.lh-basis-value { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; line-height: 1.6; color: #2d3748; }
+.lh-basis-chip { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 4px; background: #eef2f7; color: #42526e; font-family: Consolas, 'Courier New', monospace; font-size: 12px; }
+.lh-basis-chip.ref { background: #deebff; color: #0747a6; }
+.lh-basis-soft { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+.lh-basis-soft.pass { background: #e3fcef; color: #006644; }
+.lh-basis-soft.warning { background: #fffae6; color: #974f0c; }
+.lh-basis-text { font-size: 14px; line-height: 1.6; color: #2d3748; }
+.lh-detail-grid dd.mono { font-family: Consolas, 'Courier New', monospace; font-size: 13px; word-break: break-all; }
+
+/* Registry 상세 `Lifecycle history 확인`: 상세 카드 안 오른쪽 아래 링크 */
+.rg-lifecycle-link { display: flex; justify-content: flex-end; margin-top: 20px; }
+.rg-lifecycle-link button { padding: 0; border: 0; background: none; color: #4a5468; font-size: 15px; text-decoration: underline; cursor: pointer; }
+.rg-lifecycle-link button:hover { color: var(--fp-info); }
+
+/* BOM Baseline이 아직 발급되지 않은 PROPOSED Feature: 데이터의 `미발급`을 승인 대기 상태로 보여 준다 */
+.rg-baseline-pending { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 4px; background: #fff4e6; color: #c47b00; font-size: 13px; font-weight: 600; }
+.rg-baseline-pending::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #e58a2b; }
+
+/* Lifecycle history 단독 화면: Feature 요약 카드 + 판정 기록 표(2026-10-23 전달 이미지) */
+.lh-page-head { padding: 32px 40px 34px; border: 1px solid var(--fp-card-border); border-radius: 4px; background: #fff; }
+.lh-page-title { display: flex; align-items: baseline; gap: 10px; }
+.lh-page-id { font-size: 38px; font-weight: 700; letter-spacing: -0.01em; color: #1a1f2c; }
+.lh-page-ver { font-size: 13px; color: #7a8699; }
+.lh-page-name { margin: 8px 0 12px; font-size: 20px; font-weight: 600; color: #1a1f2c; }
+.lh-page-status { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 14px; color: #8a94a6; }
+.lh-page-status .lh-current { font-size: 13px; padding: 3px 9px; }
+.lh-page-card { margin-top: 28px; padding: 28px 40px 14px; border: 1px solid var(--fp-card-border); border-radius: 4px; background: #fff; }
+.lh-table-page .lh-col-step { width: 272px; }
+.lh-table-page th { padding: 11px 14px; font-size: 14px; }
+.lh-table-page td { padding: 12px 14px; font-size: 14px; }
+.lh-table-page .lh-badge { height: 22px; padding: 0 8px; font-size: 12px; }
+.lh-table-page .lh-step-name { font-size: 14px; }
+.lh-table-page .lh-status { min-width: 46px; padding: 3px 8px; font-size: 13px; }
+
+/* Gate 행의 아래 화살표: Gate Record(판정 증적)를 하위에 접고 펼친다. Lifecycle 행은 접지 않는다. */
+.lh-folder-arrow { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 16px; height: 16px; color: #8a94a6; transition: transform 0.15s ease; }
+.lh-folder-arrow.open { transform: rotate(180deg); }
+.lh-row-gate:hover td { background: #f7f9fc; }
+.lh-row-gate.open td { background: #f6f9fd; }
+
+/* 아직 도달하지 않은 Lifecycle 단계는 회색으로 두고 상태를 예정으로 보여 준다 */
+.lh-row-life.pending td { color: #98a2b3; }
+.lh-row-life.pending .lh-step-name { color: #98a2b3; }
+.lh-badge.life.pending { background: #f2f4f7; border-color: #e4e7ec; color: #98a2b3; }
+
+/* Gate 행의 화살표: Gate Record(판정 증적)를 하위에 펼친다 */
+.lh-gate-toggle { gap: 7px; cursor: pointer; }
+.lh-detail-page td { padding: 0 14px 16px 46px; background: #fbfcfe; }
+.lh-detail-grid-page { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 28px; padding: 18px 20px; background: #f4f7fc; border: 1px solid #e6ecf5; }
+.lh-detail-grid-page dt { font-size: 13px; }
+.lh-detail-grid-page dd { font-size: 15px; line-height: 1.55; }
+.lh-detail-grid-page dd.mono { font-size: 14px; }
+.lh-detail-grid-page .span2 { grid-column: span 2; }
+.lh-detail-grid-page .wide { grid-column: span 3; }
+
+/* Feature 승인 화면: 상세 이력 표를 승인 패널 안에 그대로 보여 준다 */
+.ma-approve-history { margin-top: 26px; padding-top: 24px; border-top: 1px solid #e7ecf3; }
+.ma-approve-history-head { display: flex; justify-content: space-between; align-items: baseline; gap: 18px; margin-bottom: 12px; }
+.ma-approve-history-head h3 { margin: 0; font-size: 18px; font-weight: 600; color: var(--fp-text); }
+.ma-approve-history-head p { margin: 0; font-size: 13px; color: #8a94a6; text-align: right; }
+.lh-approval-table { margin-top: 0; padding: 0; border: 0; background: transparent; overflow-x: auto; }
+.lh-approval-table .lh-table { min-width: 860px; }
+
+@media (max-width: 1180px) {
+  .lh-head { flex-direction: column; align-items: flex-start; }
+  .lh-meta { flex-wrap: wrap; gap: 24px; }
+  .lh-card { overflow-x: auto; }
+  .lh-table { min-width: 920px; }
+  .ma-approve-history-head { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .ma-approve-history-head p { text-align: left; }
+}
+
 /* A/B 등록: 고정값(조건 항목·비교 기준, 대상군 이름·적용 내용)은 글자로만 보여 준다 */
 .ab-fixed { color: var(--fp-text); }
 .ab-fixed.op { font-weight: 600; }

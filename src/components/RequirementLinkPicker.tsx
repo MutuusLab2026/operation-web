@@ -143,7 +143,7 @@ export default function RequirementLinkPicker({ value, onChange }: {
 }
 
 // 상세·BOM 화면의 Requirement ID: 요구 ID(링크 표기)·상태·요구사항 명을 한 줄씩 보여 준다.
-export function RequirementLinkSummary({ requirementId, links }: { requirementId: string; links?: RequirementLink[] }) {
+export function RequirementLinkSummary({ requirementId, links, showStatus = true }: { requirementId: string; links?: RequirementLink[]; showStatus?: boolean }) {
   const ids = links?.length ? links.map((link) => link.id) : requirementId.split(',').map((id) => id.trim()).filter((id) => id && id !== '-')
   if (!ids.length) return <>-</>
   return (
@@ -154,7 +154,7 @@ export function RequirementLinkSummary({ requirementId, links }: { requirementId
         return (
           <span key={id} className="alm-summary-row">
             <span className="key-cell"><TypeIcon /><RequirementKey id={id} /></span>
-            {requirement && <RequirementStatusBadge status={requirement.status} />}
+            {showStatus && requirement && <RequirementStatusBadge status={requirement.status} />}
             <span className="summary">{link?.title || requirement?.title}</span>
           </span>
         )
