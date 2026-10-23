@@ -76,6 +76,9 @@ a { color: inherit; }
 .fp-kv-link { color: var(--fp-info); text-decoration: underline; background: none; border: 0; padding: 0; font-size: inherit; }
 .fp-two-col { display: grid; grid-template-columns: 5fr 7fr; gap: 24px; align-items: start; }
 .fp-two-col .stack > .fp-card + .fp-card { margin-top: 20px; }
+.catalog-policy-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
+.catalog-policy-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 23px; }
+.catalog-policy-empty { margin: 16px 0 0; color: var(--fp-light); font-size: 14px; }
 .fp-arrow { color: var(--fp-info); }
 .fp-relation { display: inline-flex; align-items: center; gap: 12px; }
 .fp-relation .type { color: var(--fp-info); font-weight: 500; }

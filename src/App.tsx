@@ -589,11 +589,13 @@ function App() {
             )}
             catalogs={catalogs}
             selected={selected}
+            policies={policies.map(withCatalogValues)}
             notice={notice}
             onCloseNotice={() => setNotice('')}
             onSelect={(id) => go({ name: 'catalog-detail', id })}
             onAdd={() => { setCatalogDraft(newCatalogDraft()); go({ name: 'catalog-register' }) }}
             onRequestApproval={requestCatalogApproval}
+            onOpenPolicy={(id) => go({ name: 'policy-detail', id })}
           />
         )
       }
@@ -646,7 +648,8 @@ function App() {
         const catalog = catalogs.find((entry) => entry.id === route.id)
         const back = () => go({ name: 'my-approval' })
         return catalog ? (
-          <CatalogApprovalView catalog={catalog} notice={notice} onCloseNotice={() => setNotice('')} onBack={back}
+          <CatalogApprovalView catalog={catalog} policies={policies.map(withCatalogValues)} notice={notice} onCloseNotice={() => setNotice('')} onBack={back}
+            onOpenPolicy={(id) => go({ name: 'policy-detail', id })}
             panel={<CatalogApprovalPanel catalog={catalog} requestedAt={requestedOn('CAT', catalog.id)} featureState={currentFeatureState} onApprove={() => approveCatalogFromMyApproval(catalog.id)} />} />
         ) : null
       }
