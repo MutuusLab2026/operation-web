@@ -1,13 +1,15 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { toDotDate } from '../domain/demoClock'
-import { Modal, Notice } from '../components/ui'
+import { BomLink, Modal, Notice } from '../components/ui'
 import type { Catalog } from '../domain/catalog'
 import { initialCatalogs } from '../mocks/catalogFixtures'
 import type { RegistryItem } from '../domain/registry'
-import { APPROVAL_GATES, approvalHistoryKeys, weeklyApprovals } from '../mocks/approvalFixtures'
+import { approvalHistoryKeys, weeklyApprovals } from '../mocks/approvalFixtures'
+import { approvalGateItems, formatGateDate } from '../mocks/gateRecordFixtures'
 import { bomItems } from '../mocks/bomFixtures'
 import { REGISTERED_DATE, createInitialRegistryItems } from '../mocks/registryFixtures'
 import { FEATURE_USER, PRODUCT_USER } from '../mocks/userFixtures'
+import { GateRecordBox, LifecycleHistoryTable, type GateFeature } from '../components/GateRecordPanel'
 
 // MY APPROVAL: 내가 승인할 요청(NEW APPROVAL), 최근 승인(RECENT APPROVAL), 주간 승인 건수(WEEKLY APPROVAL).
 // 2026-10-16 전달 이미지 기준. 헤더 메뉴에는 아직 넣지 않고 상단 사용자 메뉴에서 임시로 연다.
@@ -37,6 +39,24 @@ export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs
   ]
   // NEW APPROVAL에는 실제로 승인 요청을 보낸 건만 보여 준다(PROPOSED라고 해서 승인 요청된 것은 아니다). 최근 요청이 앞.
   const cards = requested.flatMap((entry) => allCards.filter((card) => card.kind === entry.kind && card.key === entry.key))
+  const pendingFeatures: GateFeature[] = cards
+    .filter((card) => card.kind === 'FEAT')
+    .map((card) => {
+      const item = proposed.find((entry) => entry.key === card.key)
+      return {
+        key: card.key,
+        id: card.id,
+        version: card.version,
+        name: card.name,
+        requestedAt: requested.find((entry) => entry.kind === 'FEAT' && entry.key === card.key)?.date,
+        country: item?.country,
+        vehicleModel: item?.vehicleModel,
+        trim: item?.trim,
+        owner: item?.owner,
+        lifecycle: item?.lifecycle ?? 'PROPOSED',
+        registeredAt: item?.registeredAt,
+      }
+    })
   // 카드 순서가 바뀌면(방금 요청한 건이 맨 앞) 카드 줄을 처음 위치로 돌려 첫 카드가 보이게 한다.
   const cardsRef = useRef<HTMLDivElement>(null)
   const firstCard = cards[0] ? `${cards[0].kind}-${cards[0].key}` : ''
@@ -75,6 +95,8 @@ export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs
         </div>
       ) : <div className="fp-card"><div className="fp-empty">받은 승인 요청이 없습니다. Registry 또는 Catalog 상세에서 `승인 요청`을 보내면 여기에 나타납니다.</div></div>}
 
+      <GateRecordBox features={pendingFeatures} onOpen={onOpen} />
+
       <div className="ma-bottom">
         <section>
           <h2 className="ma-title">RECENT APPROVAL</h2>
@@ -86,7 +108,7 @@ export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs
                   <tr key={`${row.id}-${row.version}`}>
                     <td><b>{row.id}</b><span>{row.name}</span></td>
                     <td><span className="ma-ver lg">v {row.version}</span></td>
-                    <td>{row.baselineId}</td><td>{row.owner}</td><td>{row.date}</td>
+                    <td>{row.baselineId.startsWith('BL-') ? <BomLink baselineId={row.baselineId}>{row.baselineId}</BomLink> : row.baselineId}</td><td>{row.owner}</td><td>{row.date}</td>
                     <td className="ma-status">{row.status}</td>
                   </tr>
                 ))}
@@ -146,6 +168,7 @@ export function ApprovalPanel({ item, requestedAt, onApprove }: {
   const [confirming, setConfirming] = useState(false)
   const proposed = item.lifecycle === 'PROPOSED'
   const hasBaseline = item.baselineId.startsWith('BL-')
+  const gates = approvalGateItems(item.featureId, item.version, requestedAt)
   return (
     <section className="ma-approve">
       <h2>승인하기</h2>
@@ -159,17 +182,17 @@ export function ApprovalPanel({ item, requestedAt, onApprove }: {
           <div className="ma-approve-gates">
             <span className="label">Gate 통과 여부</span>
             <ul className="ma-gates">
-              {APPROVAL_GATES.map((gate) => (
-                <li key={gate.id}>
-                  <span>{gate.id} {gate.name}</span><time>{requestedAt ?? gate.date}</time>
+              {gates.map((gate) => (
+                <li key={gate.gateId}>
+                  <span>{gate.gateId} {gate.gateName}</span><time>{formatGateDate(gate.judgedAt)}</time>
                   {/* 체크 표시에 마우스를 올리거나(키보드 포커스) 하면 이 Gate가 무엇을 확인하는지(조건)를 보여 준다. */}
-                  <span className="ok ma-tip-anchor" tabIndex={0} aria-label={`${gate.id} ${gate.name} 통과: ${gate.check.join(', ')}`}>
-                    ✓
+                  <span className={`${gate.tone === 'pass' ? 'ok' : 'ng'} ma-tip-anchor`} tabIndex={0} aria-label={`${gate.gateId} ${gate.gateName} ${gate.result}: ${gate.checks.join(', ')}`}>
+                    {gate.tone === 'pass' ? '✓' : '!'}
                     <span className="ma-tip" role="tooltip">
                       <em>검증 주체: Topology</em>
-                      <b>{gate.id} {gate.name} 통과</b>
-                      <ul>{gate.check.map((check) => <li key={check}>{check}</li>)}</ul>
-                      <small>판정일 {requestedAt ?? gate.date}</small>
+                      <b>{gate.gateId} {gate.gateName} {gate.result === 'PASS' ? '통과' : gate.result}</b>
+                      <ul>{gate.checks.map((check) => <li key={check}>{check}</li>)}</ul>
+                      <small>판정일 {formatGateDate(gate.judgedAt)}</small>
                     </span>
                   </span>
                 </li>
@@ -183,13 +206,33 @@ export function ApprovalPanel({ item, requestedAt, onApprove }: {
         </div>
       </div>
 
+      <div className="ma-approve-history">
+        <div className="ma-approve-history-head">
+          <h3>Lifecycle · Gate 이력</h3>
+          <p>승인 판단에 사용하는 Lifecycle 전이와 Gate Record입니다. Gate 행을 펼치면 증적과 판정 근거를 볼 수 있습니다.</p>
+        </div>
+        <LifecycleHistoryTable
+          feature={{
+            key: item.key,
+            id: item.featureId,
+            version: item.version,
+            name: item.name,
+            owner: item.owner,
+            lifecycle: item.lifecycle,
+            registeredAt: item.registeredAt,
+          }}
+          requestedAt={requestedAt}
+          className="lh-approval-table"
+        />
+      </div>
+
       {confirming && (
         <Modal title="Feature 승인" small onClose={() => setConfirming(false)}>
           <div className="ma-confirm">
             <dl>
               <div><dt>Feature</dt><dd>{item.featureId} {item.name} <span>v {item.version}</span></dd></div>
               <div><dt>현재 상태</dt><dd>{item.lifecycle}</dd></div>
-              <div><dt>Gate 통과 여부</dt><dd>{APPROVAL_GATES.map((gate) => <span className="ma-gate-ok" key={gate.id}>{gate.id} {gate.name} 통과</span>)}</dd></div>
+              <div><dt>Gate 통과 여부</dt><dd>{gates.map((gate) => <span className="ma-gate-ok" key={gate.gateId}>{gate.gateId} {gate.gateName} {gate.result === 'PASS' ? '통과' : gate.result}</span>)}</dd></div>
             </dl>
             <p>승인 시 <b>PROPOSED → APPROVED</b>로 상태가 변경됩니다. 승인하시겠습니까?</p>
           </div>

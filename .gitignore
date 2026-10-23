@@ -20,6 +20,8 @@ pnpm-debug.log*
 coverage/
 .vite/
 *.tsbuildinfo
+__pycache__/
+*.pyc
 
 # Editor settings
 .vscode/

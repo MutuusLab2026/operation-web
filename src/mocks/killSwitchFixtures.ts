@@ -1,4 +1,4 @@
-import type { KillItem, KillProgress, KillRisk, KillSwitchState } from '../domain/killSwitch'
+import type { KillItem, KillProgress, KillSwitchState } from '../domain/killSwitch'
 
 // Figma Demo > Kill Switch (2026-10-14 디자인)의 구성. 첫 줄(KS-1)은 시나리오 v0.81 Scene 4의 대상인 시연 Feature(FEAT-00022 전방 안전거리 3단계)이고,
 // 나머지 Feature ID·이름은 데이터셋(v0.81, BOM)의 Beginner Care Pass 구성 Feature를 쓴다.
@@ -32,13 +32,6 @@ export const killProgress: KillProgress[] = [
   { featureId: 'FEAT-00031', percent: 89, done: 1899, total: 2331 },
 ]
 export const KILL_PROGRESS_TIME = '2026-10-02 14:40:22'
-
-// 위험도 분포 (누적 이상 감지 건수)
-export const killRiskDistribution: { risk: KillRisk; count: number }[] = [
-  { risk: '긴급', count: 6 },
-  { risk: '높음', count: 16 },
-  { risk: '낮음', count: 38 },
-]
 
 // Feature 이상 감지 상세. 데이터셋에 이상 감지 사유·차량 수가 없어 Figma 문구를 쓴다(시연 대상 FEAT-00022만 작성).
 export type KillDetail = {

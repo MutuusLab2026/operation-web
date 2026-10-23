@@ -76,6 +76,9 @@ a { color: inherit; }
 .fp-kv-link { color: var(--fp-info); text-decoration: underline; background: none; border: 0; padding: 0; font-size: inherit; }
 .fp-two-col { display: grid; grid-template-columns: 5fr 7fr; gap: 24px; align-items: start; }
 .fp-two-col .stack > .fp-card + .fp-card { margin-top: 20px; }
+.catalog-policy-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
+.catalog-policy-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 23px; }
+.catalog-policy-empty { margin: 16px 0 0; color: var(--fp-light); font-size: 14px; }
 .fp-arrow { color: var(--fp-info); }
 .fp-relation { display: inline-flex; align-items: center; gap: 12px; }
 .fp-relation .type { color: var(--fp-info); font-weight: 500; }
@@ -132,6 +135,7 @@ a { color: inherit; }
 .fp-lifecycle-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .fp-lifecycle-chips button { height: 27px; padding: 0 9px; border-radius: 6px; border: 0; background: #f0f3f8; font-size: 11px; font-weight: 600; color: #1a202c; }
 .fp-lifecycle-chips button.on { background: #d6e4fd; color: var(--fp-info); }
+.fp-lifecycle-chips button:disabled { background: #f7f9fc; color: #c3ccda; cursor: not-allowed; }
 .fp-reset { width: 100%; height: 33px; border: 0; border-radius: 6px; background: #f0f3f8; color: var(--fp-muted); font-size: 14px; }
 .fp-multiselect { position: relative; }
 .fp-multiselect > button.trigger { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 40px; padding: 0 14px; border: 1px solid var(--fp-line); border-radius: 6px; background: #fff; color: var(--fp-light); font-size: 14px; }

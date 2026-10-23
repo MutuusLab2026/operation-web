@@ -163,12 +163,12 @@ Operation Web의 A/B Test 메뉴는 우리 화면(목록·등록·상세)으로 
 | 영역 | Figma 화면 | 동작 |
 | --- | --- | --- |
 | 공통 | 상단 메뉴 `Registry`, `BOM`, `Catalog`, `Policy`, `Kill Switch`, `A/B Test` | `A/B Test`는 Figma 화면이 없어 Policy 화면 구성을 따라 만들고 Unleash로 저장·실행 |
-| Registry | 목록(이전 UI 포맷), 상세, Feature 등록, VC·SW 연결 팝업 | `등록하기`로 PROPOSED 등록 → 상세 화면의 `승인 요청` → 승인 진행 모달(① Topology Gate 판정·Lifecycle 전이, ② 별도 과정인 Baseline 확정 승인) → `RELEASED`, BOM 반영 |
+| Registry | 목록(이전 UI 포맷), 상세, Lifecycle history, Feature 등록, VC·SW 연결 팝업 | `등록하기`로 PROPOSED 등록 → 상세 화면의 `승인 요청` → 승인 진행 모달(① Topology Gate 판정·Lifecycle 전이, ② 별도 과정인 Baseline 확정 승인) → `RELEASED`, BOM 반영. 상세의 `Lifecycle history 확인`은 해당 Feature의 확정 판정 기록만 시간 순서대로 보여 주는 별도 화면(`/registry/{key}/lifecycle`)으로 이동한다(2026-10-23 전달 이미지) |
 | BOM | Feature BOM 목록, Feature 상세(SW/HW 탭) | 필터와 페이지 이동, 상세 진입 |
 | Catalog | 목록(필터), 상품 상세, 상품 등록, 매핑 관계 검증 팝업 | `등록하기`로 PROPOSED 등록 후 상세 화면의 `승인 요청`으로 승인 진행 모달 |
 | Policy | 정책 목록, 정책 상세(Policy·구성 Feature 탭) | `정책 배포 승인 요청`을 누르면 `배포완료`로 변경 |
 | Kill Switch | 메인(상단 카드: 이상 감지·승인 요청·월 완료, Feature 이상 감지 표, 검색·필터가 있는 Kill Switch 승인 요청 표, 배포 중 진행률, 위험도 분포), Feature 이상 감지 상세(진행 현황 6단계, 이상 감지 사유, 영향도, 관측 범위 및 검토 상태, 승인 요청), 확인 팝업 (2026-10-14 디자인) | 상세에서 승인자를 고르고 `Kill Switch 요청` → 확인 팝업 `확인`을 누르면 상세에 머물며 진행 현황이 `담당자 검토`로 넘어가고 버튼이 `Kill Switch 요청 완료`로 바뀐다. 메인에서는 이상 감지 목록에서 빠지고 승인 요청 목록 맨 위에 `Kill Switch 요청`으로 보인다 |
-| MY APPROVAL (임시) | NEW APPROVAL 카드(Feature ID·버전·이름·요청자·`New`·`PROPOSED › APPROVED`), RECENT APPROVAL 목록, WEEKLY APPROVAL 막대 그래프, 승인하기(Registry 상세 위 패널: 요청자·요청일·Owner·Gate 통과 여부·`APPROVED`) (2026-10-16 전달 이미지 2종) | 헤더 메뉴에는 넣지 않고 상단 사용자 메뉴 `승인 마스터 바로가기`로 연다. 카드를 누르면 승인하기가 열리고 `APPROVED`를 누르면 Lifecycle이 PROPOSED → APPROVED로 바뀌어 NEW APPROVAL에서 빠지고 RECENT APPROVAL 맨 앞에 보인다 |
+| MY APPROVAL (임시) | NEW APPROVAL 카드(Feature ID·버전·이름·요청자·`New`·`PROPOSED › APPROVED`), LIFECYCLE HISTORY 표(Feature별 Lifecycle 전이·G1~G9 Gate Record, Step을 누르면 판정 근거·Evidence 펼침), RECENT APPROVAL 목록, WEEKLY APPROVAL 막대 그래프, 승인하기(Registry 상세 위 패널: 요청자·요청일·Owner·Gate 통과 여부·`APPROVED`) (2026-10-16·2026-10-23 전달 이미지) | 헤더 메뉴에는 넣지 않고 상단 사용자 메뉴 `승인 마스터 바로가기`로 연다. 카드를 누르면 승인하기가 열리고 `APPROVED`를 누르면 Lifecycle이 PROPOSED → APPROVED로 바뀌어 NEW APPROVAL에서 빠지고 RECENT APPROVAL 맨 앞에 보인다 |
 
 ### 시나리오 v0.8과 달라지는 지점
 
@@ -229,6 +229,9 @@ Operation Web의 A/B Test 메뉴는 우리 화면(목록·등록·상세)으로 
 ## 미결정 사항
 
 - MY APPROVAL: 이미지의 카드·목록 값(FEAT-00001 v2.1.0 `원격 스마트 주차 보조`, CAT-00323 등)은 반복된 예시라 카드는 실제로 승인 요청을 보낸 Feature·상품만(PROPOSED 전체가 아님, 운영자 요청 2026-10-16), RECENT APPROVAL은 데이터셋의 RELEASED Catalog·Feature로 채웠다. 승인일·주간 승인 건수·Gate 통과일·요청자 소속은 데이터셋에 없어 시연용 값(이미지 값)이다. 이미지의 `PROSED`/`APPLOVED`/`WEEKILY APPLOVAL`/`Regsisrty`는 `PROPOSED`/`APPROVED`/`WEEKLY APPROVAL`/`Registry`로 고쳤고, 승인하기의 경로 표시는 돌아갈 곳에 맞춰 `MY APPROVAL / Registry 상세`로 했다. 이미지의 `Gate 1~3`은 사양서 이름(G1 Feature·G2 Requirement·G3 Variant Gate)으로 표시한다(운영자 요청, 2026-10-16). 승인하기의 `APPROVED`는 Lifecycle만 APPROVED로 바꾼다. `전체보기` 목록 화면, 승인 대상(Catalog·Kill Switch 포함 여부), 헤더 메뉴 위치는 미정이다
+
+- MY APPROVAL의 LIFECYCLE HISTORY는 `Feature_Catalog_BOM_DATASET_v0.81.xlsx`의 `Topology_Gate Record`(477건)를 쓴다. 표 순서는 Control Plane 기능·아키텍처 사양서 v0.2 표 3의 전이(PROPOSED -(G1~G3)-> APPROVED -(개발 진입)-> DEVELOPING -(G4~G7)-> VERIFIED -(G8~G9)-> RELEASED)를 따르고, Gate별 입력 항목·기준은 표 17을 쓴다. Gate Record가 없는 이후 단계는 `예정`으로 표시한다. 같은 Gate를 다시 판정한 기록은 사양서대로 별도 행(새 Gate Record)으로 보여 준다. 시연 대상 `FEAT-00022`는 데이터셋에서 RELEASED·전 Gate PASS이지만 웹에서는 이번에 등록하는 PROPOSED Feature이므로, G1~G3만 승인 요청일에 PASS로 맞추고 G4~G9는 `예정`으로 둔다(데이터셋 판정자·Evidence는 유지).
+- Registry 상세의 `Lifecycle history 확인`(2026-10-23 전달 이미지)은 같은 Gate Record를 Feature 한 건의 단독 화면으로 보여 준다. Lifecycle은 PROPOSED→APPROVED→DEVELOPING→VERIFIED→RELEASED를 모두 행으로 보여 주고, 아직 도달하지 않은 단계는 회색 `예정`으로 둔다. Lifecycle 행은 접지 않으며, 접기·펼침은 Gate 행에서 Gate Record로 내려가는 단계에만 적용한다. Gate 행의 화살표를 펼치면 `Topology_Gate Record`의 증적(`evidenceRef`)·판정 결과·입력 검사 결과·판정 역할·판정 시각·판정 근거·전이 조건을 보여 주며, 여러 Gate를 동시에 열어 둘 수 있다. 상단은 `Feature ID + Version / 명칭 / Status`만 둔다. Registry 상세의 BOM Baseline ID가 아직 발급되지 않은(`미발급`) PROPOSED Feature는 `승인 대기` 배지로 표시한다.
 
 - 신규 등록 상품(`PROPOSED`, `1.0.0`)은 승인하기 화면에서 `APPROVED`(구성 승인)까지만 바뀐다. 기준 결과의 Catalog 버전(`1.1.0`)·`RELEASED`와 다르며, 고객 출시 승인(RELEASED)을 시연에서 어떻게 보여 줄지 결정이 필요하다. 데이터셋의 PROPOSED가 아닌 상품(DEVELOPING 등)에는 승인 요청 버튼이 없다
 - 기존 상품 수정 화면의 Catalog 버전·Lifecycle 상태 편집 규칙 (현재는 종전대로 수정 가능)

@@ -66,7 +66,7 @@ export function RegistryListPage({ items, notice, onCloseNotice, onOpen, onRegis
           <section>
             <h3>Search</h3>
             <label className="search-box">
-              <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1) }} placeholder="Feature/Baseline ID, 명칭 검색" aria-label="Feature 검색" />
+              <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1) }} placeholder="Feature/BOM ID, 명칭 검색" aria-label="Feature 검색" />
               <span aria-hidden><SearchGlyph /></span>
             </label>
           </section>
@@ -128,12 +128,13 @@ export function RegistryListPage({ items, notice, onCloseNotice, onOpen, onRegis
 
 // ---------- 상세 ----------
 // MY APPROVAL의 승인하기는 같은 상세 화면 위에 승인 패널(`topPanel`)을 붙이고 경로 표시만 바꿔 쓴다.
-export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequestApproval, crumbs, topPanel }: {
+export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequestApproval, onOpenLifecycle, crumbs, topPanel }: {
   item: RegistryItem
   notice: string
   onCloseNotice: () => void
   onBack: () => void
   onRequestApproval?: () => void // PROPOSED의 `승인 요청`: 승인자 시점의 승인하기 화면으로 넘어간다. 없으면 버튼을 보이지 않는다
+  onOpenLifecycle?: () => void // Lifecycle history 확인 링크. 승인 화면(MY APPROVAL)에서는 감춘다
   crumbs?: { label: string; onClick?: () => void }[]
   topPanel?: ReactNode
 }) {
@@ -160,7 +161,13 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
           <h2 className="fp-card-title">상세 정보</h2>
           <dl className="fp-kv">
             <KeyValue label="Feature 버전">{item.version}</KeyValue>
-            <KeyValue label="BOM Baseline ID"><BomLink baselineId={item.baselineId.startsWith('BL-') ? item.baselineId : undefined}>{item.baselineId}</BomLink></KeyValue>
+            <KeyValue label="BOM ID">
+              {item.baselineId.startsWith('BL-')
+                ? <BomLink baselineId={item.baselineId}>{item.baselineId}</BomLink>
+                : item.baselineId === '미발급'
+                  ? <span className="rg-baseline-pending">승인 대기</span>
+                  : item.baselineId || '-'}
+            </KeyValue>
             <KeyValue label="Owner">{item.owner}</KeyValue>
             <KeyValue label="Tag"><TagChips tags={item.tags} /></KeyValue>
             <KeyValue label="Lifecycle">{item.lifecycle}</KeyValue>
@@ -193,6 +200,11 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
           </section>
         </div>
       </div>
+      {onOpenLifecycle && (
+        <div className="rg-lifecycle-link">
+          <button type="button" onClick={onOpenLifecycle}>Lifecycle history 확인</button>
+        </div>
+      )}
       </div>
       <section className="fp-card" style={{ marginTop: 28 }}>
         <div className="fp-section-bar">

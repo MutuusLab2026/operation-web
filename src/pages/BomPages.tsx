@@ -33,7 +33,7 @@ export function BomListPage({ items, filters, onFiltersChange, onOpen }: {
           <section>
             <h3>Search</h3>
             <label className="search-box">
-              <input value={filters.query} onChange={(event) => change({ query: event.target.value })} placeholder="Feature/Baseline ID, 명칭 검색" aria-label="Feature 검색" />
+              <input value={filters.query} onChange={(event) => change({ query: event.target.value })} placeholder="Feature/BOM ID, 명칭 검색" aria-label="Feature 검색" />
               <span aria-hidden><SearchGlyph /></span>
             </label>
           </section>
@@ -51,9 +51,19 @@ export function BomListPage({ items, filters, onFiltersChange, onOpen }: {
           <section>
             <h3>Lifecycle</h3>
             <div className="fp-lifecycle-chips">
-              {BOM_LIFECYCLES.map((state) => (
-                <button type="button" key={state} className={filters.lifecycles.includes(state) ? 'on' : ''} aria-pressed={filters.lifecycles.includes(state)} onClick={() => change({ lifecycles: toggle(filters.lifecycles, state) })}>{state}</button>
-              ))}
+              {BOM_LIFECYCLES.map((state) => {
+                const disabled = state === 'PROPOSED'
+                return (
+                  <button
+                    type="button"
+                    key={state}
+                    disabled={disabled}
+                    className={filters.lifecycles.includes(state) ? 'on' : ''}
+                    aria-pressed={filters.lifecycles.includes(state)}
+                    onClick={() => change({ lifecycles: toggle(filters.lifecycles, state) })}
+                  >{state}</button>
+                )
+              })}
             </div>
           </section>
           <section>
@@ -68,12 +78,12 @@ export function BomListPage({ items, filters, onFiltersChange, onOpen }: {
         <section className="fp-table-card">
           <div className="head"><h2>Feature BOM</h2></div>
           <table className="fp-table bom">
-            <thead><tr><th>Baseline ID</th><th>Feature ID</th><th>Feature 명칭</th><th>버전</th><th>Owner</th><th>Lifecycle 상태</th><th>Feature Tag</th></tr></thead>
+            <thead><tr><th>BOM ID</th><th>Feature ID</th><th>Feature 명칭</th><th>버전</th><th>Owner</th><th>Lifecycle 상태</th><th>Feature Tag</th></tr></thead>
             <tbody>
               {rows.map((item) => (
                 <tr key={item.baselineId}>
-                  <td>{item.baselineId}</td>
-                  <td><button type="button" className="link-btn" onClick={() => onOpen(item.baselineId)}>{item.featureId}</button></td>
+                  <td><button type="button" className="link-btn" onClick={() => onOpen(item.baselineId)}>{item.baselineId}</button></td>
+                  <td>{item.featureId}</td>
                   <td>{item.featureName}</td><td>{item.version}</td><td>{item.owner}</td><td>{item.lifecycle}</td>
                   <td><div className="chips"><TagChips tags={item.tags} /></div></td>
                 </tr>
@@ -107,7 +117,7 @@ export function BomDetailPage({ item, onBack }: { item: BomItem; onBack: () => v
           <h2 className="fp-card-title">상세 정보</h2>
           <dl className="fp-kv">
             <KeyValue label="Feature 버전">{item.version}</KeyValue>
-            <KeyValue label="BOM Baseline ID">{item.baselineId}</KeyValue>
+            <KeyValue label="BOM ID">{item.baselineId}</KeyValue>
             <KeyValue label="Owner">{item.owner}</KeyValue>
             <KeyValue label="Tag"><TagChips tags={item.tags} /></KeyValue>
             <KeyValue label="Lifecycle">{item.lifecycle}</KeyValue>

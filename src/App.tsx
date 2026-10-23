@@ -14,7 +14,7 @@ import {
   type Feature,
 } from './domain/catalog'
 import type { KillSwitchState } from './domain/killSwitch'
-import type { Policy } from './domain/policy'
+import { policySegmentsForCatalog, type Policy } from './domain/policy'
 import { getNextFeatureId, type RegistryDraft, type RegistryItem } from './domain/registry'
 import { bomItems } from './mocks/bomFixtures'
 import { CATALOG_OWNER, DEMO_CATALOG_ID, createEmptyCatalog, initialCatalogs } from './mocks/catalogFixtures'
@@ -31,6 +31,7 @@ import { BomNavProvider, type BomNav } from './bomNav'
 import { CatalogRegisterForm } from './pages/CatalogRegisterPage'
 import { UnleashConsolePage } from './pages/UnleashConsolePage'
 import { ApprovalPanel, CatalogApprovalPanel, MyApprovalPage, type RecentApproval } from './pages/MyApprovalPage'
+import { LifecycleHistoryPage } from './components/GateRecordPanel'
 import { isApprovalWindow, nextApprovalWindowName, requestSnapshot, shareSnapshot, subscribeApprovalSync, type ApprovalRequestKey, type ApprovalSnapshot, type ApprovedInDemo } from './adapters/approvalSync'
 import { DEFAULT_APPROVER } from './mocks/figmaFixtures'
 
@@ -170,7 +171,7 @@ function App() {
   const withCatalogValues = (policy: Policy): Policy => {
     const catalog = catalogOfPolicy(policy)
     return catalog
-      ? { ...policy, catalogName: catalog.name, catalogVersion: catalog.version, owner: catalog.owner, tags: catalog.tags, lifecycle: catalog.lifecycle, validFrom: catalog.validFrom, validTo: catalog.validTo }
+      ? { ...policy, catalogName: catalog.name, catalogVersion: catalog.version, owner: catalog.owner, tags: catalog.tags, lifecycle: catalog.lifecycle, validFrom: catalog.validFrom, validTo: catalog.validTo, segments: policySegmentsForCatalog(catalog) }
       : policy
   }
 
@@ -287,6 +288,7 @@ function App() {
   // 없는 항목의 주소(새로고침으로 시연 데이터가 사라진 경우 등)는 해당 메뉴의 목록 화면으로 돌린다.
   const route: Route = (() => {
     if (rawRoute.name === 'registry-detail' && !registryItems.some((entry) => entry.key === rawRoute.key)) return { name: 'registry-list' }
+    if (rawRoute.name === 'registry-lifecycle' && !registryItems.some((entry) => entry.key === rawRoute.key)) return { name: 'registry-list' }
     if (rawRoute.name === 'catalog-detail' && !catalogs.some((entry) => entry.id === rawRoute.id)) return { name: 'catalog-list' }
     if (rawRoute.name === 'bom-detail' && !allBom.some((entry) => entry.baselineId === rawRoute.baselineId)) return { name: 'bom-list' }
     if (rawRoute.name === 'policy-detail' && !policies.some((entry) => entry.id === rawRoute.id)) return { name: 'policy-list' }
@@ -345,7 +347,7 @@ function App() {
   const confirmDemoBaselines = () => {
     const targets = registryItems.filter((entry) => isDemoFeature(entry) && entry.lifecycle !== 'PROPOSED' && !entry.baselineId.startsWith('BL-'))
     if (!targets.length) {
-      setNotice('Baseline을 확정할 시연 Feature가 없습니다. Registry에서 등록한 Feature를 먼저 정의 승인(APPROVED)하세요.')
+      setNotice('BOM ID를 확정할 시연 Feature가 없습니다. Registry에서 등록한 Feature를 먼저 정의 승인(APPROVED)하세요.')
       return
     }
     // 처음 확정하는 1건은 데이터셋의 시연 Baseline(BL-00028), 그다음부터는 가장 큰 번호 다음 값
@@ -361,7 +363,7 @@ function App() {
       catalogs,
       approvedInDemo,
     })
-    setNotice(`[시연] ${confirmed.map((item) => `${item.name}(${item.featureId}) → ${item.baselineId}`).join(', ')} Baseline을 확정해 BOM에 반영했습니다. (BOM 승인자 확정 승인을 거친 것으로 가정, Lifecycle은 그대로)`)
+    setNotice(`[시연] ${confirmed.map((item) => `${item.name}(${item.featureId}) → ${item.baselineId}`).join(', ')} BOM ID를 확정해 BOM에 반영했습니다. (BOM 승인자 확정 승인을 거친 것으로 가정, Lifecycle은 그대로)`)
   }
 
   // 승인하기의 `APPROVED`(Feature 승인자): G1~G3 Gate Record를 확인하고 PROPOSED → APPROVED로 전이한다. Baseline은 별도 백도어로 확정한다.
@@ -539,7 +541,28 @@ function App() {
         return <RegistryListPage items={registryItems} notice={notice} onCloseNotice={() => setNotice('')} onOpen={(key) => go({ name: 'registry-detail', key })} onRegister={() => go({ name: 'registry-register' })} />
       case 'registry-detail': {
         const item = registryItems.find((entry) => entry.key === route.key)
-        return item ? <RegistryDetailPage item={item} notice={notice} onCloseNotice={() => setNotice('')} onBack={() => go({ name: 'registry-list' })} onRequestApproval={() => requestApproval(item.key)} /> : null
+        return item ? <RegistryDetailPage item={item} notice={notice} onCloseNotice={() => setNotice('')} onBack={() => go({ name: 'registry-list' })} onRequestApproval={() => requestApproval(item.key)} onOpenLifecycle={() => go({ name: 'registry-lifecycle', key: item.key })} /> : null
+      }
+      case 'registry-lifecycle': {
+        const item = registryItems.find((entry) => entry.key === route.key)
+        return item ? (
+          <LifecycleHistoryPage
+            key={item.key}
+            feature={{
+              key: item.key,
+              id: item.featureId,
+              version: item.version,
+              name: item.name,
+              owner: item.owner,
+              lifecycle: item.lifecycle,
+              registeredAt: item.registeredAt,
+            }}
+            requestedAt={requestedOn('FEAT', item.key)}
+            onBack={() => go({ name: 'registry-detail', key: item.key })}
+            onOpenList={() => go({ name: 'registry-list' })}
+            onOpenDetail={() => go({ name: 'registry-detail', key: item.key })}
+          />
+        ) : null
       }
       case 'registry-register':
         return <RegistryRegisterPage onBack={() => go({ name: 'registry-list' })} onSubmit={submitRegistry} />
@@ -566,11 +589,13 @@ function App() {
             )}
             catalogs={catalogs}
             selected={selected}
+            policies={policies.map(withCatalogValues)}
             notice={notice}
             onCloseNotice={() => setNotice('')}
             onSelect={(id) => go({ name: 'catalog-detail', id })}
             onAdd={() => { setCatalogDraft(newCatalogDraft()); go({ name: 'catalog-register' }) }}
             onRequestApproval={requestCatalogApproval}
+            onOpenPolicy={(id) => go({ name: 'policy-detail', id })}
           />
         )
       }
@@ -623,7 +648,8 @@ function App() {
         const catalog = catalogs.find((entry) => entry.id === route.id)
         const back = () => go({ name: 'my-approval' })
         return catalog ? (
-          <CatalogApprovalView catalog={catalog} notice={notice} onCloseNotice={() => setNotice('')} onBack={back}
+          <CatalogApprovalView catalog={catalog} policies={policies.map(withCatalogValues)} notice={notice} onCloseNotice={() => setNotice('')} onBack={back}
+            onOpenPolicy={(id) => go({ name: 'policy-detail', id })}
             panel={<CatalogApprovalPanel catalog={catalog} requestedAt={requestedOn('CAT', catalog.id)} featureState={currentFeatureState} onApprove={() => approveCatalogFromMyApproval(catalog.id)} />} />
         ) : null
       }

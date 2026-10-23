@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { BomLink, Breadcrumb, KeyValue, Modal, Notice, SearchGlyph, TagChips } from '../components/ui'
+import { BomLink, Breadcrumb, KeyValue, Modal, Notice, SearchGlyph, StatusPill, TagChips } from '../components/ui'
 import { useBomNav } from '../bomNav'
 import { trialPeriodLabel, type Catalog, type Feature } from '../domain/catalog'
+import type { Policy } from '../domain/policy'
 import { bomItems } from '../mocks/bomFixtures'
 import { DEFAULT_APPROVER } from '../mocks/figmaFixtures'
 
@@ -11,19 +12,39 @@ const findBaselineId = (feature: Feature) =>
   bomItems.find((item) => item.featureId === feature.id && item.version === feature.version)?.baselineId ?? '-'
 
 // ---------- 상세 (재사용 조각) ----------
-export function CatalogInfoCards({ catalog }: { catalog: Catalog }) {
+export function CatalogInfoCards({ catalog, policies, onOpenPolicy }: {
+  catalog: Catalog
+  policies: Policy[]
+  onOpenPolicy: (id: string) => void
+}) {
+  const linkedPolicies = policies.filter((policy) => policy.catalogId === catalog.id).sort((left, right) => left.id.localeCompare(right.id))
   return (
     <div className="fp-two-col">
-      <section className="fp-card">
-        <h2 className="fp-card-title">상세 정보</h2>
-        <dl className="fp-kv">
-          <KeyValue label="Catalog 버전">{catalog.version}</KeyValue>
-          <KeyValue label="Owner">{catalog.owner || '-'}</KeyValue>
-          <KeyValue label="Tag"><TagChips tags={catalog.tags} /></KeyValue>
-          <KeyValue label="Lifecycle">{catalog.lifecycle}</KeyValue>
-          <KeyValue label="승인자">{DEFAULT_APPROVER}</KeyValue>
-        </dl>
-      </section>
+      <div className="stack">
+        <section className="fp-card">
+          <h2 className="fp-card-title">상세 정보</h2>
+          <dl className="fp-kv">
+            <KeyValue label="Catalog 버전">{catalog.version}</KeyValue>
+            <KeyValue label="Owner">{catalog.owner || '-'}</KeyValue>
+            <KeyValue label="Tag"><TagChips tags={catalog.tags} /></KeyValue>
+            <KeyValue label="Lifecycle">{catalog.lifecycle}</KeyValue>
+            <KeyValue label="승인자">{DEFAULT_APPROVER}</KeyValue>
+          </dl>
+        </section>
+        <section className="fp-card">
+          <h2 className="fp-card-title">연결된 정책</h2>
+          {linkedPolicies.length ? (
+            <ul className="catalog-policy-list">
+              {linkedPolicies.map((policy) => (
+                <li key={policy.id}>
+                  <button type="button" className="fp-kv-link" title={`${policy.name} 정책 상세로 이동`} onClick={() => onOpenPolicy(policy.id)}>{policy.id}</button>
+                  <StatusPill className={policy.deployState === '배포완료' ? 'deployed' : 'undeployed'} label={policy.deployState} />
+                </li>
+              ))}
+            </ul>
+          ) : <p className="catalog-policy-empty">연결된 정책이 없습니다.</p>}
+        </section>
+      </div>
       <div className="stack">
         <section className="fp-card">
           <h2 className="fp-card-title">적용 정보</h2>
@@ -89,10 +110,10 @@ export function CatalogFeatureCards({ features, title }: { features: Feature[]; 
           return (
             <div className="fp-feature-card" key={feature.id}>
               <dl>
-                <dt>Feature ID</dt><dd><BomLink baselineId={linkable}>{feature.id}</BomLink></dd>
+                <dt>Feature ID</dt><dd>{feature.id}</dd>
                 <dt>Feature 명</dt><dd>{feature.name}</dd>
                 <dt>Feature 설명</dt><dd>{feature.description}</dd>
-                <dt>Baseline ID</dt>
+                <dt>BOM ID</dt>
                 <dd><BomLink baselineId={linkable}>{baselineId}</BomLink></dd>
                 <dt>Version</dt><dd>{feature.version}</dd>
                 <dt>Lifecycle</dt><dd>{feature.lifecycle}</dd>
@@ -199,16 +220,18 @@ function CatalogLookupPanel({ catalogs, activeId, onSelect, onAddProduct }: { ca
 // - empty: 상품을 선택하기 전(`상품 조회` 안내) / view: 선택한 상품의 상세 / create: 상품 등록 입력
 export type CatalogWorkspaceMode = 'empty' | 'view' | 'register'
 
-export function CatalogWorkspacePage({ mode, catalogs, selected, notice, onCloseNotice, onSelect, onAdd, onRequestApproval, registerForm }: {
+export function CatalogWorkspacePage({ mode, catalogs, selected, policies, notice, onCloseNotice, onSelect, onAdd, onRequestApproval, onOpenPolicy, registerForm }: {
   mode: CatalogWorkspaceMode
   registerForm?: ReactNode // mode가 register일 때 오른쪽에 여는 상품 등록 양식
   catalogs: Catalog[]
   selected: Catalog | null
+  policies: Policy[]
   notice: string
   onCloseNotice: () => void
   onSelect: (id: string) => void
   onAdd: () => void
   onRequestApproval: (id: string) => void // 확인 팝업의 `확인`: 승인자 시점의 승인하기 화면을 새 창으로 연다
+  onOpenPolicy: (id: string) => void
 }) {
   const [confirmingRequest, setConfirmingRequest] = useState(false)
 
@@ -244,7 +267,7 @@ export function CatalogWorkspacePage({ mode, catalogs, selected, notice, onClose
                 </div>
                 {selected.lifecycle === 'PROPOSED' && <button type="button" className="fp-btn primary" onClick={() => setConfirmingRequest(true)}>승인 요청</button>}
               </div>
-              <CatalogInfoCards catalog={selected} />
+              <CatalogInfoCards catalog={selected} policies={policies} onOpenPolicy={onOpenPolicy} />
             </div>
             <CatalogFeatureCards title="구성 Feature" features={selected.features} />
           </div>
@@ -265,11 +288,13 @@ export function CatalogWorkspacePage({ mode, catalogs, selected, notice, onClose
 }
 
 // MY APPROVAL의 Catalog 승인하기: 승인 패널(`panel`) 아래에 상품 상세(정보·구성 Feature)를 보여 준다.
-export function CatalogApprovalView({ catalog, notice, onCloseNotice, onBack, panel }: {
+export function CatalogApprovalView({ catalog, policies, notice, onCloseNotice, onBack, onOpenPolicy, panel }: {
   catalog: Catalog
+  policies: Policy[]
   notice: string
   onCloseNotice: () => void
   onBack: () => void
+  onOpenPolicy: (id: string) => void
   panel: ReactNode
 }) {
   return (
@@ -285,7 +310,7 @@ export function CatalogApprovalView({ catalog, notice, onCloseNotice, onBack, pa
             <p className="fp-detail-desc">{catalog.description}</p>
           </div>
         </div>
-        <CatalogInfoCards catalog={catalog} />
+        <CatalogInfoCards catalog={catalog} policies={policies} onOpenPolicy={onOpenPolicy} />
       </div>
       <CatalogFeatureCards title="구성 Feature" features={catalog.features} />
     </main>
