@@ -1,4 +1,4 @@
-import { gateRecordRows, type GateRecord } from './gateRecordDataset'
+import { gateRecordRows, type GateBasisItem, type GateRecord } from './gateRecordDataset'
 import { DEMO_FEATURE_ID } from './registryFixtures'
 
 export const APPROVAL_GATE_IDS = ['G1', 'G2', 'G3'] as const
@@ -99,6 +99,50 @@ const EVIDENCE_SUFFIX: Record<string, string> = {
 }
 const demoEvidenceRef = (featureId: string, gateId: string) => `DEMO-EV-${featureId}-${EVIDENCE_SUFFIX[gateId] ?? gateId}`
 
+export type GateBasisContext = {
+  owner?: string
+  name?: string
+  description?: string
+  asil?: string
+  country?: string
+  vehicleModel?: string
+  trim?: string
+  requirementId?: string
+  hwVcs?: { upgVc: string }[]
+}
+
+// 판정 근거는 Gate 기준 문구와 1:1로 맞춰, 이 Feature의 실제 입력값을 보여 준다.
+const basisItemsFor = (featureId: string, version: string, gateId: string, context: GateBasisContext): GateBasisItem[] => {
+  if (gateId === 'G1') {
+    const filled = [context.name, context.description, context.requirementId, context.country, context.vehicleModel, context.trim, context.owner, context.asil].filter(Boolean).length
+    return [
+      { criterion: 'Feature ID + Version 유일', value: `${featureId} · ${version}`, pass: '중복 0건' },
+      { criterion: 'Owner 지정', value: context.owner || '-', pass: context.owner ? '지정 완료' : '미지정' },
+      { criterion: '필수 속성 입력 완료', value: '명칭·설명·Requirement·국가·차종·트림·Owner·ASIL', pass: `${filled}/8건` },
+    ]
+  }
+  if (gateId === 'G2') {
+    const requirements = (context.requirementId ?? '').split(',').map((id) => id.trim()).filter(Boolean)
+    return [{
+      criterion: '유효한 상위 요구사항 최소 1건 연결',
+      kind: 'requirement',
+      values: requirements,
+      pass: requirements.length ? `${requirements.length}건 연결` : '연결 없음',
+    }]
+  }
+  const spec = [context.country, context.vehicleModel, context.trim].filter(Boolean).join(' · ')
+  const vcs = (context.hwVcs ?? []).map((row) => row.upgVc).filter(Boolean)
+  return [{
+    criterion: '대상 차량 사양이 적용 가능한 사양 범위에 포함',
+    kind: 'chip',
+    values: [...(spec ? [spec] : []), ...vcs.map((vc) => `UPG-VC ${vc}`)],
+    pass: '범위 포함',
+  }]
+}
+
+const basisTextOf = (items: GateBasisItem[]) =>
+  items.map((item) => `${item.criterion}: ${item.value ?? (item.values ?? []).join(', ')}${item.pass ? ` (${item.pass})` : ''}`).join(' / ')
+
 const toneOf = (result: string): GateTone => {
   if (result === 'PASS') return 'pass'
   if (result === '검토 중' || result === 'CONDITIONAL' || result === 'FAIL') return 'warning'
@@ -134,8 +178,8 @@ export const formatGateDate = (value: string) => {
 
 // 승인 화면에서는 G1~G3만 판정 대상으로 보여 준다. 데이터셋의 FEAT-00022는
 // RELEASED 상태로 기록되어 있으나 웹 데모에서는 이번에 등록하는 PROPOSED Feature이므로,
-// 승인 요청일과 현재 Lifecycle만 웹 상태로 맞추고 판정자·Evidence는 데이터셋 값을 유지한다.
-const demoViewOf = (record: GateRecord, requestedAt?: string): GateView => {
+// 승인 요청일과 판정 근거는 웹에 입력된 현재 값으로 맞춘다.
+const demoViewOf = (record: GateRecord, requestedAt: string | undefined, context: GateBasisContext = {}): GateView => {
   if (!approvalGateIds.has(record.gateId)) {
     return viewOf({
       ...record,
@@ -149,12 +193,13 @@ const demoViewOf = (record: GateRecord, requestedAt?: string): GateView => {
       transitionNote: '아직 판정 전입니다.',
     }, 'demo')
   }
+  const basisItems = basisItemsFor(record.featureId, record.version, record.gateId, context)
   return viewOf({
     ...record,
     result: 'PASS',
     inputResult: 'PASS',
-    basis: '웹 데모 기준: 승인 요청 시 판정. 판정자·Evidence는 데이터셋 Gate Record를 따름.',
-    basisItems: undefined,
+    basis: basisTextOf(basisItems),
+    basisItems,
     judgedAt: requestedAt ?? DEMO_DATE_FALLBACK,
     featureLifecycle: 'PROPOSED',
     gateLifecycle: 'PROPOSED',
@@ -167,6 +212,7 @@ const fallbackView = (
   version: string,
   gateId: string,
   requestedAt?: string,
+  context: GateBasisContext = {},
 ): GateView => ({
   id: `DEMO-${featureId}-${gateId}`,
   featureId,
@@ -176,7 +222,8 @@ const fallbackView = (
   gateName: GATE_NAMES[gateId] ?? gateId,
   inputResult: 'PASS',
   result: 'PASS',
-  basis: '데이터셋 Gate Record 없음 · 승인 요청 시 시연용으로 생성한 판정',
+  basis: basisTextOf(basisItemsFor(featureId, version, gateId, context)),
+  basisItems: basisItemsFor(featureId, version, gateId, context),
   evidenceRef: demoEvidenceRef(featureId, gateId),
   judgeRole: GATE_ROLES[gateId] ?? '-',
   judgedAt: requestedAt ?? DEMO_DATE_FALLBACK,
@@ -225,7 +272,7 @@ export const approvalGateItems = (featureId: string, version: string, requestedA
 }
 
 // 같은 Gate를 다시 판정하면 Gate Record가 여러 건 쌓인다(사양서: 재판정은 새 Record 발급). Gate 순서대로 묶어서 돌려준다.
-const gateViewsByGate = (featureId: string, version: string, requestedAt?: string, lifecycle = 'PROPOSED') => {
+const gateViewsByGate = (featureId: string, version: string, requestedAt: string | undefined, lifecycle: string, context: GateBasisContext) => {
   const records = gateRecordRows.filter((record) => record.featureId === featureId && record.version === version)
   const byGate = new Map<string, GateRecord[]>()
   records.forEach((record) => {
@@ -242,12 +289,12 @@ const gateViewsByGate = (featureId: string, version: string, requestedAt?: strin
         list
           .slice()
           .sort((left, right) => isoOf(left.judgedAt).localeCompare(isoOf(right.judgedAt)))
-          .map((record) => isDemoFeature(featureId, version) ? demoViewOf(record, requestedAt) : viewOf(record, 'dataset')),
+          .map((record) => isDemoFeature(featureId, version) ? demoViewOf(record, requestedAt, context) : viewOf(record, 'dataset')),
       )
       return
     }
     result.set(gateId, [approvalGateIds.has(gateId) && (Boolean(requestedAt) || LIFECYCLE_PAST_PROPOSED.has(lifecycle))
-      ? fallbackView(featureId, version, gateId, requestedAt)
+      ? fallbackView(featureId, version, gateId, requestedAt, context)
       : pendingView(featureId, version, gateId, lifecycle)])
   })
   return result
@@ -283,6 +330,14 @@ export const buildLifecycleHistory = ({
   owner,
   registeredAt,
   requestedAt,
+  name,
+  description,
+  asil,
+  country,
+  vehicleModel,
+  trim,
+  requirementId,
+  hwVcs,
 }: {
   featureId: string
   version: string
@@ -290,8 +345,16 @@ export const buildLifecycleHistory = ({
   owner?: string
   registeredAt?: string
   requestedAt?: string
+  name?: string
+  description?: string
+  asil?: string
+  country?: string
+  vehicleModel?: string
+  trim?: string
+  requirementId?: string
+  hwVcs?: { upgVc: string }[]
 }): LifecycleHistoryGroup[] => {
-  const gates = gateViewsByGate(featureId, version, requestedAt, lifecycle)
+  const gates = gateViewsByGate(featureId, version, requestedAt, lifecycle, { owner, name, description, asil, country, vehicleModel, trim, requirementId, hwVcs })
   const orderIndex = LIFECYCLE_ORDER.indexOf(lifecycle as LifecycleHistoryState)
   const currentRank = orderIndex >= 0 ? orderIndex : LIFECYCLE_ORDER.length
 

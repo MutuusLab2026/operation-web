@@ -19,6 +19,10 @@ export type GateFeature = {
   vehicleModel?: string
   trim?: string
   owner?: string
+  description?: string
+  asil?: string
+  requirementId?: string
+  hwVcs?: { upgVc: string }[]
   lifecycle?: string
   registeredAt?: string
 }
@@ -77,6 +81,14 @@ export function LifecycleHistoryTable({ feature, requestedAt, className = '' }: 
     owner: feature.owner,
     registeredAt: feature.registeredAt,
     requestedAt,
+    name: feature.name,
+    description: feature.description,
+    asil: feature.asil,
+    country: feature.country,
+    vehicleModel: feature.vehicleModel,
+    trim: feature.trim,
+    requirementId: feature.requirementId,
+    hwVcs: feature.hwVcs,
   })
   const [openGates, setOpenGates] = useState<Set<string>>(() => new Set())
   const toggleGate = (key: string) => {
@@ -111,7 +123,8 @@ export function LifecycleHistoryTable({ feature, requestedAt, className = '' }: 
         </thead>
         <tbody>
           {groups.map((group) => {
-            const gates = group.gates.filter((gate) => gate.result !== '예정')
+            // 아직 판정 전인 Gate도 단계와 기준을 확인할 수 있도록 모두 표시한다.
+            const gates = group.gates
             return (
               <Fragment key={group.state}>
                 <tr className={`lh-row lh-row-life${group.reached ? '' : ' pending'}`}>
@@ -133,7 +146,7 @@ export function LifecycleHistoryTable({ feature, requestedAt, className = '' }: 
                   const status = gateRowStatus(gate)
                   return (
                     <Fragment key={gateKey}>
-                      <tr className={`lh-row lh-row-gate${detailOpen ? ' open' : ''}`}>
+                      <tr className={`lh-row lh-row-gate${gate.result === '예정' ? ' pending' : ''}${detailOpen ? ' open' : ''}`}>
                         <td>
                           <button type="button" className="lh-step lh-child-step lh-gate-toggle" aria-expanded={detailOpen} onClick={() => toggleGate(gateKey)}>
                             <span className={`lh-folder-arrow${detailOpen ? ' open' : ''}`} aria-hidden="true">

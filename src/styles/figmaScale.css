@@ -615,6 +615,11 @@
 .lh-row-life.pending td { color: #98a2b3; }
 .lh-row-life.pending .lh-step-name { color: #98a2b3; }
 .lh-badge.life.pending { background: #f2f4f7; border-color: #e4e7ec; color: #98a2b3; }
+/* 아직 판정 전인 Gate 행도 Lifecycle과 같은 회색 처리 */
+.lh-row-gate.pending td { color: #98a2b3; }
+.lh-row-gate.pending .lh-step-name { color: #98a2b3; }
+.lh-row-gate.pending .lh-badge.gate { background: #f2f4f7; border-color: #e4e7ec; color: #98a2b3; }
+.lh-row-gate.pending .lh-folder-arrow { color: #b8c0cc; }
 
 /* Gate 행의 화살표: Gate Record(판정 증적)를 하위에 펼친다 */
 .lh-gate-toggle { gap: 7px; cursor: pointer; }

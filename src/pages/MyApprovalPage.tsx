@@ -203,6 +203,13 @@ export function ApprovalPanel({ item, requestedAt, onApprove }: {
             version: item.version,
             name: item.name,
             owner: item.owner,
+            description: item.description,
+            asil: item.asil,
+            country: item.country,
+            vehicleModel: item.vehicleModel,
+            trim: item.trim,
+            requirementId: item.requirementId,
+            hwVcs: item.hwVcs,
             lifecycle: item.lifecycle,
             registeredAt: item.registeredAt,
           }}
