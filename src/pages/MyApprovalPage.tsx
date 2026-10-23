@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { toDotDate } from '../domain/demoClock'
-import { Modal, Notice } from '../components/ui'
+import { BomLink, Modal, Notice } from '../components/ui'
 import type { Catalog } from '../domain/catalog'
 import { initialCatalogs } from '../mocks/catalogFixtures'
 import type { RegistryItem } from '../domain/registry'
@@ -108,7 +108,7 @@ export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs
                   <tr key={`${row.id}-${row.version}`}>
                     <td><b>{row.id}</b><span>{row.name}</span></td>
                     <td><span className="ma-ver lg">v {row.version}</span></td>
-                    <td>{row.baselineId}</td><td>{row.owner}</td><td>{row.date}</td>
+                    <td>{row.baselineId.startsWith('BL-') ? <BomLink baselineId={row.baselineId}>{row.baselineId}</BomLink> : row.baselineId}</td><td>{row.owner}</td><td>{row.date}</td>
                     <td className="ma-status">{row.status}</td>
                   </tr>
                 ))}

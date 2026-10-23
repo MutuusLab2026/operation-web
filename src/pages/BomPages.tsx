@@ -82,8 +82,8 @@ export function BomListPage({ items, filters, onFiltersChange, onOpen }: {
             <tbody>
               {rows.map((item) => (
                 <tr key={item.baselineId}>
-                  <td>{item.baselineId}</td>
-                  <td><button type="button" className="link-btn" onClick={() => onOpen(item.baselineId)}>{item.featureId}</button></td>
+                  <td><button type="button" className="link-btn" onClick={() => onOpen(item.baselineId)}>{item.baselineId}</button></td>
+                  <td>{item.featureId}</td>
                   <td>{item.featureName}</td><td>{item.version}</td><td>{item.owner}</td><td>{item.lifecycle}</td>
                   <td><div className="chips"><TagChips tags={item.tags} /></div></td>
                 </tr>
