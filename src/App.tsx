@@ -590,7 +590,7 @@ function App() {
       case 'registry-register':
         return <RegistryRegisterPage onBack={() => go({ name: 'registry-list' })} onSubmit={submitRegistry} />
       case 'bom-list':
-        return <BomListPage items={allBom} filters={bomFilters} onFiltersChange={setBomFilters} onOpen={(baselineId) => go({ name: 'bom-detail', baselineId })} />
+        return <BomListPage items={allBom} teams={registryItems.map((item) => item.owner)} filters={bomFilters} onFiltersChange={setBomFilters} onOpen={(baselineId) => go({ name: 'bom-detail', baselineId })} />
       case 'bom-detail': {
         const item = allBom.find((entry) => entry.baselineId === route.baselineId)
         return item ? <BomDetailPage item={item} onBack={() => go({ name: 'bom-list' })} /> : null
