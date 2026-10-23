@@ -89,10 +89,10 @@ export function CatalogFeatureCards({ features, title }: { features: Feature[]; 
           return (
             <div className="fp-feature-card" key={feature.id}>
               <dl>
-                <dt>Feature ID</dt><dd><BomLink baselineId={linkable}>{feature.id}</BomLink></dd>
+                <dt>Feature ID</dt><dd>{feature.id}</dd>
                 <dt>Feature 명</dt><dd>{feature.name}</dd>
                 <dt>Feature 설명</dt><dd>{feature.description}</dd>
-                <dt>Baseline ID</dt>
+                <dt>BOM ID</dt>
                 <dd><BomLink baselineId={linkable}>{baselineId}</BomLink></dd>
                 <dt>Version</dt><dd>{feature.version}</dd>
                 <dt>Lifecycle</dt><dd>{feature.lifecycle}</dd>
