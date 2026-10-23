@@ -9,7 +9,7 @@ import { approvalGateItems, formatGateDate } from '../mocks/gateRecordFixtures'
 import { bomItems } from '../mocks/bomFixtures'
 import { REGISTERED_DATE, createInitialRegistryItems } from '../mocks/registryFixtures'
 import { FEATURE_USER, PRODUCT_USER } from '../mocks/userFixtures'
-import { GateRecordBox, LifecycleHistoryTable, type GateFeature } from '../components/GateRecordPanel'
+import { LifecycleHistoryTable } from '../components/GateRecordPanel'
 
 // MY APPROVAL: 내가 승인할 요청(NEW APPROVAL), 최근 승인(RECENT APPROVAL), 주간 승인 건수(WEEKLY APPROVAL).
 // 2026-10-16 전달 이미지 기준. 헤더 메뉴에는 아직 넣지 않고 상단 사용자 메뉴에서 임시로 연다.
@@ -39,24 +39,6 @@ export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs
   ]
   // NEW APPROVAL에는 실제로 승인 요청을 보낸 건만 보여 준다(PROPOSED라고 해서 승인 요청된 것은 아니다). 최근 요청이 앞.
   const cards = requested.flatMap((entry) => allCards.filter((card) => card.kind === entry.kind && card.key === entry.key))
-  const pendingFeatures: GateFeature[] = cards
-    .filter((card) => card.kind === 'FEAT')
-    .map((card) => {
-      const item = proposed.find((entry) => entry.key === card.key)
-      return {
-        key: card.key,
-        id: card.id,
-        version: card.version,
-        name: card.name,
-        requestedAt: requested.find((entry) => entry.kind === 'FEAT' && entry.key === card.key)?.date,
-        country: item?.country,
-        vehicleModel: item?.vehicleModel,
-        trim: item?.trim,
-        owner: item?.owner,
-        lifecycle: item?.lifecycle ?? 'PROPOSED',
-        registeredAt: item?.registeredAt,
-      }
-    })
   // 카드 순서가 바뀌면(방금 요청한 건이 맨 앞) 카드 줄을 처음 위치로 돌려 첫 카드가 보이게 한다.
   const cardsRef = useRef<HTMLDivElement>(null)
   const firstCard = cards[0] ? `${cards[0].kind}-${cards[0].key}` : ''
@@ -94,8 +76,6 @@ export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs
           ))}
         </div>
       ) : <div className="fp-card"><div className="fp-empty">받은 승인 요청이 없습니다. Registry 또는 Catalog 상세에서 `승인 요청`을 보내면 여기에 나타납니다.</div></div>}
-
-      <GateRecordBox features={pendingFeatures} onOpen={onOpen} />
 
       <div className="ma-bottom">
         <section>
