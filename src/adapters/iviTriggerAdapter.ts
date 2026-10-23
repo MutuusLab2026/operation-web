@@ -7,6 +7,8 @@ import { useSyncExternalStore } from 'react'
 export const DEFAULT_IVI_ADDRESS = '127.0.0.1:4174'
 const KEY = 'fp-ivi'
 const TIMEOUT_MS = 5000
+// A/B 정책 활성화 시 비율과 화면 배정을 맡기는 dispatcher 제어 포트.
+export const DEFAULT_IVI_CONTROL_PORT = 4176
 // A/B 시연의 B(3D) IVI 서버 포트. `RC카 연결 설정`에서 바꿀 수 있고, 데모 초기화로 지워지지 않는다.
 export const DEFAULT_AB_B_PORT = 4175
 const B_PORT_KEY = 'fp-ivi-b'
@@ -78,14 +80,14 @@ export const useIviVariantPort = () => useSyncExternalStore(subscribe, () => var
 export type IviEvent = 'offer' | 'notification'
 export type IviResult = { ok: true } | { ok: false; status?: number; message: string }
 
-const postEvent = async (url: string, event: string): Promise<IviResult> => {
+const postEvent = async (url: string, event: string, extra?: Record<string, unknown>): Promise<IviResult> => {
   const controller = new AbortController()
   const timer = window.setTimeout(() => controller.abort(), TIMEOUT_MS)
   try {
     const response = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ event }),
+      body: JSON.stringify(extra ? { event, ...extra } : { event }),
       signal: controller.signal,
     })
     if (response.ok) return { ok: true }
@@ -100,11 +102,19 @@ const postEvent = async (url: string, event: string): Promise<IviResult> => {
   }
 }
 
-// A/B는 화면을 나눈 2D(A)·3D(B) 두 서버에 각각 `a`·`b`를 동시에 보낸다.
+// A/B는 dispatcher(4176)에 비율을 보내 9대를 배정한다.
+// 구버전 IVI 호환 fallback만 2D(A)·3D(B) 두 서버에 `a`·`b`를 보낸다.
 // A는 `IVI 서버 주소`, B는 같은 호스트에 `IVI B(3D) 서버 포트`(기본 4175)를 붙인 주소를 쓴다.
 const bEndpoint = (): string => {
   const url = new URL(endpoint)
   url.port = String(variantPort)
+  return url.toString()
+}
+
+// dispatcher 제어 포트(4176). A/B 비율과 화면 배정을 IVI 쪽에서 계산하게 한다.
+const controlEndpoint = (): string => {
+  const url = new URL(endpoint)
+  url.port = String(DEFAULT_IVI_CONTROL_PORT)
   return url.toString()
 }
 
@@ -115,4 +125,14 @@ export const sendIviVariantEvents = async (): Promise<IviResult> => {
   const [a, b] = await Promise.all([postEvent(endpoint, 'a'), postEvent(bEndpoint(), 'b')])
   const failures = [a.ok ? '' : `A(2D) ${a.message}`, b.ok ? '' : `B(3D) ${b.message}`].filter((message) => message !== '')
   return failures.length ? { ok: false, message: failures.join(' / ') } : { ok: true }
+}
+
+// A/B 정책의 대상군 배분 비율을 dispatcher(4176)로 보낸다.
+// dispatcher가 9대에 A/B를 배정하고 start+view를 동시에 보낸다.
+// 구버전 IVI(ab 미지원)이면 기존 A/B 서버 a/b 방식으로 fallback한다.
+export const sendIviAbRatio = async (ratio: { a: number; b: number }): Promise<IviResult> => {
+  const result = await postEvent(controlEndpoint(), 'ab', { ratio })
+  if (result.ok) return result
+  const fallback = result.status === 400 || result.status === 404 || result.status === 405 || result.status === undefined
+  return fallback ? sendIviVariantEvents() : result
 }

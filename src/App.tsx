@@ -36,7 +36,7 @@ import { DEFAULT_APPROVER } from './mocks/figmaFixtures'
 
 import { AbTestDetailPage, AbTestListPage, AbTestRegisterPage, type AbFeatureOption } from './pages/AbTestPages'
 import { resetAbPolicies } from './adapters/abTestAdapter'
-import { sendIviEvent, sendIviVariantEvents } from './adapters/iviTriggerAdapter'
+import { sendIviEvent, sendIviAbRatio } from './adapters/iviTriggerAdapter'
 import type { AbPolicy } from './domain/abTest'
 import type { DisplayEvent } from './display/protocol'
 import { fromPath, toPath, type Route } from './routes'
@@ -494,12 +494,18 @@ function App() {
   const abFeatures: AbFeatureOption[] = [...new Map(registryItems.map((item) => [item.featureId, { id: item.featureId, name: item.name }])).values()]
     .sort((left, right) => left.id.localeCompare(right.id))
   const featureName = (id: string) => abFeatures.find((feature) => feature.id === id)?.name ?? id
-  // A/B 정책 활성화: RC카에는 이벤트를 보내지 않고 같은 PC의 IVI 2D(A)·3D(B) 서버에 a·b를 동시에 알린다(운영자 요청, 2026-10-20).
-  // IVI 결과는 안내 문구에 넣지 않고 콘솔에만 남긴다(IVI 화면에서 바로 확인).
-  const abActivated = (base: string) => {
+  // A/B 정책 활성화: RC카에는 이벤트를 보내지 않고 IVI dispatcher(4176)로
+  // 대상군 배분 비율을 보낸다. dispatcher가 9대에 A/B를 배정하고 동시에 출발시킨다.
+  // Unleash variant weight를 각각 반올림하면 합이 99/101이 될 수 있어 A 기준으로 보정한다.
+  const abActivated = (base: string, policy: AbPolicy) => {
     setNotice(base)
-    void sendIviVariantEvents().then((result) => {
-      if (!result.ok) console.warn(`[IVI] A/B 이벤트 실패: ${result.message}`)
+    const rawA = policy.variants.find((variant) => variant.key === 'A')?.weight ?? 0
+    const rawB = policy.variants.find((variant) => variant.key === 'B')?.weight ?? 0
+    const total = rawA + rawB
+    const a = total > 0 ? Math.round((rawA / total) * 100) : 50
+    const b = 100 - a
+    void sendIviAbRatio({ a, b }).then((result) => {
+      if (!result.ok) console.warn(`[IVI] A/B 비율 전달 실패: ${result.message}`)
     })
   }
   const abCreated = (policy: AbPolicy) => {
@@ -507,7 +513,7 @@ function App() {
   }
   const abDeleted = (policy: AbPolicy) => go({ name: 'ab-list' }, `${policy.name} (${policy.id}) 정책을 삭제했습니다.`)
   const abToggled = (policy: AbPolicy) => {
-    if (policy.enabled) abActivated(`${policy.name} 정책이 활성화되었습니다.`)
+    if (policy.enabled) abActivated(`${policy.name} 정책이 활성화되었습니다.`, policy)
     else setNotice(`${policy.name} 정책을 비활성화했습니다.`)
   }
 
