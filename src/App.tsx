@@ -32,7 +32,7 @@ import { CatalogRegisterForm } from './pages/CatalogRegisterPage'
 import { UnleashConsolePage } from './pages/UnleashConsolePage'
 import { ApprovalPanel, CatalogApprovalPanel, MyApprovalPage, type RecentApproval } from './pages/MyApprovalPage'
 import { LifecycleHistoryPage } from './components/GateRecordPanel'
-import { isApprovalWindow, nextApprovalWindowName, requestSnapshot, shareSnapshot, subscribeApprovalSync, type ApprovalRequestKey, type ApprovalSnapshot, type ApprovedInDemo } from './adapters/approvalSync'
+import { isApprovalWindow, nextApprovalWindowName, requestSnapshot, shareSnapshot, stampSnapshot, subscribeApprovalSync, type ApprovalRequestKey, type ApprovalSnapshot, type ApprovedInDemo } from './adapters/approvalSync'
 import { DEFAULT_APPROVER } from './mocks/figmaFixtures'
 
 import { AbTestDetailPage, AbTestListPage, AbTestRegisterPage, type AbFeatureOption } from './pages/AbTestPages'
@@ -135,13 +135,18 @@ function App() {
   const [approvalMinElapsed, setApprovalMinElapsed] = useState(!isApprovalWindow)
 
   // 승인 창과 요청한 창이 같은 Registry·BOM 반영·승인 이력을 보도록 맞춘다(adapters/approvalSync.ts).
-  const snapshotRef = useRef<ApprovalSnapshot>({ registryItems, liveBom: [], catalogs: initialCatalogs, approvedInDemo: [] })
+  const snapshotRef = useRef<ApprovalSnapshot>({ registryItems, liveBom: [], catalogs: initialCatalogs, approvedInDemo: [], updatedAt: 0 })
+  const lastUpdatedRef = useRef(0)
   // `승인 요청`으로 열린 승인 창. 데모 초기화 때 닫아 옛 데이터로 승인하는 일을 막는다.
   const approvalWindowRef = useRef<Window | null>(null)
   useEffect(() => {
     return subscribeApprovalSync({
       onNeed: () => shareSnapshot(snapshotRef.current),
       onSnapshot: (snapshot) => {
+        // 예전에 열어 둔 창은 그 시점의 목록을 그대로 돌려준다. 더 최근에 바뀐 스냅샷이 이미 왔다면 무시한다.
+        const incoming = snapshot.updatedAt ?? 0
+        if (incoming < lastUpdatedRef.current) return
+        lastUpdatedRef.current = incoming
         setRegistryItems(snapshot.registryItems)
         setLiveBom(snapshot.liveBom)
         setCatalogs(snapshot.catalogs)
@@ -157,6 +162,20 @@ function App() {
     const timer = window.setTimeout(() => setSyncing(false), 1500)
     return () => window.clearTimeout(timer)
   }, [syncing])
+
+  // 헤더에서 MY APPROVAL을 열거나 주소로 새 탭을 열어도 다른 창의 최신 요청 목록을 받아 온다.
+  useEffect(() => {
+    if (approvalWindowOpened || rawRoute.name !== 'my-approval') return
+    requestSnapshot()
+  }, [approvalWindowOpened, rawRoute.name])
+
+  // 상태가 바뀐 창이 보내는 스냅샷에만 시각을 붙인다. 새 창은 가장 최근에 바뀐 스냅샷만 반영한다.
+  const share = (snapshot: Omit<ApprovalSnapshot, 'updatedAt'>) => {
+    const next = stampSnapshot(snapshot)
+    lastUpdatedRef.current = next.updatedAt
+    snapshotRef.current = next
+    shareSnapshot(next)
+  }
 
   // 진입 화면은 데이터가 준비돼도 APPROVAL_LOADING_MS만큼은 유지한다(빈 목록이 잠깐 보였다 사라지는 깜빡임 방지).
   useEffect(() => {
@@ -245,21 +264,19 @@ function App() {
     setPolicyDeploying(false)
     setKillState(createInitialKillSwitchState())
     // 초기화 결과는 다른 창에 자동으로 전파되지 않는다. 창 참조를 잃어 닫지 못한 승인 창이 옛 데이터로 승인하지 않도록 직접 알린다.
-    const resetSnapshot: ApprovalSnapshot = { registryItems: resetRegistryItems, liveBom: [], catalogs: initialCatalogs, approvedInDemo: [], requested: resetRequested }
-    snapshotRef.current = resetSnapshot
-    shareSnapshot(resetSnapshot)
+    share({ registryItems: resetRegistryItems, liveBom: [], catalogs: initialCatalogs, approvedInDemo: [], requested: resetRequested })
     go({ name: 'registry-list' })
     sendSceneEvent('reset', abResetFailed ? '데모를 초기화했습니다. Unleash의 A/B 정책은 지우지 못했습니다(Unleash 연결 확인).' : '데모를 초기화했습니다.')
   }
 
-  useEffect(() => { snapshotRef.current = { registryItems, liveBom, catalogs, approvedInDemo, requested } }, [registryItems, liveBom, catalogs, approvedInDemo, requested])
+  useEffect(() => { snapshotRef.current = { registryItems, liveBom, catalogs, approvedInDemo, requested, updatedAt: lastUpdatedRef.current } }, [registryItems, liveBom, catalogs, approvedInDemo, requested])
   // 승인·Baseline 확정 결과를 이 창에 반영하고 다른 창(요청한 창 또는 승인 창)에도 알린다.
-  const applySnapshot = (snapshot: ApprovalSnapshot) => {
+  const applySnapshot = (snapshot: Omit<ApprovalSnapshot, 'updatedAt'>) => {
     setRegistryItems(snapshot.registryItems)
     setLiveBom(snapshot.liveBom)
     setCatalogs(snapshot.catalogs)
     setApprovedInDemo(snapshot.approvedInDemo)
-    shareSnapshot({ ...snapshot, requested: snapshot.requested ?? requested })
+    share({ ...snapshot, requested: snapshot.requested ?? requested })
   }
 
   // 승인 요청: 요청 순서 맨 앞에 넣고(다른 창에도 알림), 승인자 시점의 MY APPROVAL 대시보드를 새 창으로 연다.
@@ -268,8 +285,7 @@ function App() {
   const sendApprovalRequest = (request: ApprovalRequestKey, sent: string) => {
     const next = [request, ...requested.filter((entry) => !(entry.kind === request.kind && entry.key === request.key))]
     setRequested(next)
-    snapshotRef.current = { ...snapshotRef.current, requested: next }
-    shareSnapshot({ registryItems, liveBom, catalogs, approvedInDemo, requested: next })
+    share({ registryItems, liveBom, catalogs, approvedInDemo, requested: next })
     if (approvalWindowRef.current && !approvalWindowRef.current.closed) approvalWindowRef.current.close()
     const opened = window.open(`${toPath({ name: 'my-approval' })}?approval`, nextApprovalWindowName())
     approvalWindowRef.current = opened
