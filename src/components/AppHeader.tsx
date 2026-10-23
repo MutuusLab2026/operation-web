@@ -94,7 +94,7 @@ export default function AppHeader({ active, onSelect, onResetDemo, onOpenRcSetti
               )}
             </div>
             <button type="button" role="menuitem" onClick={() => pick(onOpenApproval)}>승인 마스터 바로가기</button>
-            <button type="button" role="menuitem" onClick={() => pick(onConfirmDemoBaseline)}>시연 Feature Baseline 확정</button>
+            <button type="button" role="menuitem" onClick={() => pick(onConfirmDemoBaseline)}>시연 Feature BOM ID 확정</button>
             <button type="button" role="menuitem" onClick={() => pick(onReleaseDemoCatalog)}>시연 상품 출시 전환</button>
           </div>
         )}

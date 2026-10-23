@@ -347,7 +347,7 @@ function App() {
   const confirmDemoBaselines = () => {
     const targets = registryItems.filter((entry) => isDemoFeature(entry) && entry.lifecycle !== 'PROPOSED' && !entry.baselineId.startsWith('BL-'))
     if (!targets.length) {
-      setNotice('Baseline을 확정할 시연 Feature가 없습니다. Registry에서 등록한 Feature를 먼저 정의 승인(APPROVED)하세요.')
+      setNotice('BOM ID를 확정할 시연 Feature가 없습니다. Registry에서 등록한 Feature를 먼저 정의 승인(APPROVED)하세요.')
       return
     }
     // 처음 확정하는 1건은 데이터셋의 시연 Baseline(BL-00028), 그다음부터는 가장 큰 번호 다음 값
@@ -363,7 +363,7 @@ function App() {
       catalogs,
       approvedInDemo,
     })
-    setNotice(`[시연] ${confirmed.map((item) => `${item.name}(${item.featureId}) → ${item.baselineId}`).join(', ')} Baseline을 확정해 BOM에 반영했습니다. (BOM 승인자 확정 승인을 거친 것으로 가정, Lifecycle은 그대로)`)
+    setNotice(`[시연] ${confirmed.map((item) => `${item.name}(${item.featureId}) → ${item.baselineId}`).join(', ')} BOM ID를 확정해 BOM에 반영했습니다. (BOM 승인자 확정 승인을 거친 것으로 가정, Lifecycle은 그대로)`)
   }
 
   // 승인하기의 `APPROVED`(Feature 승인자): G1~G3 Gate Record를 확인하고 PROPOSED → APPROVED로 전이한다. Baseline은 별도 백도어로 확정한다.

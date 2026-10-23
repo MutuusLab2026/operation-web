@@ -167,7 +167,7 @@ export function KillSwitchMainPage({ state, featureOf, notice, onCloseNotice, on
             <h2>Kill Switch 승인 요청</h2>
             <div className="ks-filters">
               <label className="ks-search">
-                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Feature/Baseline ID, 명칭 검색" aria-label="Kill Switch 승인 요청 검색" />
+                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Feature/BOM ID, 명칭 검색" aria-label="Kill Switch 승인 요청 검색" />
                 <span aria-hidden="true"><SearchGlyph /></span>
               </label>
               <select className="ks-select" value={risk} onChange={(event) => setRisk(event.target.value)} aria-label="위험도">
@@ -302,7 +302,7 @@ export function KillSwitchDetailPage({ item, featureOf, featureApprover, catalog
               <h2 className="fp-card-title">Feature 상세 정보</h2>
               <dl className="fp-kv">
                 <KeyValue label="Feature 버전">{feature?.version ?? '-'}</KeyValue>
-                <KeyValue label="BOM Baseline ID"><BomLink baselineId={feature?.baselineId}>{feature?.baselineId ?? '-'}</BomLink></KeyValue>
+                <KeyValue label="BOM ID"><BomLink baselineId={feature?.baselineId}>{feature?.baselineId ?? '-'}</BomLink></KeyValue>
                 <KeyValue label="Owner">{feature?.owner ?? '-'}</KeyValue>
                 <KeyValue label="Tag"><TagChips tags={feature?.tags ?? []} /></KeyValue>
                 <KeyValue label="Lifecycle">{feature?.lifecycle ?? '-'}</KeyValue>

@@ -66,7 +66,7 @@ export function RegistryListPage({ items, notice, onCloseNotice, onOpen, onRegis
           <section>
             <h3>Search</h3>
             <label className="search-box">
-              <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1) }} placeholder="Feature/Baseline ID, 명칭 검색" aria-label="Feature 검색" />
+              <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1) }} placeholder="Feature/BOM ID, 명칭 검색" aria-label="Feature 검색" />
               <span aria-hidden><SearchGlyph /></span>
             </label>
           </section>
@@ -161,7 +161,7 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
           <h2 className="fp-card-title">상세 정보</h2>
           <dl className="fp-kv">
             <KeyValue label="Feature 버전">{item.version}</KeyValue>
-            <KeyValue label="BOM Baseline ID">
+            <KeyValue label="BOM ID">
               {item.baselineId.startsWith('BL-')
                 ? <BomLink baselineId={item.baselineId}>{item.baselineId}</BomLink>
                 : item.baselineId === '미발급'
