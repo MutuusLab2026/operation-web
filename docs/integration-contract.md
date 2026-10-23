@@ -125,21 +125,23 @@ IVI 서버(`001_IVI/ivi-app-mock-trigger-3d-2026-10-14`)가 Jetson의 `http://19
 
 ## IVI 이벤트 (A/B Test·RC카 미연동)
 
-A/B 정책을 활성화하면 Operation Web이 화면을 나눈 두 IVI 서버(IVI Mock `ivi-app-mock-trigger-3d-ab-2026-10-15` 이후)에 `a`(2D)·`b`(3D) 이벤트를 동시에 직접 보낸다(운영자 요청, 2026-10-16 / 두 서버로 분리 2026-10-20). RC카 연결이 `connected`가 아닐 때는 기능제어·Kill Switch 시나리오를 진행하는 B(3D) 서버에 정책 배포 `offer`, Kill Switch 요청 `notification`을 직접 보낸다(운영자 요청, 2026-10-20). 구현: `src/adapters/iviTriggerAdapter.ts`.
+A/B 정책을 활성화하면 Operation Web은 IVI dispatcher 제어 포트(기본 `4176`)로 `ab`와 대상군 배분 비율(`ratio`)을 보낸다. dispatcher가 IVI 9대에 A/B를 배정하고 `start` + `view`를 동시에 보낸다. 이미 주행 중이면 먼저 reset한 뒤 새 비율로 다시 출발한다. 구버전 IVI 호환을 위해 `4174`/`4175`의 `a`/`b` 방식도 fallback으로 남긴다. RC카 연결이 `connected`가 아닐 때는 기능제어·Kill Switch 시나리오를 진행하는 B(3D) 서버에 정책 배포 `offer`, Kill Switch 요청 `notification`을 직접 보낸다. 구현: `src/adapters/iviTriggerAdapter.ts`.
 
 | 항목 | 값 |
 | --- | --- |
-| 주소 | A(2D)는 `IVI A(2D) 서버 주소`에 설정한 주소(기본 `http://127.0.0.1:4174/mock/trigger`), B(3D)는 같은 호스트의 다른 포트(기본 4175, `RC카 연결 설정`의 `IVI B(3D) 서버 포트` 또는 웹 주소 끝 `?ivib=포트`로 변경)다. `offer`·`notification`도 B(3D) 주소로 보낸다. IVI를 다른 기기에서 띄우면 IVI 시작 로그의 `trigger from network` 주소를 `RC카 연결 설정`의 `IVI A(2D) 서버 주소`(또는 웹 주소 끝 `?ivi=IP[:포트]`)에 넣는다. 브라우저에 저장 |
-| 방식·본문 | `POST`, `Content-Type: application/json`, `{"event":"a" \| "b" \| "offer" \| "notification"}` |
-| 보내는 시점 | `a`·`b`: A/B 정책 상세의 `정책 활성화`(A·B 두 서버에 동시에 보냄, RC카에는 보내지 않음, 운영자 요청 2026-10-20)<br>`offer`: Policy 상세의 `정책 배포 승인 요청` 완료 시 RC카 연결이 `connected`가 아닐 때 B 서버로<br>`notification`: Kill Switch 상세의 `Kill Switch 요청` 확인 시 RC카 연결이 `connected`가 아닐 때 B 서버로 |
-| 응답 | 성공 `200 {"status":"ok","state":"..."}`, IVI가 그 이벤트를 받을 수 없는 화면이면 `409`(`a`·`b`·`offer`는 초기 화면, `notification`은 주행 중에만 받음. A 서버에 `b`, B 서버에 `a`를 보내면 `409`), 잘못된 event `400`(`ab` 포함) |
-| IVI 동작 | `a`: A 서버(2D 지도) 전체 화면으로 코스 처음부터 주행<br>`b`: B 서버(3D) 전체 화면으로 코스 처음부터 주행<br>`offer`: 체험권 배너 표시<br>`notification`: 정차 안내 표시 |
-| 조건 | IVI 서버가 켜져 있고 브라우저에서 그 주소로 닿을 것 |
+| 주소 | A/B: 같은 호스트의 dispatcher 제어 포트 `4176`(`http://<IVI>:4176/mock/trigger`). `offer`·`notification`: B(3D) `4175`. IVI 주소는 `RC카 연결 설정`의 `IVI A(2D) 서버 주소`(또는 웹 주소 끝 `?ivi=IP[:포트]`)에서 host를 가져온다. 브라우저에 저장 |
+| 방식·본문 | `POST`, `Content-Type: application/json`, `{"event":"ab","ratio":{"a":70,"b":30}}` (ratio는 퍼센트, 합 100). 구버전 fallback은 `{"event":"a"}` / `{"event":"b"}` |
+| 보내는 시점 | `ab`: A/B 정책 상세의 `정책 활성화`(RC카에는 보내지 않음)<br>`offer`: Policy 상세의 `정책 배포 승인 요청` 완료 시 RC카 연결이 `connected`가 아닐 때 B 서버로<br>`notification`: Kill Switch 상세의 `Kill Switch 요청` 확인 시 RC카 연결이 `connected`가 아닐 때 B 서버로 |
+| 응답 | 성공 `200`, `delivered`/`failed`/`results`. `ratio` 오류·`ab` 미지원은 `400`, 화면 상태가 맞지 않으면 `409`, 일부 화면 실패는 `502` |
+| IVI 동작 | dispatcher가 9대에 A/B를 배정하고 A는 2D, B는 3D로 **동시에** 출발한다. 이미 주행 중이면 먼저 reset한다. 50/50 → 5/4, 70/30 → 6/3, 0/100 → 0/9. `reset`은 다시 2D. 구버전은 `a`/`b` entry로 fallback |
+| 조건 | IVI dispatcher와 화면 서버가 켜져 있고 브라우저에서 그 주소로 닿을 것 |
 
 - 브라우저가 직접 보내므로 Operation Web을 다른 서버(예: 사내 프록시 주소)에서 열어도 요청은 발표 PC의 127.0.0.1로 간다.
-- 다른 출처 요청이라 IVI 서버가 CORS를 허용해야 하며, 2026-10-15 전달본은 `/mock/trigger`와 `/health`에 CORS(사설망 접근 포함)를 허용한다. A/B를 두 서버로 나눈 전달본은 `a`·`b`만 받고 `ab`는 `400`이다. 2026-10-14 전달본에는 A/B 이벤트와 CORS가 없어 동작하지 않는다.
+- 다른 출처 요청이라 IVI 서버가 CORS를 허용해야 한다. dispatcher 제어 포트(`4176`)와 `/mock/trigger`·`/health`에 CORS(사설망 접근 포함)를 허용한다.
 - Operation Web을 `https://`(예: 사내 프록시 주소)로 열면 브라우저가 `http://<IP>` 요청을 막을 수 있다(`127.0.0.1`은 허용).
-- 실패(IVI 꺼짐, 409, CORS 거부)해도 웹 시연은 그대로 진행하고 브라우저 콘솔에만 `[IVI] <event> 이벤트 실패`(A/B는 `[IVI] A/B 이벤트 실패`)를 남긴다.
+- `ab`가 `400`/`404`/`405`이거나 제어 포트에 닿지 않으면 기존 `a`/`b` entry로 fallback한다. 실패해도 웹 시연은 그대로 진행하고 브라우저 콘솔에만 `[IVI] A/B 비율 전달 실패`를 남긴다.
+- IVI 9대는 사용자 9명이 아니라 화면 9개다. `ratio`는 화면 A/B 대수의 **시각적 근사**이며, 50/50은 5/4, 70/30은 6/3처럼 9대 단위로 반올림된다. Unleash의 사용자별 Variant 평가를 IVI에 그대로 전달하는 연동은 범위 밖이다.
+- Unleash가 꺼져 있어도 Web의 Mock A/B 정책 weight를 그대로 사용하므로 `ab` 비율 전송은 동작한다.
 
 ## A/B Test (Unleash)
 
@@ -159,7 +161,7 @@ A/B Test 화면은 Unleash(로컬 Docker, `unleash/docker-compose.yml`, Unleash 
 | 활성화 / 비활성화 | `production` 환경 켜기 / 끄기 |
 
 - Unleash가 응답하지 않으면 같은 동작을 하는 Mock으로 진행하고 화면에 `시연용 데이터(Unleash 미연결)`를 표시한다. Mock은 데모 초기화로 비워진다.
-- 정책을 활성화하면(등록과 함께 또는 상세의 `정책 활성화`) RC카에는 이벤트를 보내지 않고 IVI의 2D·3D 두 서버에 `a`·`b`를 동시에 보낸다(운영자 요청, 2026-10-20).
+- 정책을 활성화하면(등록과 함께 또는 상세의 `정책 활성화`) RC카에는 이벤트를 보내지 않고 IVI dispatcher(`4176`)로 `ab` + ratio를 보낸다. dispatcher가 9대에 A/B를 배정해 동시에 출발시키고, 구버전은 `a`/`b` entry로 fallback한다.
 - 차량(IVI)이 Unleash에서 Variant를 받아 화면을 바꾸는 연동(SDK·Frontend API, 클라이언트 토큰)은 이 저장소 범위가 아니며 정하지 않았다.
 
 ## ALM 요구사항 연결 (화면만, 2026-10-19)
