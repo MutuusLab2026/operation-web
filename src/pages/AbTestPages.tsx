@@ -124,9 +124,9 @@ export function AbTestListPage({ featureName, notice, onCloseNotice, onOpen, onA
                   <td>{policy.createdAt}</td>
                 </tr>
               ))}
-              {policies === null && <tr><td colSpan={8} className="muted" style={{ textAlign: 'center', padding: 48 }}>A/B 정책을 불러오는 중…</td></tr>}
+              {policies === null && <tr><td colSpan={7} className="muted" style={{ textAlign: 'center', padding: 48 }}>A/B 정책을 불러오는 중…</td></tr>}
               {policies !== null && !rows.length && (
-                <tr><td colSpan={8} className="muted" style={{ textAlign: 'center', padding: 48 }}>{policies.length ? '조건에 해당하는 정책이 없습니다.' : '등록된 A/B 정책이 없습니다. 정책 추가로 등록하세요.'}</td></tr>
+                <tr><td colSpan={7} className="muted" style={{ textAlign: 'center', padding: 48 }}>{policies.length ? '조건에 해당하는 정책이 없습니다.' : '등록된 A/B 정책이 없습니다. 정책 추가로 등록하세요.'}</td></tr>
               )}
             </tbody>
           </table>

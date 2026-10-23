@@ -342,7 +342,6 @@
 .ab-table th:nth-child(3) { width: 170px; }
 .ab-table th:nth-child(5) { width: 130px; }
 .ab-table th:nth-child(6), .ab-table th:nth-child(7) { width: 80px; }
-.ab-table th:nth-child(8) { width: 100px; }
 .ab-table td:first-child, .ab-table td:nth-child(5) { white-space: nowrap; }
 
 /* Kill Switch (2026-10-14 디자인): 메인(상단 카드 3개, 이상 감지·승인 요청 표, 배포 중·위험도 분포)과 상세(진행 현황, 확인 팝업) */
