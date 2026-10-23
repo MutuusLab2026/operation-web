@@ -9,7 +9,7 @@ import {
 import type { BomItem } from '../domain/bom'
 import {
   KILL_APPROVER_DEPT_LABEL, KILL_APPROVER_OPTIONS, KILL_DEFAULT_ACTION, KILL_PROGRESS_TIME, KILL_SWITCH_MONTH_DIFF,
-  KILL_SWITCH_MONTH_DONE, KILL_SWITCH_MONTH_LABEL, killDetails, killProgress, killRiskDistribution,
+  KILL_SWITCH_MONTH_DONE, KILL_SWITCH_MONTH_LABEL, killDetails, killProgress,
 } from '../mocks/killSwitchFixtures'
 
 const RISK_COLOR: Record<KillRisk, string> = { 긴급: '#f0605d', 높음: '#ffcf54', 낮음: '#9ec0f7' }
@@ -37,27 +37,41 @@ const DATE_FILTERS = [
   { value: '30', label: '최근 30일' },
 ] as const
 
+const RISK_VIEWS = ['전체', 'Feature 이상 감지', '담당자 검토', '배포 완료'] as const
+type RiskView = (typeof RISK_VIEWS)[number]
+
+const matchesRiskView = (item: KillItem, view: RiskView) => {
+  if (view === '전체') return true
+  if (view === 'Feature 이상 감지') return item.status === '이상 감지'
+  if (view === '담당자 검토') return isKillAwaitingApproval(item)
+  return item.status === '배포 완료'
+}
+
 const daysBefore = (date: string, days: number) => {
   const [y, m, d] = date.split('-').map(Number)
   const value = new Date(y, m - 1, d - days)
   return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`
 }
 
-function RiskDonut() {
-  const total = killRiskDistribution.reduce((sum, entry) => sum + entry.count, 0)
+function RiskDonut({ items }: { items: KillItem[] }) {
+  const distribution = useMemo(
+    () => (['긴급', '높음', '낮음'] as KillRisk[]).map((risk) => ({ risk, count: items.filter((item) => item.risk === risk).length })),
+    [items],
+  )
+  const total = distribution.reduce((sum, entry) => sum + entry.count, 0)
   const radius = 54
   const circumference = 2 * Math.PI * radius
   // 각 구간의 길이와 시작 위치(앞 구간 길이의 합). 원은 디자인처럼 위쪽부터 높음 → 긴급 → 낮음 순으로 그린다.
   const drawOrder: KillRisk[] = ['높음', '긴급', '낮음']
-  const ordered = drawOrder.map((risk) => killRiskDistribution.find((entry) => entry.risk === risk)).filter((entry) => entry !== undefined)
-  const segments = ordered.map((entry, index) => ({
+  const ordered = drawOrder.map((risk) => distribution.find((entry) => entry.risk === risk)).filter((entry) => entry !== undefined)
+  const segments = total === 0 ? [] : ordered.map((entry, index) => ({
     entry,
     length: (entry.count / total) * circumference,
     start: ordered.slice(0, index).reduce((sum, prev) => sum + (prev.count / total) * circumference, 0),
   }))
   return (
     <div className="ks-donut">
-      <svg viewBox="0 0 160 160" role="img" aria-label={`위험도 분포 전체 ${total}건`}>
+      <svg viewBox="0 0 160 160" role="img" aria-label={`위험도 분포 ${total}건`}>
         {segments.map(({ entry, length, start }) => (
           <circle key={entry.risk} cx="80" cy="80" r={radius} fill="none" stroke={RISK_COLOR[entry.risk]} strokeWidth="32"
             strokeDasharray={`${length} ${circumference - length}`} strokeDashoffset={-start} transform="rotate(-90 80 80)" />
@@ -66,8 +80,8 @@ function RiskDonut() {
         <text x="80" y="98" className="ks-donut-total">{total}</text>
       </svg>
       <ul className="ks-legend">
-        {killRiskDistribution.map((entry) => (
-          <li key={entry.risk}><i style={{ background: RISK_COLOR[entry.risk] }} /><span>{entry.risk}</span><b>{entry.count}건({Math.round((entry.count / total) * 100)}%)</b></li>
+        {distribution.map((entry) => (
+          <li key={entry.risk}><i style={{ background: RISK_COLOR[entry.risk] }} /><span>{entry.risk}</span><b>{entry.count}건({total ? Math.round((entry.count / total) * 100) : 0}%)</b></li>
         ))}
       </ul>
     </div>
@@ -91,6 +105,8 @@ export function KillSwitchMainPage({ state, featureOf, notice, onCloseNotice, on
   const [risk, setRisk] = useState('')
   const [date, setDate] = useState('')
   const [status, setStatus] = useState('')
+  const [riskView, setRiskView] = useState<RiskView>('전체')
+  const riskItems = useMemo(() => state.items.filter((item) => matchesRiskView(item, riskView)), [state.items, riskView])
 
   const visibleRequests = useMemo(() => {
     const text = query.trim().toLowerCase()
@@ -198,9 +214,11 @@ export function KillSwitchMainPage({ state, featureOf, notice, onCloseNotice, on
           <div className="ks-divider" />
           <div className="ks-side-head">
             <h2>위험도 분포</h2>
-            <select className="ks-select plain" aria-label="위험도 분포 기간" defaultValue="전체"><option>전체</option></select>
+            <select className="ks-select plain" aria-label="위험도 분포 필터" value={riskView} onChange={(event) => setRiskView(event.target.value as RiskView)}>
+              {RISK_VIEWS.map((view) => <option key={view} value={view}>{view}</option>)}
+            </select>
           </div>
-          <RiskDonut />
+          <RiskDonut items={riskItems} />
         </section>
       </div>
     </main>
