@@ -13,6 +13,8 @@ export type ApprovalSnapshot = {
   approvedInDemo: ApprovedInDemo[]
   // 승인 요청을 보낸 순서(최근이 앞). MY APPROVAL의 NEW APPROVAL 카드를 이 순서로 맨 앞에 둔다. 없으면 받는 창의 값을 유지한다.
   requested?: ApprovalRequestKey[]
+  // 마지막으로 상태가 바뀐 시각(ms). 여러 창이 동시에 응답할 때 오래된 스냅샷을 무시하는 데 쓴다.
+  updatedAt?: number
 }
 
 // date: 승인 요청을 보낸 날(승인하기 화면의 요청일·Gate 판정일)
@@ -37,6 +39,8 @@ const channel = open()
 
 export const requestSnapshot = () => channel?.postMessage({ type: 'need' } satisfies ApprovalMessage)
 export const shareSnapshot = (snapshot: ApprovalSnapshot) => channel?.postMessage({ type: 'snapshot', snapshot } satisfies ApprovalMessage)
+// 상태가 바뀐 시각을 붙인다. 이 시각보다 오래된 스냅샷은 받는 창에서 무시한다.
+export const stampSnapshot = (snapshot: ApprovalSnapshot): ApprovalSnapshot & { updatedAt: number } => ({ ...snapshot, updatedAt: Date.now() })
 
 export const subscribeApprovalSync = (handlers: { onNeed: () => void; onSnapshot: (snapshot: ApprovalSnapshot) => void }) => {
   if (!channel) return () => {}

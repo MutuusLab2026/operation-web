@@ -531,34 +531,15 @@
 .ma-approve-btn.light { background: #e9eef8; color: #1a3f8c; }
 .ma-approve-btn.light:hover { background: #dbe4f5; }
 
-/* MY APPROVAL / Lifecycle history: Lifecycle 전이와 9 Gate Record를 한 표에 시간 순서로 보여 준다(2026-10-23 전달 이미지) */
-.ma-lifecycle { margin-top: 24px; }
-.lh-section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; }
-.lh-section-head .ma-title { margin-bottom: 4px; }
-.lh-section-sub { margin: 0 0 14px; font-size: 13px; color: #8a94a6; }
-.lh-legend { display: flex; gap: 6px; padding-bottom: 14px; }
-.lh-legend span, .lh-status { display: inline-flex; align-items: center; justify-content: center; min-width: 42px; padding: 2px 7px; border-radius: 3px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-.lh-legend .pass, .lh-status.pass { background: #e8f7ee; color: #1e9e57; }
-.lh-legend .fail, .lh-status.fail { background: #fdecec; color: #d64545; }
-.lh-legend .warning, .lh-status.warning { background: #fff3e0; color: #c47b00; }
-.lh-legend .pending, .lh-status.pending { background: #f2f4f7; color: #98a2b3; }
+/* Lifecycle history: Lifecycle 전이와 9 Gate Record를 한 표에 시간 순서로 보여 준다(2026-10-23 전달 이미지) */
+.lh-status { display: inline-flex; align-items: center; justify-content: center; min-width: 42px; padding: 2px 7px; border-radius: 3px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.lh-status.pass { background: #e8f7ee; color: #1e9e57; }
+.lh-status.fail { background: #fdecec; color: #d64545; }
+.lh-status.warning { background: #fff3e0; color: #c47b00; }
+.lh-status.pending { background: #f2f4f7; color: #98a2b3; }
 
-.lh-features { display: grid; gap: 26px; }
-.lh-block { min-width: 0; }
-.lh-head { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 22px 28px; border-radius: 10px; background: #fff; box-shadow: 0 1px 3px rgba(16, 24, 40, 0.07); }
-.lh-head-main { min-width: 0; }
-.lh-head-title { display: flex; align-items: baseline; gap: 8px; }
-.lh-head-id { padding: 0; border: 0; background: none; font: inherit; font-size: 22px; font-weight: 700; color: #1a202c; cursor: pointer; }
-.lh-head-id:hover { text-decoration: underline; }
-.lh-head-ver { font-size: 12px; color: #7a8699; }
-.lh-head-name { margin: 5px 0 0; font-size: 16px; font-weight: 600; color: #1a202c; }
-.lh-meta { display: flex; align-items: flex-start; gap: 36px; margin: 0; flex: none; }
-.lh-meta dt { margin-bottom: 6px; font-size: 12px; font-weight: 400; color: #8a94a6; }
-.lh-meta dd { margin: 0; font-size: 14px; font-weight: 500; color: #2d3748; }
-.lh-meta-applied dd { white-space: nowrap; }
 .lh-current { display: inline-block; padding: 2px 8px; border-radius: 4px; background: #eef0ff; color: #4747d1; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
 
-.lh-card { margin-top: 14px; padding: 22px 28px 10px; border-radius: 10px; background: #fff; box-shadow: 0 1px 3px rgba(16, 24, 40, 0.07); }
 .lh-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .lh-col-step { width: 230px; }
 .lh-col-input { width: 210px; }
@@ -634,6 +615,11 @@
 .lh-row-life.pending td { color: #98a2b3; }
 .lh-row-life.pending .lh-step-name { color: #98a2b3; }
 .lh-badge.life.pending { background: #f2f4f7; border-color: #e4e7ec; color: #98a2b3; }
+/* 아직 판정 전인 Gate 행도 Lifecycle과 같은 회색 처리 */
+.lh-row-gate.pending td { color: #98a2b3; }
+.lh-row-gate.pending .lh-step-name { color: #98a2b3; }
+.lh-row-gate.pending .lh-badge.gate { background: #f2f4f7; border-color: #e4e7ec; color: #98a2b3; }
+.lh-row-gate.pending .lh-folder-arrow { color: #b8c0cc; }
 
 /* Gate 행의 화살표: Gate Record(판정 증적)를 하위에 펼친다 */
 .lh-gate-toggle { gap: 7px; cursor: pointer; }
@@ -654,9 +640,6 @@
 .lh-approval-table .lh-table { min-width: 860px; }
 
 @media (max-width: 1180px) {
-  .lh-head { flex-direction: column; align-items: flex-start; }
-  .lh-meta { flex-wrap: wrap; gap: 24px; }
-  .lh-card { overflow-x: auto; }
   .lh-table { min-width: 920px; }
   .ma-approve-history-head { flex-direction: column; align-items: flex-start; gap: 4px; }
   .ma-approve-history-head p { text-align: left; }

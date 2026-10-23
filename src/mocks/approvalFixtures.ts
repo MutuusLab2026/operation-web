@@ -3,6 +3,7 @@
 // - `RECENT APPROVAL`: 이미지의 구성(Catalog·Feature 섞임)대로 데이터셋의 RELEASED Catalog·Feature를 골랐다.
 //   데이터셋에 승인일이 없어 날짜는 시연용 값이다.
 // - `WEEKLY APPROVAL`: 데이터셋에 주간 승인 건수가 없어 이미지 값을 쓴다(이번주 Feature는 시연 중 승인한 건수만큼 더한다).
+//   주차 라벨(저번주·이번주)은 화면을 연 날짜의 KST 기준 월~일 범위로 계산한다.
 // - 승인하기의 Gate Record: Control Plane 사양서 v0.2 기준 정의 승인 Gate(G1 Feature·G2 Requirement·G3 Variant)를
 //   mocks/gateRecordFixtures.ts에서 데이터셋 Gate Record로 보여 준다.
 export type ApprovalHistoryKey =
@@ -19,8 +20,8 @@ export const approvalHistoryKeys: ApprovalHistoryKey[] = [
 ]
 
 export const weeklyApprovals = [
-  { label: '저번주', feature: 33, catalog: 17 },
-  { label: '이번주', feature: 18, catalog: 24 },
+  { feature: 33, catalog: 17 },
+  { feature: 18, catalog: 24 },
 ]
 
 // MY APPROVAL·승인하기 화면에서 상단에 보이는 사용자(승인자). 요청자(김피처·김상품)와 구분하려고 이 화면들에서만 바꿔 보여 준다
