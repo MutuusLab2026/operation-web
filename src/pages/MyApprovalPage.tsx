@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { toDotDate } from '../domain/demoClock'
+import { recentWeekLabels, toDotDate } from '../domain/demoClock'
 import { BomLink, Modal, Notice } from '../components/ui'
 import type { Catalog } from '../domain/catalog'
 import { initialCatalogs } from '../mocks/catalogFixtures'
@@ -54,7 +54,12 @@ export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs
   const recent = [...approvedInDemo, ...fromData].slice(0, 6)
   const approvedFeatures = approvedInDemo.filter((row) => row.kind === 'FEAT').length
   const approvedCatalogs = approvedInDemo.length - approvedFeatures
-  const weekly = weeklyApprovals.map((week, index) => (index === weeklyApprovals.length - 1 ? { ...week, feature: week.feature + approvedFeatures, catalog: week.catalog + approvedCatalogs } : week))
+  const weekLabels = recentWeekLabels()
+  const weekly = weeklyApprovals.map((week, index) => ({
+    label: weekLabels[index],
+    feature: week.feature + (index === weeklyApprovals.length - 1 ? approvedFeatures : 0),
+    catalog: week.catalog + (index === weeklyApprovals.length - 1 ? approvedCatalogs : 0),
+  }))
 
   return (
     <main className="fp-main ma-main">
