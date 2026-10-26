@@ -32,7 +32,7 @@ import { RegistryDetailPage, RegistryListPage, RegistryRegisterPage } from './pa
 import { BomNavProvider, type BomNav } from './bomNav'
 import { CatalogRegisterForm } from './pages/CatalogRegisterPage'
 import { UnleashConsolePage } from './pages/UnleashConsolePage'
-import { ApprovalPanel, CatalogApprovalPanel, MyApprovalPage, type RecentApproval } from './pages/MyApprovalPage'
+import { ApprovalPanel, BomApprovalView, CatalogApprovalPanel, MyApprovalPage, type RecentApproval } from './pages/MyApprovalPage'
 import { LifecycleHistoryPage } from './components/GateRecordPanel'
 import { isApprovalWindow, nextApprovalWindowName, requestSnapshot, shareSnapshot, stampSnapshot, subscribeApprovalSync, type ApprovalRequestKey, type ApprovalSnapshot, type ApprovedInDemo } from './adapters/approvalSync'
 import { DEFAULT_APPROVER } from './mocks/figmaFixtures'
@@ -316,6 +316,11 @@ function App() {
   const isDemoFeature = (item: RegistryItem) => !initialFeatureIds.has(item.featureId)
   const demoFeatureOf = (featureId: string) => registryItems.find((entry) => entry.featureId === featureId && isDemoFeature(entry))
   const nextBaselineId = getNextBaselineId([...bomItems.map((entry) => entry.baselineId), ...registryItems.map((entry) => entry.baselineId), ...liveBom.map((entry) => entry.baselineId)])
+  const usedBaselineIds = new Set([...bomItems.map((entry) => entry.baselineId), ...registryItems.map((entry) => entry.baselineId), ...liveBom.map((entry) => entry.baselineId)])
+  // 시연 시나리오의 첫 BOM 등록은 CAT-00019 구성 Baseline과 같은 BL-00028을 쓴다.
+  const nextApprovalBaselineId = usedBaselineIds.has(DEMO_BASELINE_ID) ? nextBaselineId : DEMO_BASELINE_ID
+  // 정의 승인(APPROVED)을 마쳤지만 아직 BOM ID가 없는 Feature가 BOM 승인 대상이다.
+  const bomPending = registryItems.filter((entry) => entry.lifecycle !== 'PROPOSED' && !entry.baselineId.startsWith('BL-'))
 
   // 없는 항목의 주소(새로고침으로 시연 데이터가 사라진 경우 등)는 해당 메뉴의 목록 화면으로 돌린다.
   const route: Route = (() => {
@@ -409,6 +414,21 @@ function App() {
       approvedInDemo: [{ kind: 'FEAT', key, date: todayText() }, ...approvedInDemo],
     })
     setNotice(`${target.name}(${target.featureId}) 정의 승인을 완료했습니다. Lifecycle이 PROPOSED에서 APPROVED로 바뀌었습니다.`)
+  }
+
+  // BOM 승인(BOM 승인자): 정의 승인을 마친 Feature에 BOM ID를 발급하고 BOM 목록에 Snapshot을 추가한다.
+  // Lifecycle은 바꾸지 않는다.
+  const registerBom = (key: string) => {
+    const target = registryItems.find((entry) => entry.key === key && entry.lifecycle !== 'PROPOSED' && !entry.baselineId.startsWith('BL-'))
+    if (!target) return
+    const updated: RegistryItem = { ...target, baselineId: nextApprovalBaselineId }
+    applySnapshot({
+      registryItems: registryItems.map((entry) => (entry.key === key ? updated : entry)),
+      liveBom: [toBomItem(updated), ...liveBom],
+      catalogs,
+      approvedInDemo,
+    })
+    setNotice(`${target.name}(${target.featureId})에 ${nextApprovalBaselineId} BOM ID를 발급하고 BOM 목록에 반영했습니다. Lifecycle은 ${target.lifecycle}로 유지됩니다.`)
   }
   // 상단 사용자: 승인하기는 그 Feature의 승인자, MY APPROVAL 목록은 기본 Feature 승인자(박승인), 그 밖은 화면별 로그인 사용자.
   const headerUser = route.name === 'approval-detail'
@@ -722,7 +742,7 @@ function App() {
       case 'ab-console':
         return <UnleashConsolePage />
       case 'my-approval':
-        return <MyApprovalPage requested={requested} proposed={registryItems.filter((item) => item.lifecycle === 'PROPOSED')} catalogs={catalogs} approvedInDemo={recentApprovedInDemo} proposedCatalogs={catalogs.filter((catalog) => catalog.lifecycle === 'PROPOSED')} onOpenCatalog={(id) => go({ name: 'catalog-approval', id })} notice={notice} onCloseNotice={() => setNotice('')} onOpen={(key) => go({ name: 'approval-detail', key })} />
+        return <MyApprovalPage requested={requested} proposed={registryItems.filter((item) => item.lifecycle === 'PROPOSED')} catalogs={catalogs} approvedInDemo={recentApprovedInDemo} bomPending={bomPending} proposedCatalogs={catalogs.filter((catalog) => catalog.lifecycle === 'PROPOSED')} onOpenCatalog={(id) => go({ name: 'catalog-approval', id })} onOpenBom={(key) => go({ name: 'bom-approval', key })} notice={notice} onCloseNotice={() => setNotice('')} onOpen={(key) => go({ name: 'approval-detail', key })} />
       case 'approval-detail': {
         const item = registryItems.find((entry) => entry.key === route.key)
         const back = () => go({ name: 'my-approval' })
@@ -730,6 +750,21 @@ function App() {
           <RegistryDetailPage item={item} notice={notice} onCloseNotice={() => setNotice('')} onBack={back}
             crumbs={[{ label: 'MY APPROVAL', onClick: back }, { label: 'Registry 상세' }]}
             topPanel={<ApprovalPanel item={item} requestedAt={requestedOn('FEAT', item.key)} onApprove={() => approveFromMyApproval(item.key)} />} />
+        ) : null
+      }
+      case 'bom-approval': {
+        const item = registryItems.find((entry) => entry.key === route.key)
+        const back = () => go({ name: 'my-approval' })
+        return item ? (
+          <BomApprovalView
+            item={item}
+            requestedAt={requestedOn('FEAT', item.key)}
+            nextBaselineId={nextApprovalBaselineId}
+            notice={notice}
+            onCloseNotice={() => setNotice('')}
+            onBack={back}
+            onRegister={() => registerBom(item.key)}
+          />
         ) : null
       }
       case 'catalog-approval': {

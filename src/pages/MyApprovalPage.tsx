@@ -1,15 +1,16 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { recentWeekLabels, toDotDate } from '../domain/demoClock'
-import { BomLink, Modal, Notice } from '../components/ui'
+import { BomLink, Breadcrumb, Modal, Notice } from '../components/ui'
 import type { Catalog } from '../domain/catalog'
 import { initialCatalogs } from '../mocks/catalogFixtures'
 import type { RegistryItem } from '../domain/registry'
 import { approvalHistoryKeys, weeklyApprovals } from '../mocks/approvalFixtures'
-import { approvalGateItems, formatGateDate } from '../mocks/gateRecordFixtures'
+import { approvalGateItems, buildLifecycleHistory, formatGateDate } from '../mocks/gateRecordFixtures'
 import { bomItems } from '../mocks/bomFixtures'
 import { REGISTERED_DATE, createInitialRegistryItems } from '../mocks/registryFixtures'
 import { FEATURE_USER, PRODUCT_USER } from '../mocks/userFixtures'
-import { LifecycleHistoryTable } from '../components/GateRecordPanel'
+import { LifecycleHistoryTable, criterionLabel } from '../components/GateRecordPanel'
+import { FeatureProperties, type WorkspaceFeature } from '../components/LifecycleGateWorkspace'
 
 // MY APPROVAL: 내가 승인할 요청(NEW APPROVAL), 최근 승인(RECENT APPROVAL), 주간 승인 건수(WEEKLY APPROVAL).
 // 2026-10-16 전달 이미지 기준. 헤더 메뉴에는 아직 넣지 않고 상단 사용자 메뉴에서 임시로 연다.
@@ -22,16 +23,18 @@ const initialCatalogIds = new Set(initialCatalogs.map((catalog) => catalog.id))
 
 type ApprovalCard = { kind: 'FEAT' | 'CAT'; key: string; id: string; version: string; name: string; requester: string; team: string; isNew: boolean }
 
-export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs, approvedInDemo, notice, onCloseNotice, onOpen, onOpenCatalog }: {
+export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs, approvedInDemo, bomPending, notice, onCloseNotice, onOpen, onOpenCatalog, onOpenBom }: {
   requested: { kind: 'FEAT' | 'CAT'; key: string; date: string }[] // 승인 요청을 보낸 순서(최근이 앞): 이 순서로 카드 맨 앞에 둔다
   proposed: RegistryItem[] // Registry의 PROPOSED Feature(최근 등록이 앞)
   proposedCatalogs: Catalog[] // PROPOSED 상품(최근 등록이 앞)
   catalogs: Catalog[]
   approvedInDemo: (RecentApproval & { kind: 'FEAT' | 'CAT' })[] // 시연 중 승인한 건(최근이 앞)
+  bomPending: RegistryItem[] // 정의 승인은 끝났지만 BOM ID가 아직 없는 Feature
   notice: string
   onCloseNotice: () => void
   onOpen: (key: string) => void
   onOpenCatalog: (id: string) => void
+  onOpenBom: (key: string) => void
 }) {
   const allCards: ApprovalCard[] = [
     ...proposedCatalogs.map((catalog) => ({ kind: 'CAT' as const, key: catalog.id, id: catalog.id, version: catalog.version, name: catalog.name, requester: PRODUCT_USER.name, team: PRODUCT_USER.team, isNew: !initialCatalogIds.has(catalog.id) })),
@@ -81,6 +84,26 @@ export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs
           ))}
         </div>
       ) : <div className="fp-card"><div className="fp-empty">받은 승인 요청이 없습니다. Registry 또는 Catalog 상세에서 `승인 요청`을 보내면 여기에 나타납니다.</div></div>}
+
+      {bomPending.length > 0 && (
+        <>
+          <h2 className="ma-title ma-bom-title">BOM APPROVAL <span className="ma-count">{bomPending.length}건</span></h2>
+          <div className="ma-cards" role="list" aria-label="BOM 등록 대기 Feature">
+            {bomPending.map((item) => (
+              <button type="button" className="ma-card" role="listitem" key={item.key} onClick={() => onOpenBom(item.key)} aria-label={`${item.featureId} ${item.name} BOM 등록`}>
+                <span className="ma-card-top">
+                  <span className="ma-card-id">{item.featureId}<span className="ma-ver">v {item.version}</span></span>
+                  <span className="ma-bom-pending">BOM ID 미발급</span>
+                </span>
+                <span className="ma-card-name">{item.name}</span>
+                <span className="ma-card-label">Owner</span>
+                <span className="ma-card-requester">{FEATURE_USER.team}</span>
+                <span className="ma-transition"><b>{item.lifecycle}</b><span className="chev" aria-hidden="true">›</span>BOM 등록</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       <div className="ma-bottom">
         <section>
@@ -145,15 +168,26 @@ function WeeklyChart({ weeks }: { weeks: { label: string; feature: number; catal
 // 작성자가 정의 승인을 요청하면 Topology가 G1~G3를 판정하고(Gate 통과 여부), Feature 승인자가 `승인하기` → 확인 창에서 승인해
 // PROPOSED → APPROVED로 전이한다. Baseline 확정(BOM 승인)은 별도 승인이라 이 화면에 두지 않고, 시연에서는 사용자 메뉴의 `시연 Feature Baseline 확정`으로 한다.
 // requestedAt: 승인 요청을 보낸 날. Gate 판정도 요청 때 이뤄진 것으로 보고 같은 날로 표시한다. 없으면 시연용 고정 값.
-export function ApprovalPanel({ item, requestedAt, onApprove }: {
+export function ApprovalPanel({ item, requestedAt, onApprove, onOpenGateDetail }: {
   item: RegistryItem
   requestedAt?: string
   onApprove: () => void
+  onOpenGateDetail?: (gateId: string) => void
 }) {
   const [confirming, setConfirming] = useState(false)
   const proposed = item.lifecycle === 'PROPOSED'
   const hasBaseline = item.baselineId.startsWith('BL-')
-  const gates = approvalGateItems(item.featureId, item.version, requestedAt)
+  const gates = approvalGateItems(item.featureId, item.version, requestedAt, {
+    owner: item.owner,
+    name: item.name,
+    description: item.description,
+    asil: item.asil,
+    country: item.country,
+    vehicleModel: item.vehicleModel,
+    trim: item.trim,
+    requirementId: item.requirementId,
+    hwVcs: item.hwVcs,
+  })
   return (
     <section className="ma-approve">
       <h2>승인하기</h2>
@@ -170,15 +204,8 @@ export function ApprovalPanel({ item, requestedAt, onApprove }: {
               {gates.map((gate) => (
                 <li key={gate.gateId}>
                   <span>{gate.gateId} {gate.gateName}</span><time>{formatGateDate(gate.judgedAt)}</time>
-                  {/* 체크 표시에 마우스를 올리거나(키보드 포커스) 하면 이 Gate가 무엇을 확인하는지(조건)를 보여 준다. */}
-                  <span className={`${gate.tone === 'pass' ? 'ok' : 'ng'} ma-tip-anchor`} tabIndex={0} aria-label={`${gate.gateId} ${gate.gateName} ${gate.result}: ${gate.checks.join(', ')}`}>
+                  <span className={gate.tone === 'pass' ? 'ok' : 'ng'} tabIndex={0} aria-label={`${gate.gateId} ${gate.gateName} ${gate.result}: ${gate.checks.join(', ')}`}>
                     {gate.tone === 'pass' ? '✓' : '!'}
-                    <span className="ma-tip" role="tooltip">
-                      <em>검증 주체: Topology</em>
-                      <b>{gate.gateId} {gate.gateName} {gate.result === 'PASS' ? '통과' : gate.result}</b>
-                      <ul>{gate.checks.map((check) => <li key={check}>{check}</li>)}</ul>
-                      <small>판정일 {formatGateDate(gate.judgedAt)}</small>
-                    </span>
                   </span>
                 </li>
               ))}
@@ -215,6 +242,7 @@ export function ApprovalPanel({ item, requestedAt, onApprove }: {
           }}
           requestedAt={requestedAt}
           className="lh-approval-table"
+          onOpenGateDetail={onOpenGateDetail}
         />
       </div>
 
@@ -301,5 +329,218 @@ export function CatalogApprovalPanel({ catalog, requestedAt, featureState, onApp
         </Modal>
       )}
     </section>
+  )
+}
+
+const BOM_LIFECYCLE_STEPS = ['PROPOSED', 'APPROVED', 'DEVELOPING', 'VERIFIED', 'RELEASED', 'DEPRECATED', 'RETIRED'] as const
+
+const BomCheckIcon = () => (
+  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+    <path d="M2.2 6.1 4.8 8.7 9.8 3.2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+)
+
+function BomLifecycleProgress({ current }: { current: string }) {
+  const currentIndex = Math.max(0, BOM_LIFECYCLE_STEPS.findIndex((state) => state === current))
+  const progress = currentIndex / (BOM_LIFECYCLE_STEPS.length - 1)
+  return (
+    <section className="lgw-lifecycle-block ma-bom-lifecycle" aria-label="Lifecycle 진행">
+      <div className="lgw-lifecycle-wrap">
+        <div className="lgw-life-track" aria-hidden="true"><span style={{ width: `${progress * 100}%` }} /></div>
+        <ol className="lgw-lifecycle">
+          {BOM_LIFECYCLE_STEPS.map((state, index) => {
+            const reached = index <= currentIndex
+            const active = state === current
+            return (
+              <li key={state} className={`lgw-life-step${reached ? ' reached' : ''}${active ? ' active' : ''}`}>
+                <span className="lgw-life-node">{reached ? <BomCheckIcon /> : index + 1}</span>
+                <span className="lgw-life-copy"><span className="lgw-life-title">{state}</span></span>
+              </li>
+            )
+          })}
+        </ol>
+      </div>
+    </section>
+  )
+}
+
+const approvalFeatureOf = (item: RegistryItem): WorkspaceFeature => ({
+  key: item.key,
+  id: item.featureId,
+  version: item.version,
+  name: item.name,
+  owner: item.owner,
+  registrant: item.registrant,
+  registrantTeam: FEATURE_USER.team,
+  approver: item.approver,
+  baselineId: item.baselineId,
+  tags: item.tags,
+  controlPoints: item.controlPoints,
+  relations: item.relations,
+  requirementLinks: item.requirementLinks,
+  sw: item.sw,
+  description: item.description,
+  asil: item.asil,
+  country: item.country,
+  vehicleModel: item.vehicleModel,
+  trim: item.trim,
+  requirementId: item.requirementId,
+  hwVcs: item.hwVcs,
+  lifecycle: item.lifecycle,
+  registeredAt: item.registeredAt,
+})
+
+// BOM 승인 화면: 정의 승인을 마친 Feature의 Gate/Lifecycle 기록을 확인하고 BOM ID를 발급한다.
+// BOM 등록은 Feature Lifecycle을 바꾸지 않고, BOM 목록에만 새 Snapshot을 추가한다.
+export function BomApprovalView({ item, requestedAt, nextBaselineId, notice, onCloseNotice, onBack, onRegister }: {
+  item: RegistryItem
+  requestedAt?: string
+  nextBaselineId: string
+  notice: string
+  onCloseNotice: () => void
+  onBack: () => void
+  onRegister: () => void
+}) {
+  const [propsOpen, setPropsOpen] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const hasBaseline = item.baselineId.startsWith('BL-')
+  const feature = approvalFeatureOf(item)
+  const gates = approvalGateItems(item.featureId, item.version, requestedAt, {
+    owner: item.owner,
+    name: item.name,
+    description: item.description,
+    asil: item.asil,
+    country: item.country,
+    vehicleModel: item.vehicleModel,
+    trim: item.trim,
+    requirementId: item.requirementId,
+    hwVcs: item.hwVcs,
+  })
+  const lifecycleHistory = buildLifecycleHistory({
+    featureId: item.featureId,
+    version: item.version,
+    lifecycle: item.lifecycle,
+    owner: item.owner,
+    registeredAt: item.registeredAt,
+    requestedAt,
+    name: item.name,
+    description: item.description,
+    asil: item.asil,
+    country: item.country,
+    vehicleModel: item.vehicleModel,
+    trim: item.trim,
+    requirementId: item.requirementId,
+    hwVcs: item.hwVcs,
+  }).filter((group) => group.reached && group.state !== 'PROPOSED')
+
+  return (
+    <main className="fp-main narrow lgw-main ma-bom-main">
+      <Breadcrumb onBack={onBack} items={[{ label: '승인 마스터', onClick: onBack }, { label: '승인 마스터 상세' }]} />
+      <Notice message={notice} onClose={onCloseNotice} />
+
+      <section className="lgw-top-card">
+        <header className="lgw-hero">
+          <div className="lgw-hero-top">
+            <div className="lgw-hero-copy">
+              <div className="lgw-hero-title">
+                <span className="lgw-hero-id">{item.featureId}</span>
+                <span className="lgw-hero-version">v {item.version}</span>
+              </div>
+              <h1>{item.name}</h1>
+              <p>{item.description || 'Feature 설명이 없습니다.'}</p>
+            </div>
+            <dl className="lgw-hero-meta">
+              <div><dt>요청자</dt><dd>{FEATURE_USER.name}<span>{FEATURE_USER.team}</span></dd></div>
+              <div><dt>요청일</dt><dd>{formatGateDate(requestedAt ?? item.registeredAt)}</dd></div>
+              <div><dt>Owner</dt><dd>{FEATURE_USER.team}</dd></div>
+              <div><dt>Status</dt><dd><span className={`lgw-life-badge ${item.lifecycle}`}>{item.lifecycle}</span></dd></div>
+            </dl>
+          </div>
+          <BomLifecycleProgress current={item.lifecycle} />
+        </header>
+        <FeatureProperties feature={feature} open={propsOpen} onToggle={() => setPropsOpen((current) => !current)} />
+      </section>
+
+      <div className="ma-bom-layout">
+        <div className="ma-bom-content">
+          <section className="ma-bom-section">
+            <h2>Gate 이력</h2>
+            <div className="ma-bom-gates">
+              {gates.map((gate) => {
+                const gateNo = Number(gate.gateId.slice(1))
+                return (
+                  <article className="ma-bom-gate" key={gate.gateId}>
+                    <header>
+                      <h3>Gate {gateNo} : {gate.gateName}</h3>
+                      <time>{formatGateDate(gate.judgedAt)}</time>
+                    </header>
+                    <div className="ma-bom-gate-rows">
+                      {(gate.basisItems ?? []).map((basis, index) => (
+                        <div className="ma-bom-gate-row" key={`${basis.criterion}-${index}`}>
+                          <span className="label">{criterionLabel(gate.gateId, basis.criterion)}</span>
+                          <span className="value">{basis.values?.length ? basis.values.join(', ') : basis.value || '-'}</span>
+                          <span className={basis.pass ? 'ok' : basis.warning ? 'warn' : 'muted'}>{basis.pass || basis.warning || '-'}</span>
+                        </div>
+                      ))}
+                      {!gate.basisItems?.length && <div className="ma-bom-gate-empty">아직 판정 전입니다.</div>}
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          </section>
+
+          <section className="ma-bom-section ma-bom-history">
+            <h2>Lifecycle 이력</h2>
+            <div className="ma-bom-life-events">
+              {lifecycleHistory.map((group) => (
+                <article className="ma-bom-life-event" key={group.state}>
+                  <header>
+                    <h3>Lifecycle</h3>
+                    <time>{group.date}{group.owner ? ` · ${group.owner}` : ''}</time>
+                  </header>
+                  <div className="ma-bom-life-row">
+                    <span className="label">변경</span>
+                    <span className="value">{group.state}</span>
+                  </div>
+                </article>
+              ))}
+              {!lifecycleHistory.length && <div className="ma-bom-gate-empty">아직 Lifecycle 이력이 없습니다.</div>}
+            </div>
+          </section>
+        </div>
+
+        <aside className="ma-bom-side">
+          <section className="ma-bom-register">
+            <h2>BOM 등록</h2>
+            {hasBaseline ? (
+              <div className="ma-bom-issued">
+                <span>등록 완료</span>
+                <BomLink baselineId={item.baselineId}>{item.baselineId}</BomLink>
+              </div>
+            ) : (
+              <button type="button" className="fp-btn primary" onClick={() => setConfirming(true)}>등록</button>
+            )}
+          </section>
+        </aside>
+      </div>
+
+      {confirming && (
+        <Modal title="BOM 등록" small onClose={() => setConfirming(false)}>
+          <div className="ma-confirm">
+            <dl>
+              <div><dt>Feature</dt><dd>{item.featureId} {item.name} <span>v {item.version}</span></dd></div>
+              <div><dt>Lifecycle</dt><dd>{item.lifecycle}</dd></div>
+              <div><dt>BOM ID</dt><dd>{item.baselineId} → <b>{nextBaselineId}</b></dd></div>
+            </dl>
+            <p>BOM ID를 발급하고 BOM 목록에 반영합니다. Feature Lifecycle은 변경되지 않습니다.</p>
+          </div>
+          <div className="fp-modal-actions">
+            <button type="button" className="fp-btn light" onClick={() => setConfirming(false)}>취소</button>
+            <button type="button" className="fp-btn primary" onClick={() => { setConfirming(false); onRegister() }}>등록</button>
+          </div>
+        </Modal>
+      )}
+    </main>
   )
 }
