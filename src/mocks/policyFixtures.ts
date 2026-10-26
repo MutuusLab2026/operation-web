@@ -14,30 +14,41 @@ export const POLICY_APPROVER = '박지원 책임연구원'
 
 const salesTypeLabel = (catalog: Catalog) => (catalog.salesType === '구독' ? '구독권' : catalog.salesType === '체험' ? '체험권' : '구매')
 
-const fromCatalog = (catalog: Catalog, index: number): Policy => ({
-  id: `PL-${String(index + 1).padStart(5, '0')}`,
-  name: `${catalog.name} ${salesTypeLabel(catalog)}`,
-  deployState: catalog.lifecycle === 'RELEASED' ? '배포완료' : '미배포',
-  approver: catalog.lifecycle === 'RELEASED' ? POLICY_APPROVER : '--',
-  deployedAt: catalog.lifecycle === 'RELEASED' ? '2026-10-02' : '',
-  catalogId: catalog.id,
-  catalogName: catalog.name,
-  catalogVersion: catalog.version,
-  owner: catalog.owner,
-  tags: catalog.tags,
-  lifecycle: catalog.lifecycle,
-  segments: policySegmentsForCatalog(catalog),
-  provisionRule: '조건 충족 대상',
-  provisionRate: 100,
-  validFrom: catalog.validFrom,
-  validTo: catalog.validTo,
-})
+const featureFlagsFor = (catalog: Catalog, enabled: boolean) => (
+  enabled ? Object.fromEntries(catalog.features.map((feature) => [feature.id, true])) : {}
+)
+
+const fromCatalog = (catalog: Catalog, index: number): Policy => {
+  const deployed = catalog.lifecycle === 'RELEASED'
+  return {
+    id: `PL-${String(index + 1).padStart(5, '0')}`,
+    name: `${catalog.name} ${salesTypeLabel(catalog)}`,
+    deployState: deployed ? '배포완료' : '미배포',
+    enabled: deployed,
+    featureFlags: featureFlagsFor(catalog, deployed),
+    approver: deployed ? POLICY_APPROVER : '--',
+    deployedAt: deployed ? '2026-10-02' : '',
+    catalogId: catalog.id,
+    catalogName: catalog.name,
+    catalogVersion: catalog.version,
+    owner: catalog.owner,
+    tags: catalog.tags,
+    lifecycle: catalog.lifecycle,
+    segments: policySegmentsForCatalog(catalog),
+    provisionRule: '조건 충족 대상',
+    provisionRate: 100,
+    validFrom: catalog.validFrom,
+    validTo: catalog.validTo,
+  }
+}
 
 export const createInitialPolicies = (): Policy[] => {
   const demo: Policy = {
     id: DEMO_POLICY_ID,
     name: 'Beginner Care Pass 1회 체험권',
     deployState: '미배포',
+    enabled: false,
+    featureFlags: {},
     approver: '--',
     deployedAt: '',
     catalogId: 'CAT-00019',

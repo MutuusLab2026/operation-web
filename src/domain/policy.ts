@@ -17,6 +17,8 @@ export type Policy = {
   id: string
   name: string
   deployState: PolicyDeployState
+  enabled: boolean
+  featureFlags: Record<string, boolean>
   approver: string
   deployedAt: string
   catalogId: string

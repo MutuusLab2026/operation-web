@@ -1,0 +1,53 @@
+/* Catalog 상세의 Lifecycle history 확인 링크와 제한 안내 */
+.cl-lifecycle-link { display: flex; justify-content: flex-end; margin-top: 20px; }
+.cl-lifecycle-link button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #4a5468;
+  font-size: 15px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.cl-lifecycle-link button:hover { color: var(--fp-info); }
+
+.cl-constraint {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-radius: 4px;
+  background: #fff7e8;
+  color: #8a5a13;
+  font-size: 13px;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+
+/* Catalog Lifecycle history: Gate 없이 Lifecycle 전이 조건만 보여 준다 */
+.cl-note {
+  margin: 0 0 12px;
+  color: #596780;
+  font-size: 13px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.cl-page-card .cl-constraint { margin: 0 0 16px; }
+
+.cl-table { table-layout: fixed; }
+.cl-col-step { width: 250px; }
+.cl-col-criterion { width: auto; }
+.cl-col-owner { width: 180px; }
+.cl-col-date { width: 110px; }
+.cl-col-status { width: 80px; }
+
+.cl-status-pill { border-radius: 4px; }
+.cl-status-pill.is-proposed { background: #f2f4f7; color: #667085; }
+.cl-status-pill.is-approved { background: #fff2dc; color: #b26a00; }
+.cl-status-pill.is-developing { background: #e8f1ff; color: #1d5bbf; }
+.cl-status-pill.is-verified { background: #e9f7ef; color: #1e7a4a; }
+.cl-status-pill.is-released { background: #e8f7ee; color: #1e9e57; }
+.cl-status-pill.is-default { background: #f2f4f7; color: #667085; }
+
+@media (max-width: 1180px) {
+  .cl-page-card { overflow-x: auto; }
+  .cl-table { min-width: 900px; }
+}

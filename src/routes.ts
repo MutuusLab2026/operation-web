@@ -4,11 +4,14 @@ export type Route =
   | { name: 'registry-list' }
   | { name: 'registry-detail'; key: string }
   | { name: 'registry-lifecycle'; key: string }
+  | { name: 'registry-gate'; key: string; gateId: string }
+  | { name: 'registry-edit'; key: string }
   | { name: 'registry-register' }
   | { name: 'bom-list' }
   | { name: 'bom-detail'; baselineId: string }
   | { name: 'catalog-list' }
   | { name: 'catalog-detail'; id: string }
+  | { name: 'catalog-lifecycle'; id: string; from?: 'approval' }
   | { name: 'catalog-register' }
   | { name: 'policy-list' }
   | { name: 'policy-detail'; id: string }
@@ -20,6 +23,8 @@ export type Route =
   | { name: 'ab-console' }
   | { name: 'my-approval' }
   | { name: 'approval-detail'; key: string }
+  | { name: 'approval-gate'; key: string; gateId: string }
+  | { name: 'bom-approval'; key: string }
   | { name: 'catalog-approval'; id: string }
 
 export const DEFAULT_ROUTE: Route = { name: 'registry-list' }
@@ -29,11 +34,16 @@ export const toPath = (route: Route): string => {
     case 'registry-list': return '/registry'
     case 'registry-detail': return `/registry/${encodeURIComponent(route.key)}`
     case 'registry-lifecycle': return `/registry/${encodeURIComponent(route.key)}/lifecycle`
+    case 'registry-gate': return `/registry/${encodeURIComponent(route.key)}/lifecycle/${encodeURIComponent(route.gateId)}`
+    case 'registry-edit': return `/registry/${encodeURIComponent(route.key)}/edit`
     case 'registry-register': return '/registry/new'
     case 'bom-list': return '/bom'
     case 'bom-detail': return `/bom/${encodeURIComponent(route.baselineId)}`
     case 'catalog-list': return '/catalog'
     case 'catalog-detail': return `/catalog/${encodeURIComponent(route.id)}`
+    case 'catalog-lifecycle': return route.from === 'approval'
+      ? `/my-approval/catalog/${encodeURIComponent(route.id)}/lifecycle`
+      : `/catalog/${encodeURIComponent(route.id)}/lifecycle`
     case 'catalog-register': return '/catalog/new'
     case 'policy-list': return '/policy'
     case 'policy-detail': return `/policy/${encodeURIComponent(route.id)}`
@@ -45,23 +55,30 @@ export const toPath = (route: Route): string => {
     case 'ab-console': return '/ab-test/unleash'
     case 'my-approval': return '/my-approval'
     case 'approval-detail': return `/my-approval/${encodeURIComponent(route.key)}`
+    case 'approval-gate': return `/my-approval/${encodeURIComponent(route.key)}/lifecycle/${encodeURIComponent(route.gateId)}`
+    case 'bom-approval': return `/my-approval/bom/${encodeURIComponent(route.key)}`
     case 'catalog-approval': return `/my-approval/catalog/${encodeURIComponent(route.id)}`
   }
 }
 
 export const fromPath = (pathname: string): Route => {
-  const [menu, rest, third] = pathname.split('/').filter(Boolean).map(decodeURIComponent)
+  const [menu, rest, third, fourth] = pathname.split('/').filter(Boolean).map(decodeURIComponent)
   switch (menu) {
     case 'registry':
       if (!rest) return { name: 'registry-list' }
       if (rest === 'new') return { name: 'registry-register' }
-      if (third === 'lifecycle') return { name: 'registry-lifecycle', key: rest }
+      if (third === 'edit') return { name: 'registry-edit', key: rest }
+      if (third === 'lifecycle') {
+        return fourth ? { name: 'registry-gate', key: rest, gateId: fourth } : { name: 'registry-lifecycle', key: rest }
+      }
       return { name: 'registry-detail', key: rest }
     case 'bom':
       return rest ? { name: 'bom-detail', baselineId: rest } : { name: 'bom-list' }
     case 'catalog':
       if (!rest) return { name: 'catalog-list' }
-      return rest === 'new' ? { name: 'catalog-register' } : { name: 'catalog-detail', id: rest }
+      if (rest === 'new') return { name: 'catalog-register' }
+      if (third === 'lifecycle') return { name: 'catalog-lifecycle', id: rest }
+      return { name: 'catalog-detail', id: rest }
     case 'policy':
       return rest ? { name: 'policy-detail', id: rest } : { name: 'policy-list' }
     case 'kill-switch':
@@ -71,7 +88,10 @@ export const fromPath = (pathname: string): Route => {
       if (rest === 'new') return { name: 'ab-register' }
       return rest === 'unleash' ? { name: 'ab-console' } : { name: 'ab-detail', id: rest }
     case 'my-approval':
+      if (rest === 'catalog' && third && fourth === 'lifecycle') return { name: 'catalog-lifecycle', id: third, from: 'approval' }
       if (rest === 'catalog' && third) return { name: 'catalog-approval', id: third }
+      if (rest === 'bom' && third) return { name: 'bom-approval', key: third }
+      if (rest && third === 'lifecycle' && fourth) return { name: 'approval-gate', key: rest, gateId: fourth }
       return rest ? { name: 'approval-detail', key: rest } : { name: 'my-approval' }
     default:
       return DEFAULT_ROUTE

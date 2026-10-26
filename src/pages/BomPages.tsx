@@ -8,14 +8,15 @@ const PAGE_SIZE = 15
 const uniqueSorted = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b))
 
 // ---------- 목록 ----------
-export function BomListPage({ items, filters, onFiltersChange, onOpen }: {
+export function BomListPage({ items, teams, filters, onFiltersChange, onOpen }: {
   items: BomItem[]
+  teams: string[]
   filters: BomListFilters
   onFiltersChange: (filters: BomListFilters) => void
   onOpen: (baselineId: string) => void
 }) {
   const [page, setPage] = useState(1)
-  const owners = useMemo(() => uniqueSorted(items.map((item) => item.owner)), [items])
+  const owners = useMemo(() => uniqueSorted([...teams, ...items.map((item) => item.owner)]), [items, teams])
   const ownerCounts = useMemo(() => new Map(owners.map((owner) => [owner, items.filter((item) => item.owner === owner).length])), [items, owners])
   const tagOptions = useMemo(() => uniqueSorted(items.flatMap((item) => item.tags)), [items])
   const filtered = useMemo(() => filterBomList(items, filters), [items, filters])

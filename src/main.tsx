@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import './styles/figma.css'
 import './styles/figmaScale.css'
+import './styles/policyFlags.css'
+import './styles/catalogLifecycle.css'
 
 
 createRoot(document.getElementById('root')!).render(

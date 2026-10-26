@@ -1,0 +1,430 @@
+.car-shell {
+  display: grid;
+  gap: 30px;
+  color: #0f172a;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.car-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.car-main {
+  min-width: 0;
+  padding: 26px 28px 24px;
+  border: 1px solid #e6e9ef;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.car-head {
+  margin-bottom: 20px;
+}
+
+.car-heading {
+  margin: 0;
+  color: #0f172a;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+
+.car-subtitle {
+  margin: 6px 0 0;
+  color: #596780;
+  font-size: 14px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+.car-validation-card {
+  padding: 18px 20px 20px;
+  border: 1px solid #e6e9ef;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.car-validation-card + .car-validation-card {
+  margin-top: 18px;
+}
+
+.car-card-title {
+  margin: 0 0 14px;
+  color: #0f172a;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.car-check-list,
+.car-condition-list {
+  margin: 0;
+}
+
+.car-check-list {
+  overflow: hidden;
+  border: 1px solid #e6e9ef;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.car-check-row {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr) minmax(100px, auto);
+  column-gap: 16px;
+  align-items: stretch;
+  min-height: 58px;
+  border-bottom: 1px solid #eef1f6;
+}
+
+.car-check-row:last-child {
+  border-bottom: 0;
+}
+
+.car-check-label {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  background: #f4f6fa;
+  color: #596780;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.car-check-value,
+.car-check-row > .car-status {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 0;
+}
+
+.car-check-value {
+  color: #1f2937;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.car-check-row > .car-status {
+  justify-content: flex-end;
+  padding-right: 16px;
+  text-align: right;
+}
+
+.car-status {
+  color: #1aa06d;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.car-status-warn {
+  color: #b7791f;
+}
+
+.car-status-pass {
+  color: #1aa06d;
+}
+
+.car-table-wrap {
+  overflow: hidden;
+  border: 1px solid #e6e9ef;
+  border-radius: 10px;
+}
+
+.car-feature-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+}
+
+.car-table-caption {
+  padding: 11px 16px;
+  border-bottom: 1px solid #e6e9ef;
+  background: #f4f6fa;
+  color: #596780;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  caption-side: top;
+}
+
+.car-feature-table th {
+  padding: 10px 16px;
+  border-bottom: 1px solid #e6e9ef;
+  color: #596780;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.car-feature-table td {
+  padding: 11px 16px;
+  border-bottom: 1px solid #eef1f6;
+  color: #1f2937;
+  vertical-align: middle;
+}
+
+.car-feature-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.car-feature-table th:nth-child(1) {
+  width: 18%;
+}
+
+.car-feature-table th:nth-child(2) {
+  width: 22%;
+}
+
+.car-feature-table th:nth-child(3) {
+  width: 12%;
+}
+
+.car-feature-table th:nth-child(4) {
+  width: 18%;
+}
+
+.car-feature-table th:nth-child(5) {
+  width: 30%;
+}
+
+.car-relation-note {
+  display: block;
+  margin-top: 3px;
+  color: #b7791f;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.car-table-empty {
+  padding: 22px 16px;
+  color: #596780;
+  text-align: center;
+}
+
+.car-condition-count {
+  margin: 0;
+  color: #1f2937;
+  font-size: 14px;
+}
+
+.car-detail-footer {
+  margin-top: 18px;
+}
+
+.car-detail-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #3563e9;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.car-detail-link:hover {
+  color: #2f5ce0;
+  text-decoration: underline;
+}
+
+.car-detail-link:focus-visible,
+.car-approve-button:focus-visible,
+.car-modal-confirm:focus-visible {
+  outline: 2px solid #3563e9;
+  outline-offset: 2px;
+}
+
+.car-sidebar {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.car-side-card {
+  padding: 20px 22px;
+  border: 1px solid #e6e9ef;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.car-side-title {
+  margin: 0 0 12px;
+  color: #0f172a;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.car-condition-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  font-size: 14px;
+}
+
+.car-condition-row:first-child {
+  padding-top: 2px;
+}
+
+.car-condition-row:last-child {
+  padding-bottom: 0;
+}
+
+.car-condition-label,
+.car-condition-row > .car-status {
+  margin: 0;
+}
+
+.car-condition-label {
+  color: #596780;
+}
+
+.car-condition-row--stage {
+  align-items: flex-start;
+}
+
+.car-condition-stage {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+  margin: 0;
+  color: #1f2937;
+  font-size: 14px;
+  text-align: right;
+}
+
+.car-condition-note {
+  color: #8a94a6;
+  font-size: 12px;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+
+.car-approval {
+  display: grid;
+  gap: 14px;
+}
+
+.car-approval-warning {
+  margin: 0;
+  padding: 11px 12px;
+  border-radius: 8px;
+  background: #fff8e8;
+  color: #b7791f;
+  font-size: 13px;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+
+.car-approve-button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: #3563e9;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  transition: background-color 0.15s ease;
+}
+
+.car-approve-button:hover:not(:disabled) {
+  background: #2f5ce0;
+}
+
+.car-approve-button:disabled {
+  background: #cbd3e1;
+  color: #f8fafc;
+}
+
+.car-approval-done {
+  margin: 2px 0 0;
+  color: #596780;
+  font-size: 14px;
+}
+
+.car-modal-body {
+  padding: 4px 2px 0;
+}
+
+.car-modal-copy {
+  margin: 8px 0 28px;
+  color: #0f172a;
+  font-size: 16px;
+  line-height: 1.65;
+  text-align: center;
+  word-break: keep-all;
+}
+
+.car-modal-confirm {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: #3563e9;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  transition: background-color 0.15s ease;
+}
+
+.car-modal-confirm:hover {
+  background: #2f5ce0;
+}
+
+@media (max-width: 1100px) {
+  .car-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .car-main,
+  .car-side-card {
+    padding: 20px;
+  }
+
+  .car-validation-card {
+    padding: 16px;
+  }
+
+  .car-check-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .car-check-label {
+    grid-column: 1 / -1;
+    padding: 10px 14px;
+  }
+
+  .car-check-value {
+    padding: 10px 14px;
+  }
+
+  .car-check-row > .car-status {
+    padding: 10px 14px 10px 0;
+  }
+
+  .car-table-wrap {
+    overflow-x: auto;
+  }
+
+  .car-feature-table {
+    min-width: 640px;
+  }
+}

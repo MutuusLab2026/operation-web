@@ -1,0 +1,161 @@
+.aps-card {
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.06);
+}
+
+.aps-hero {
+  padding-top: 34px;
+}
+
+.aps-hero .lgw-hero-top {
+  padding-bottom: 24px;
+}
+
+.aps-hero .lgw-hero-id {
+  font-size: 32px;
+}
+
+.aps-hero .lgw-hero-version {
+  font-size: 14px;
+}
+
+.aps-hero .lgw-hero h1 {
+  font-size: 20px;
+}
+
+.aps-meta {
+  width: 410px;
+}
+
+.aps-lifecycle {
+  padding: 15px 0 28px;
+}
+
+.aps-lifecycle .lgw-lifecycle {
+  padding-right: 8px;
+  padding-left: 0;
+}
+
+.aps-lifecycle .lgw-life-track {
+  right: 24px;
+  left: 10px;
+}
+
+.aps-lifecycle .lgw-life-title {
+  color: #485568;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+
+.aps-lifecycle .lgw-life-step:not(.reached) .lgw-life-title {
+  color: #a1abba;
+}
+
+.aps-card > .lgw-props .lgw-props-open {
+  min-height: 54px;
+  border-top: 1px solid #edf0f5;
+}
+
+.aps-card > .lgw-props .lgw-props-body {
+  padding-bottom: 26px;
+}
+
+.aps-card > .lgw-props .lgw-props-close {
+  width: 100%;
+  margin: 0;
+  padding: 16px;
+}
+
+.car-props-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.car-props-stack {
+  display: grid;
+  gap: 18px;
+}
+
+.car-prop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+}
+
+.car-prop-row {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid #eef1f6;
+}
+
+.car-prop-row:first-child {
+  border-top: 0;
+}
+
+.car-prop-row dt {
+  margin: 0;
+  color: #7b8798;
+  font-size: 13px;
+}
+
+.car-prop-row dd {
+  min-width: 0;
+  margin: 0;
+  color: #27364b;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.car-prop-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (max-width: 900px) {
+  .aps-hero .lgw-hero-top {
+    gap: 28px;
+  }
+
+  .aps-meta {
+    width: 345px;
+  }
+
+  .car-props-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .aps-card {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+
+  .aps-hero .lgw-hero-top {
+    flex-direction: column;
+  }
+
+  .aps-meta {
+    width: 100%;
+  }
+
+  .aps-lifecycle {
+    overflow-x: auto;
+  }
+
+  .aps-lifecycle .lgw-lifecycle {
+    min-width: 720px;
+  }
+
+  .car-prop-row {
+    grid-template-columns: 112px minmax(0, 1fr);
+  }
+}

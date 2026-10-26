@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { BomLink, Breadcrumb, KeyValue, Modal, Notice, SearchGlyph, StatusPill, TagChips } from '../components/ui'
 import { useBomNav } from '../bomNav'
-import { trialPeriodLabel, type Catalog, type Feature } from '../domain/catalog'
+import { catalogLifecycleLimiters, effectiveCatalogLifecycle, trialPeriodLabel, type Catalog, type Feature } from '../domain/catalog'
 import type { Policy } from '../domain/policy'
 import { bomItems } from '../mocks/bomFixtures'
 import { DEFAULT_APPROVER } from '../mocks/figmaFixtures'
@@ -12,13 +12,19 @@ const findBaselineId = (feature: Feature) =>
   bomItems.find((item) => item.featureId === feature.id && item.version === feature.version)?.baselineId ?? '-'
 
 // ---------- 상세 (재사용 조각) ----------
-export function CatalogInfoCards({ catalog, policies, onOpenPolicy }: {
+export function CatalogInfoCards({ catalog, policies, onOpenPolicy, onOpenLifecycle }: {
   catalog: Catalog
   policies: Policy[]
   onOpenPolicy: (id: string) => void
+  onOpenLifecycle?: () => void
 }) {
   const linkedPolicies = policies.filter((policy) => policy.catalogId === catalog.id).sort((left, right) => left.id.localeCompare(right.id))
+  const effectiveLifecycle = effectiveCatalogLifecycle(catalog)
+  const limitingFeatures = catalogLifecycleLimiters(catalog.features)
+  const limitingStates = [...new Set(limitingFeatures.map((feature) => feature.lifecycle))]
+  const constrained = effectiveLifecycle !== catalog.lifecycle && effectiveLifecycle !== 'DEPRECATED' && effectiveLifecycle !== 'RETIRED'
   return (
+    <>
     <div className="fp-two-col">
       <div className="stack">
         <section className="fp-card">
@@ -27,7 +33,7 @@ export function CatalogInfoCards({ catalog, policies, onOpenPolicy }: {
             <KeyValue label="Catalog 버전">{catalog.version}</KeyValue>
             <KeyValue label="Owner">{catalog.owner || '-'}</KeyValue>
             <KeyValue label="Tag"><TagChips tags={catalog.tags} /></KeyValue>
-            <KeyValue label="Lifecycle">{catalog.lifecycle}</KeyValue>
+            <KeyValue label="Lifecycle">{effectiveLifecycle || '-'}</KeyValue>
             <KeyValue label="승인자">{DEFAULT_APPROVER}</KeyValue>
           </dl>
         </section>
@@ -95,6 +101,17 @@ export function CatalogInfoCards({ catalog, policies, onOpenPolicy }: {
         </section>
       </div>
     </div>
+    {constrained && (
+      <p className="cl-constraint">
+        구성 Feature 중 {limitingStates.join('·')} 단계가 있어 최대 {effectiveLifecycle}까지 진행할 수 있습니다.
+      </p>
+    )}
+    {onOpenLifecycle && (
+      <div className="rg-lifecycle-link cl-lifecycle-link">
+        <button type="button" onClick={onOpenLifecycle}>Lifecycle history 확인</button>
+      </div>
+    )}
+    </>
   )
 }
 
@@ -148,14 +165,14 @@ function CatalogLookupPanel({ catalogs, activeId, onSelect, onAddProduct }: { ca
   const countries = useMemo(() => uniqueSorted(catalogs.map((catalog) => catalog.country)), [catalogs])
   const models = useMemo(() => uniqueSorted(catalogs.map((catalog) => catalog.vehicleModel)), [catalogs])
   const tagOptions = useMemo(() => uniqueSorted(catalogs.flatMap((catalog) => catalog.tags)), [catalogs])
-  const lifecycles = useMemo(() => uniqueSorted(catalogs.map((catalog) => catalog.lifecycle)), [catalogs])
+  const lifecycles = useMemo(() => uniqueSorted(catalogs.map((catalog) => effectiveCatalogLifecycle(catalog))), [catalogs])
   const owners = useMemo(() => uniqueSorted(catalogs.map((catalog) => catalog.owner)), [catalogs])
   const query = filters.query.trim().toLowerCase()
   const visible = catalogs.filter((catalog) => (
     (!filters.country || catalog.country === filters.country)
     && (!filters.model || catalog.vehicleModel === filters.model)
     && (!filters.tag || catalog.tags.includes(filters.tag))
-    && (!filters.lifecycle || catalog.lifecycle === filters.lifecycle)
+    && (!filters.lifecycle || effectiveCatalogLifecycle(catalog) === filters.lifecycle)
     && (!filters.owner || catalog.owner === filters.owner)
     && (!query || `${catalog.id} ${catalog.name}`.toLowerCase().includes(query))
   ))
@@ -220,7 +237,7 @@ function CatalogLookupPanel({ catalogs, activeId, onSelect, onAddProduct }: { ca
 // - empty: 상품을 선택하기 전(`상품 조회` 안내) / view: 선택한 상품의 상세 / create: 상품 등록 입력
 export type CatalogWorkspaceMode = 'empty' | 'view' | 'register'
 
-export function CatalogWorkspacePage({ mode, catalogs, selected, policies, notice, onCloseNotice, onSelect, onAdd, onRequestApproval, onOpenPolicy, registerForm }: {
+export function CatalogWorkspacePage({ mode, catalogs, selected, policies, notice, onCloseNotice, onSelect, onAdd, onRequestApproval, onOpenPolicy, onOpenLifecycle, registerForm }: {
   mode: CatalogWorkspaceMode
   registerForm?: ReactNode // mode가 register일 때 오른쪽에 여는 상품 등록 양식
   catalogs: Catalog[]
@@ -232,6 +249,7 @@ export function CatalogWorkspacePage({ mode, catalogs, selected, policies, notic
   onAdd: () => void
   onRequestApproval: (id: string) => void // 확인 팝업의 `확인`: 승인자 시점의 승인하기 화면을 새 창으로 연다
   onOpenPolicy: (id: string) => void
+  onOpenLifecycle?: (id: string) => void
 }) {
   const [confirmingRequest, setConfirmingRequest] = useState(false)
 
@@ -267,7 +285,7 @@ export function CatalogWorkspacePage({ mode, catalogs, selected, policies, notic
                 </div>
                 {selected.lifecycle === 'PROPOSED' && <button type="button" className="fp-btn primary" onClick={() => setConfirmingRequest(true)}>승인 요청</button>}
               </div>
-              <CatalogInfoCards catalog={selected} policies={policies} onOpenPolicy={onOpenPolicy} />
+              <CatalogInfoCards catalog={selected} policies={policies} onOpenPolicy={onOpenPolicy} onOpenLifecycle={onOpenLifecycle ? () => onOpenLifecycle(selected.id) : undefined} />
             </div>
             <CatalogFeatureCards title="구성 Feature" features={selected.features} />
           </div>
@@ -287,32 +305,18 @@ export function CatalogWorkspacePage({ mode, catalogs, selected, policies, notic
   )
 }
 
-// MY APPROVAL의 Catalog 승인하기: 승인 패널(`panel`) 아래에 상품 상세(정보·구성 Feature)를 보여 준다.
-export function CatalogApprovalView({ catalog, policies, notice, onCloseNotice, onBack, onOpenPolicy, panel }: {
-  catalog: Catalog
-  policies: Policy[]
+// MY APPROVAL의 Catalog 승인하기. 상품 정보는 승인 패널의 `상품 속성`에서 확인한다.
+export function CatalogApprovalView({ notice, onCloseNotice, onBack, panel }: {
   notice: string
   onCloseNotice: () => void
   onBack: () => void
-  onOpenPolicy: (id: string) => void
   panel: ReactNode
 }) {
   return (
     <main className="fp-main narrow">
-      <Breadcrumb onBack={onBack} items={[{ label: 'MY APPROVAL', onClick: onBack }, { label: 'Catalog 상세' }]} />
+      <Breadcrumb onBack={onBack} items={[{ label: '승인 마스터', onClick: onBack }, { label: '승인 마스터 상세' }]} />
       <Notice message={notice} onClose={onCloseNotice} />
       {panel}
-      <div className="fp-detail-box">
-        <div className="fp-detail-head">
-          <div>
-            <h1 className="fp-detail-id">{catalog.id}</h1>
-            <p className="fp-detail-name">{catalog.name}</p>
-            <p className="fp-detail-desc">{catalog.description}</p>
-          </div>
-        </div>
-        <CatalogInfoCards catalog={catalog} policies={policies} onOpenPolicy={onOpenPolicy} />
-      </div>
-      <CatalogFeatureCards title="구성 Feature" features={catalog.features} />
     </main>
   )
 }

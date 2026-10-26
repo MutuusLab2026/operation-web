@@ -4,6 +4,7 @@ import {
   isSalesConditionComplete,
   SALES_TYPE_OPTIONS,
   BILLING_CYCLES,
+  CATALOG_COMPOSABLE_FEATURE_STATES,
   getFeatureRelationIssues,
   isFeatureInCatalogScope,
   type Catalog,
@@ -179,7 +180,9 @@ export function CatalogRegisterForm({ draft, extraFeatures, onChange, onSubmit }
   const [page, setPage] = useState(1)
   const update = <K extends keyof Catalog>(key: K, value: Catalog[K]) => onChange({ ...draft, [key]: value })
   const featureOptions = useMemo(
-    () => [...availableFeatures, ...extraFeatures].sort((left, right) => left.id.localeCompare(right.id) || left.version.localeCompare(right.version)),
+    () => [...availableFeatures, ...extraFeatures]
+      .filter((feature) => CATALOG_COMPOSABLE_FEATURE_STATES.includes(feature.lifecycle))
+      .sort((left, right) => left.id.localeCompare(right.id) || left.version.localeCompare(right.version)),
     [extraFeatures],
   )
   const countries = useMemo(() => uniqueSorted(featureOptions.map((feature) => feature.country)), [featureOptions])
