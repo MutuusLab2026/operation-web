@@ -1,0 +1,18 @@
+.pf-flag-card .fp-card-title { margin-bottom: 4px; }
+.pf-flag-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding-top: 4px; }
+.pf-flag-label { color: #1a202c; font-size: 15px; font-weight: 500; line-height: 22px; }
+.pf-flag-label.muted { color: #98a2b3; font-weight: 400; }
+.pf-flag-switch { position: relative; flex: none; width: 44px; height: 24px; padding: 0; border: 0; border-radius: 999px; background: #c7d0df; cursor: pointer; transition: background-color .15s ease; }
+.pf-flag-switch.on { background: #3563e9; }
+.pf-flag-switch:disabled { background: #dce2eb; cursor: default; }
+.pf-flag-switch:focus-visible { outline: 2px solid #3563e9; outline-offset: 2px; }
+.pf-flag-thumb { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(16, 24, 40, .18); transition: transform .15s ease; }
+.pf-flag-switch.on .pf-flag-thumb { transform: translateX(20px); }
+.pf-feature-list { margin-top: 2px; }
+.pf-feature-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 62px; padding: 12px 0; border-top: 1px solid #edf1f7; }
+.pf-feature-row:first-child { border-top: 0; }
+.pf-feature-copy { display: grid; min-width: 0; gap: 5px; }
+.pf-feature-name { overflow: hidden; color: #1a202c; font-size: 15px; font-weight: 500; line-height: 21px; text-overflow: ellipsis; white-space: nowrap; }
+.pf-feature-bom { color: #8a96aa; font-size: 13px; line-height: 18px; }
+.pf-feature-bom .fp-kv-link { font-size: 13px; font-weight: 600; }
+.pf-feature-empty { padding: 10px 0 2px; color: #98a2b3; font-size: 14px; }

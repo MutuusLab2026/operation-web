@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Breadcrumb, KeyValue, MultiSelectFilter, Notice, Pager, SearchGlyph, StatusPill, TagChips } from '../components/ui'
+import { BomLink, Breadcrumb, KeyValue, MultiSelectFilter, Notice, Pager, SearchGlyph, StatusPill, TagChips } from '../components/ui'
+import { useBomNav } from '../bomNav'
 import type { Catalog } from '../domain/catalog'
 import type { Policy } from '../domain/policy'
 import { CatalogFeatureCards } from './CatalogPages'
@@ -109,7 +110,26 @@ export function PolicyListPage({ policies, notice, onCloseNotice, onOpen }: {
 const TABS = ['Policy', '구성 Feature'] as const
 type PolicyTab = (typeof TABS)[number]
 
-export function PolicyDetailPage({ policy, catalog, deploying, notice, onCloseNotice, onBack, onRequestDeploy, onOpenCatalog }: {
+const PolicyFlagSwitch = ({ checked, disabled, label, onChange }: {
+  checked: boolean
+  disabled: boolean
+  label: string
+  onChange: (checked: boolean) => void
+}) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    aria-label={label}
+    className={`pf-flag-switch${checked ? ' on' : ''}`}
+    disabled={disabled}
+    onClick={() => onChange(!checked)}
+  >
+    <span className="pf-flag-thumb" aria-hidden="true" />
+  </button>
+)
+
+export function PolicyDetailPage({ policy, catalog, deploying, notice, onCloseNotice, onBack, onRequestDeploy, onOpenCatalog, onToggleEnabled, onToggleFeature }: {
   policy: Policy
   catalog: Catalog | undefined
   deploying: boolean
@@ -118,8 +138,11 @@ export function PolicyDetailPage({ policy, catalog, deploying, notice, onCloseNo
   onBack: () => void
   onRequestDeploy: () => void
   onOpenCatalog?: () => void
+  onToggleEnabled?: (id: string, enabled: boolean) => void
+  onToggleFeature?: (policyId: string, featureId: string, enabled: boolean) => void
 }) {
   const [tab, setTab] = useState<PolicyTab>('Policy')
+  const nav = useBomNav()
   const deployed = policy.deployState === '배포완료'
 
   return (
@@ -151,6 +174,18 @@ export function PolicyDetailPage({ policy, catalog, deploying, notice, onCloseNo
                   ) : (
                     <button type="button" className="fp-btn primary block" disabled={deploying} onClick={onRequestDeploy}>{deploying ? '정책 배포 승인 요청 중…' : '정책 배포 승인 요청'}</button>
                   )}
+                </div>
+              </section>
+              <section className="fp-card pf-flag-card">
+                <h2 className="fp-card-title">Flag</h2>
+                <div className="pf-flag-row">
+                  <span className={`pf-flag-label${deployed ? '' : ' muted'}`}>{deployed ? '활성화 여부' : '*배포 후 활성화 가능'}</span>
+                  <PolicyFlagSwitch
+                    checked={deployed && policy.enabled}
+                    disabled={!deployed}
+                    label="정책 Flag 활성화 여부"
+                    onChange={(enabled) => onToggleEnabled?.(policy.id, enabled)}
+                  />
                 </div>
               </section>
               <section className="fp-card">
@@ -193,6 +228,30 @@ export function PolicyDetailPage({ policy, catalog, deploying, notice, onCloseNo
                   </KeyValue>
                 </dl>
               </section>
+              {catalog && (
+                <section className="fp-card pf-feature-flags">
+                  <h2 className="fp-card-title">적용 Feature</h2>
+                  <div className="pf-feature-list">
+                    {catalog.features.length ? catalog.features.map((feature) => {
+                      const baselineId = nav?.baselineOf(feature.id, feature.version)
+                      return (
+                        <div className="pf-feature-row" key={`${feature.id}-${feature.version}`}>
+                          <div className="pf-feature-copy">
+                            <strong className="pf-feature-name">{feature.name}</strong>
+                            <span className="pf-feature-bom">BOM ID <BomLink baselineId={baselineId}>{baselineId ?? '-'}</BomLink></span>
+                          </div>
+                          <PolicyFlagSwitch
+                            checked={deployed && policy.enabled && (policy.featureFlags[feature.id] ?? true)}
+                            disabled={!deployed || !policy.enabled}
+                            label={`${feature.name} Flag 활성화 여부`}
+                            onChange={(enabled) => onToggleFeature?.(policy.id, feature.id, enabled)}
+                          />
+                        </div>
+                      )
+                    }) : <div className="pf-feature-empty">적용 Feature가 없습니다.</div>}
+                  </div>
+                </section>
+              )}
             </div>
           </div>
         )}

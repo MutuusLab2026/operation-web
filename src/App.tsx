@@ -492,10 +492,35 @@ function App() {
   const requestPolicyDeploy = (id: string) => {
     setPolicyDeploying(true)
     window.setTimeout(() => {
-      setPolicies((current) => current.map((entry) => (entry.id === id ? { ...entry, deployState: '배포완료', approver: POLICY_APPROVER, deployedAt: todayText() } : entry)))
+      const target = policies.find((entry) => entry.id === id)
+      const targetCatalog = target ? catalogOfPolicy(target) : undefined
+      const featureFlags = Object.fromEntries((targetCatalog?.features ?? []).map((feature) => [feature.id, true]))
+      setPolicies((current) => current.map((entry) => (entry.id === id ? { ...entry, deployState: '배포완료', enabled: true, featureFlags, approver: POLICY_APPROVER, deployedAt: todayText() } : entry)))
       setPolicyDeploying(false)
       sendSceneEvent('policy', '정책 배포가 완료되었습니다.')
     }, 800)
+  }
+
+  // 정책 Flag는 배포 후에만 바꿀 수 있다. 끄면 적용 Feature의 Flag도 함께 끄고, 켜면 모두 켠다.
+  const setPolicyEnabled = (id: string, enabled: boolean) => {
+    const target = policies.find((entry) => entry.id === id)
+    const targetCatalog = target ? catalogOfPolicy(target) : undefined
+    const featureFlags = Object.fromEntries((targetCatalog?.features ?? []).map((feature) => [feature.id, enabled]))
+    setPolicies((current) => current.map((entry) => (entry.id === id ? { ...entry, enabled, featureFlags } : entry)))
+    if (enabled) sendSceneEvent('policy', `${target?.name ?? id} 정책 Flag를 활성화했습니다.`)
+    else setNotice(`${target?.name ?? id} 정책 Flag를 비활성화했습니다.`)
+  }
+
+  const setPolicyFeatureEnabled = (policyId: string, featureId: string, enabled: boolean) => {
+    setPolicies((current) => current.map((entry) => (
+      entry.id === policyId
+        ? { ...entry, featureFlags: { ...entry.featureFlags, [featureId]: enabled } }
+        : entry
+    )))
+    const target = policies.find((entry) => entry.id === policyId)
+    const featureName = target ? catalogOfPolicy(target)?.features.find((feature) => feature.id === featureId)?.name : undefined
+    if (enabled) sendSceneEvent('policy', `${featureName ?? featureId} Flag를 활성화했습니다.`)
+    else setNotice(`${featureName ?? featureId} Flag를 비활성화했습니다.`)
   }
 
   // 상세 화면의 확인 팝업에서 `확인`을 누르면 요청 상태로 바꾸고 상세 화면에 머문다(진행 현황이 `담당자 검토`로 넘어감).
@@ -639,6 +664,8 @@ function App() {
             onBack={() => go({ name: 'policy-list' })}
             onRequestDeploy={() => requestPolicyDeploy(target.id)}
             onOpenCatalog={targetCatalog ? () => go({ name: 'catalog-detail', id: targetCatalog.id }) : undefined}
+            onToggleEnabled={setPolicyEnabled}
+            onToggleFeature={setPolicyFeatureEnabled}
           />
         )
       }
