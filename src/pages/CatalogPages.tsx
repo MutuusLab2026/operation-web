@@ -305,33 +305,18 @@ export function CatalogWorkspacePage({ mode, catalogs, selected, policies, notic
   )
 }
 
-// MY APPROVAL의 Catalog 승인하기: 승인 패널(`panel`) 아래에 상품 상세(정보·구성 Feature)를 보여 준다.
-export function CatalogApprovalView({ catalog, policies, notice, onCloseNotice, onBack, onOpenPolicy, onOpenLifecycle, panel }: {
-  catalog: Catalog
-  policies: Policy[]
+// MY APPROVAL의 Catalog 승인하기. 상품 정보는 승인 패널의 `상품 속성`에서 확인한다.
+export function CatalogApprovalView({ notice, onCloseNotice, onBack, panel }: {
   notice: string
   onCloseNotice: () => void
   onBack: () => void
-  onOpenPolicy: (id: string) => void
-  onOpenLifecycle?: (id: string) => void
   panel: ReactNode
 }) {
   return (
     <main className="fp-main narrow">
-      <Breadcrumb onBack={onBack} items={[{ label: 'MY APPROVAL', onClick: onBack }, { label: 'Catalog 상세' }]} />
+      <Breadcrumb onBack={onBack} items={[{ label: '승인 마스터', onClick: onBack }, { label: '승인 마스터 상세' }]} />
       <Notice message={notice} onClose={onCloseNotice} />
       {panel}
-      <div className="fp-detail-box">
-        <div className="fp-detail-head">
-          <div>
-            <h1 className="fp-detail-id">{catalog.id}</h1>
-            <p className="fp-detail-name">{catalog.name}</p>
-            <p className="fp-detail-desc">{catalog.description}</p>
-          </div>
-        </div>
-        <CatalogInfoCards catalog={catalog} policies={policies} onOpenPolicy={onOpenPolicy} onOpenLifecycle={onOpenLifecycle ? () => onOpenLifecycle(catalog.id) : undefined} />
-      </div>
-      <CatalogFeatureCards title="구성 Feature" features={catalog.features} />
     </main>
   )
 }

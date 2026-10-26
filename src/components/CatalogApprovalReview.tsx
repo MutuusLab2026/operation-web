@@ -1,0 +1,247 @@
+import '../styles/catalogApprovalReview.css'
+import { useState } from 'react'
+import { Modal, TagChips } from '../components/ui'
+import { getFeatureRelationIssues, type Catalog } from '../domain/catalog'
+import { bomItems } from '../mocks/bomFixtures'
+import { PRODUCT_USER } from '../mocks/userFixtures'
+import { ApprovalSummary } from './ApprovalSummary'
+
+export type CatalogApprovalFeature = { id: string; name: string; state: string }
+
+const statusClass = (pass: boolean) => `car-status ${pass ? 'car-status-pass' : 'car-status-warn'}`
+
+const ChevronIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+    <path d="m3 5 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+)
+
+function CatalogApprovalProperties({ catalog, open, onToggle }: { catalog: Catalog; open: boolean; onToggle: () => void }) {
+  return (
+    <section className="lgw-props">
+      {!open && (
+        <button type="button" className="lgw-props-open" aria-expanded={false} onClick={onToggle}>
+          상품 속성 <span className="lgw-props-chev"><ChevronIcon /></span>
+        </button>
+      )}
+      {open && (
+        <div className="lgw-props-body">
+          <div className="car-props-grid">
+            <section className="lgw-prop-card">
+              <h4>상품 정보</h4>
+              <dl className="car-prop-list">
+                <div className="car-prop-row"><dt>상품 유형</dt><dd>{catalog.catalogType || '-'}</dd></div>
+                <div className="car-prop-row"><dt>판매 유형</dt><dd>{catalog.salesType || '-'}</dd></div>
+                <div className="car-prop-row"><dt>결제 주기</dt><dd>{catalog.billingCycle || '-'}</dd></div>
+                <div className="car-prop-row"><dt>체험 기간</dt><dd>{catalog.trialPeriod ? `${catalog.trialPeriod}일` : '-'}</dd></div>
+                <div className="car-prop-row"><dt>Tag</dt><dd><span className="car-prop-tags"><TagChips tags={catalog.tags} /></span></dd></div>
+              </dl>
+            </section>
+            <div className="car-props-stack">
+              <section className="lgw-prop-card">
+                <h4>적용 정보</h4>
+                <dl className="car-prop-list">
+                  <div className="car-prop-row"><dt>국가</dt><dd>{catalog.country || '-'}</dd></div>
+                  <div className="car-prop-row"><dt>차종</dt><dd>{catalog.vehicleModel || '-'}</dd></div>
+                  <div className="car-prop-row"><dt>트림</dt><dd>{catalog.trim || '-'}</dd></div>
+                  <div className="car-prop-row"><dt>유효 기간</dt><dd>{catalog.validFrom} ~ {catalog.validTo}</dd></div>
+                </dl>
+              </section>
+              <section className="lgw-prop-card">
+                <h4>구성 정보</h4>
+                <dl className="car-prop-list">
+                  <div className="car-prop-row"><dt>구성 Feature</dt><dd>{catalog.features.length}개</dd></div>
+                  <div className="car-prop-row"><dt>Feature 목록</dt><dd>{catalog.features.map((feature) => feature.id).join(', ') || '-'}</dd></div>
+                </dl>
+              </section>
+            </div>
+          </div>
+          <button type="button" className="lgw-props-close" onClick={onToggle}>닫기 <ChevronIcon /></button>
+        </div>
+      )}
+    </section>
+  )
+}
+
+export function CatalogApprovalReview({ catalog, requestedAt, features, onOpenDetail, onApprove }: {
+  catalog: Catalog
+  requestedAt?: string
+  features: CatalogApprovalFeature[]
+  onOpenDetail?: () => void
+  onApprove: () => void
+}) {
+  const [confirming, setConfirming] = useState(false)
+  const [propsOpen, setPropsOpen] = useState(false)
+
+  const stageLimiters = features.filter((feature) => feature.state !== 'RELEASED')
+  const stage = stageLimiters.length === 0 ? 'RELEASED' : 'DEVELOPING'
+  const stageReason = stageLimiters.length === 0
+    ? ''
+    : `${stageLimiters.slice(0, 3).map((feature) => `${feature.id}(${feature.state})`).join(', ')}${stageLimiters.length > 3 ? ` 외 ${stageLimiters.length - 3}건` : ''}가 RELEASED가 아니어서`
+  const relationIssues = getFeatureRelationIssues(catalog.features)
+  const relationOk = relationIssues.length === 0
+  const issuesByFeature = new Map<string, string[]>()
+  relationIssues.forEach((issue) => {
+    const note = issue.type === 'REQUIRES'
+      ? `${issue.targetFeatureId} 함께 구성 필요`
+      : `${issue.targetFeatureId}와(과) 동시 구성 불가`
+    new Set([issue.sourceFeatureId, issue.targetFeatureId]).forEach((featureId) => {
+      issuesByFeature.set(featureId, [...(issuesByFeature.get(featureId) ?? []), note])
+    })
+  })
+  const featureRows = catalog.features.map((feature) => {
+    const approvalFeature = features.find((item) => item.id === feature.id)
+    const issues = issuesByFeature.get(feature.id) ?? []
+    const bomId = bomItems.find((item) => item.featureId === feature.id && item.version === feature.version)?.baselineId ?? '-'
+    return { feature, state: approvalFeature?.state ?? feature.lifecycle, issues, bomId }
+  })
+  const canApprove = features.length > 0 && relationOk
+  const proposed = catalog.lifecycle === 'PROPOSED'
+  const approvalDoneLabel = `${catalog.lifecycle || 'APPROVED'} 승인 완료`
+
+  return (
+    <div
+      className="car-shell"
+      aria-label={requestedAt ? `상품 승인 검증, 요청일 ${requestedAt}` : '상품 승인 검증'}
+    >
+      <ApprovalSummary
+        id={catalog.id}
+        version={catalog.version}
+        name={catalog.name}
+        description={catalog.description}
+        requesterName={PRODUCT_USER.name}
+        requesterTeam={PRODUCT_USER.team}
+        owner={PRODUCT_USER.team}
+        status={catalog.lifecycle}
+        requestedAt={requestedAt}
+        current={catalog.lifecycle}
+        target={proposed ? 'APPROVED' : undefined}
+      >
+        <CatalogApprovalProperties catalog={catalog} open={propsOpen} onToggle={() => setPropsOpen((open) => !open)} />
+      </ApprovalSummary>
+
+      <div className="car-layout">
+        <div className="car-main">
+          <header className="car-head">
+            <h2 className="car-heading">상품 승인 검증</h2>
+            <p className="car-subtitle">구성 Feature와 의존관계 검증 결과를 확인한 후 Lifecycle을 변경하세요</p>
+          </header>
+
+          <section className="car-validation-card" aria-labelledby="car-composition-title">
+            <h3 className="car-card-title" id="car-composition-title">구성 검증</h3>
+            <div className="car-table-wrap">
+              <table className="car-feature-table">
+                <caption className="car-table-caption">구성 Feature {featureRows.length}건</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">BOM ID</th>
+                    <th scope="col">Feature ID</th>
+                    <th scope="col">Version</th>
+                    <th scope="col">Lifecycle</th>
+                    <th scope="col">의존관계 검증</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {featureRows.length === 0 ? (
+                    <tr>
+                      <td className="car-table-empty" colSpan={5}>구성 Feature가 없습니다.</td>
+                    </tr>
+                  ) : featureRows.map(({ feature, state, issues, bomId }) => (
+                    <tr key={feature.id}>
+                      <td>{bomId}</td>
+                      <td>{feature.id}</td>
+                      <td>{feature.version || '-'}</td>
+                      <td>{state || '-'}</td>
+                      <td>
+                        <span className={statusClass(issues.length === 0)}>
+                          {issues.length === 0 ? '통과' : '확인 필요'}
+                        </span>
+                        {issues.map((note) => (
+                          <span className="car-relation-note" key={note}>{note}</span>
+                        ))}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {onOpenDetail && (
+            <div className="car-detail-footer">
+              <button type="button" className="car-detail-link" onClick={onOpenDetail}>
+                Lifecycle 상세 보기 <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        <aside className="car-sidebar" aria-label="Lifecycle 승인 조건과 변경">
+          <section className="car-side-card" aria-labelledby="car-conditions-title">
+            <h3 className="car-side-title" id="car-conditions-title">Lifecycle 변경 조건</h3>
+            <dl className="car-condition-list">
+              <div className="car-condition-row">
+                <dt className="car-condition-label">구성 Feature</dt>
+                <dd className="car-condition-count">{features.length}건</dd>
+              </div>
+              <div className="car-condition-row">
+                <dt className="car-condition-label">의존관계 검증</dt>
+                <dd className={statusClass(relationOk)}>{relationOk ? '통과' : '확인'}</dd>
+              </div>
+              <div className="car-condition-row car-condition-row--stage">
+                <dt className="car-condition-label">진행 가능 단계</dt>
+                <dd className="car-condition-stage">
+                  {stage}
+                  {stageReason && <span className="car-condition-note">{stageReason}</span>}
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          <section className="car-side-card" aria-labelledby="car-approved-title">
+            <h3 className="car-side-title" id="car-approved-title">APPROVED 변경</h3>
+            {proposed ? (
+              <div className="car-approval">
+                {!canApprove && (
+                  <p className="car-approval-warning" role="status">
+                    {features.length === 0
+                      ? '구성 Feature가 없어 승인할 수 없습니다.'
+                      : '의존관계 검증을 통과하지 못해 승인할 수 없습니다.'}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  className="car-approve-button"
+                  disabled={!canApprove}
+                  onClick={() => setConfirming(true)}
+                >
+                  승인하기
+                </button>
+              </div>
+            ) : (
+              <p className="car-approval-done">{approvalDoneLabel}</p>
+            )}
+          </section>
+        </aside>
+      </div>
+
+      {confirming && (
+        <Modal title="Lifecycle 변경" small onClose={() => setConfirming(false)}>
+          <div className="car-modal-body">
+            <p className="car-modal-copy">PROPOSED에서 APPROVED로 변경하시겠습니까? 확인 후 변경은 불가능합니다.</p>
+            <button
+              type="button"
+              className="car-modal-confirm"
+              onClick={() => {
+                setConfirming(false)
+                onApprove()
+              }}
+            >
+              확인
+            </button>
+          </div>
+        </Modal>
+      )}
+    </div>
+  )
+}

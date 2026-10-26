@@ -128,7 +128,7 @@ export function RegistryListPage({ items, notice, onCloseNotice, onOpen, onRegis
 
 // ---------- 상세 ----------
 // MY APPROVAL의 승인하기는 같은 상세 화면 위에 승인 패널(`topPanel`)을 붙이고 경로 표시만 바꿔 쓴다.
-export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequestApproval, onEdit, onOpenLifecycle, crumbs, topPanel }: {
+export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequestApproval, onEdit, onOpenLifecycle, crumbs, topPanel, approvalOnly = false }: {
   item: RegistryItem
   notice: string
   onCloseNotice: () => void
@@ -138,10 +138,21 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
   onOpenLifecycle?: () => void // Lifecycle history 확인 링크. 승인 화면(MY APPROVAL)에서는 감춘다
   crumbs?: { label: string; onClick?: () => void }[]
   topPanel?: ReactNode
+  approvalOnly?: boolean
 }) {
   const [tab, setTab] = useState<'SW' | 'HW'>('SW')
   const [confirmingRequest, setConfirmingRequest] = useState(false)
   const total = tab === 'SW' ? item.sw.length : item.hwVcs.length
+
+  if (approvalOnly) {
+    return (
+      <main className="fp-main narrow">
+        <Breadcrumb onBack={onBack} items={crumbs ?? [{ label: '승인 마스터', onClick: onBack }, { label: '승인 마스터 상세' }]} />
+        <Notice message={notice} onClose={onCloseNotice} />
+        {topPanel}
+      </main>
+    )
+  }
 
   return (
     <main className="fp-main narrow">

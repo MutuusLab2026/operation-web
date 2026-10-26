@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { recentWeekLabels, toDotDate } from '../domain/demoClock'
+import { recentWeekLabels } from '../domain/demoClock'
 import { BomLink, Breadcrumb, Modal, Notice } from '../components/ui'
 import type { Catalog } from '../domain/catalog'
 import { initialCatalogs } from '../mocks/catalogFixtures'
@@ -7,10 +7,13 @@ import type { RegistryItem } from '../domain/registry'
 import { approvalHistoryKeys, weeklyApprovals } from '../mocks/approvalFixtures'
 import { approvalGateItems, buildLifecycleHistory, formatGateDate } from '../mocks/gateRecordFixtures'
 import { bomItems } from '../mocks/bomFixtures'
-import { REGISTERED_DATE, createInitialRegistryItems } from '../mocks/registryFixtures'
+import { createInitialRegistryItems } from '../mocks/registryFixtures'
 import { FEATURE_USER, PRODUCT_USER } from '../mocks/userFixtures'
-import { LifecycleHistoryTable, criterionLabel } from '../components/GateRecordPanel'
-import { FeatureProperties, type WorkspaceFeature } from '../components/LifecycleGateWorkspace'
+import { criterionLabel } from '../components/GateRecordPanel'
+import { CatalogApprovalReview } from '../components/CatalogApprovalReview'
+import { FeatureApprovalReview } from '../components/FeatureApprovalReview'
+import { approvalFeatureOf } from '../components/approvalFeature'
+import { FeatureProperties } from '../components/LifecycleGateWorkspace'
 
 // MY APPROVAL: 내가 승인할 요청(NEW APPROVAL), 최근 승인(RECENT APPROVAL), 주간 승인 건수(WEEKLY APPROVAL).
 // 2026-10-16 전달 이미지 기준. 헤더 메뉴에는 아직 넣지 않고 상단 사용자 메뉴에서 임시로 연다.
@@ -174,9 +177,6 @@ export function ApprovalPanel({ item, requestedAt, onApprove, onOpenGateDetail }
   onApprove: () => void
   onOpenGateDetail?: (gateId: string) => void
 }) {
-  const [confirming, setConfirming] = useState(false)
-  const proposed = item.lifecycle === 'PROPOSED'
-  const hasBaseline = item.baselineId.startsWith('BL-')
   const gates = approvalGateItems(item.featureId, item.version, requestedAt, {
     owner: item.owner,
     name: item.name,
@@ -189,145 +189,40 @@ export function ApprovalPanel({ item, requestedAt, onApprove, onOpenGateDetail }
     hwVcs: item.hwVcs,
   })
   return (
-    <section className="ma-approve">
-      <h2>승인하기</h2>
-      <div className="ma-approve-grid">
-        <dl className="ma-approve-kv">
-          <div><dt>요청자</dt><dd>{FEATURE_USER.name}<span>{FEATURE_USER.team}</span></dd></div>
-          <div><dt>요청일</dt><dd>{requestedAt ? toDotDate(requestedAt) : item.registeredAt}</dd></div>
-          <div><dt>Owner</dt><dd>{FEATURE_USER.team}</dd></div>
-        </dl>
-        <div className="ma-approve-right">
-          <div className="ma-approve-gates">
-            <span className="label">Gate 통과 여부</span>
-            <ul className="ma-gates">
-              {gates.map((gate) => (
-                <li key={gate.gateId}>
-                  <span>{gate.gateId} {gate.gateName}</span><time>{formatGateDate(gate.judgedAt)}</time>
-                  <span className={gate.tone === 'pass' ? 'ok' : 'ng'} tabIndex={0} aria-label={`${gate.gateId} ${gate.gateName} ${gate.result}: ${gate.checks.join(', ')}`}>
-                    {gate.tone === 'pass' ? '✓' : '!'}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="ma-approve-action">
-            {proposed && <button type="button" className="ma-approve-btn" onClick={() => setConfirming(true)}>승인하기</button>}
-            {!proposed && <span className="ma-done">{item.lifecycle} 승인 완료{hasBaseline ? ` · ${item.baselineId}` : ''}</span>}
-          </div>
-        </div>
-      </div>
-
-      <div className="ma-approve-history">
-        <div className="ma-approve-history-head">
-          <h3>Lifecycle · Gate 이력</h3>
-          <p>승인 판단에 사용하는 Lifecycle 전이와 Gate Record입니다. Gate 행을 펼치면 증적과 판정 근거를 볼 수 있습니다.</p>
-        </div>
-        <LifecycleHistoryTable
-          feature={{
-            key: item.key,
-            id: item.featureId,
-            version: item.version,
-            name: item.name,
-            owner: item.owner,
-            description: item.description,
-            asil: item.asil,
-            country: item.country,
-            vehicleModel: item.vehicleModel,
-            trim: item.trim,
-            requirementId: item.requirementId,
-            hwVcs: item.hwVcs,
-            lifecycle: item.lifecycle,
-            registeredAt: item.registeredAt,
-          }}
-          requestedAt={requestedAt}
-          className="lh-approval-table"
-          onOpenGateDetail={onOpenGateDetail}
-        />
-      </div>
-
-      {confirming && (
-        <Modal title="Feature 승인" small onClose={() => setConfirming(false)}>
-          <div className="ma-confirm">
-            <dl>
-              <div><dt>Feature</dt><dd>{item.featureId} {item.name} <span>v {item.version}</span></dd></div>
-              <div><dt>현재 상태</dt><dd>{item.lifecycle}</dd></div>
-              <div><dt>Gate 통과 여부</dt><dd>{gates.map((gate) => <span className="ma-gate-ok" key={gate.gateId}>{gate.gateId} {gate.gateName} {gate.result === 'PASS' ? '통과' : gate.result}</span>)}</dd></div>
-            </dl>
-            <p>승인 시 <b>PROPOSED → APPROVED</b>로 상태가 변경됩니다. 승인하시겠습니까?</p>
-          </div>
-          <div className="fp-modal-actions">
-            <button type="button" className="fp-btn light" onClick={() => setConfirming(false)}>취소</button>
-            <button type="button" className="fp-btn primary" onClick={() => { setConfirming(false); onApprove() }}>확인</button>
-          </div>
-        </Modal>
-      )}
+    <section className="ma-approve ma-review-plain">
+      <FeatureApprovalReview
+        item={item}
+        requestedAt={requestedAt}
+        gates={gates}
+        onOpenGateDetail={onOpenGateDetail}
+        onApprove={onApprove}
+      />
     </section>
   )
 }
 
 // Catalog 승인하기(상품 구성 승인, 승인자 시점). Catalog는 9 Gate를 다시 판정하지 않고, 선택한 구성 Feature의 상태로 구성 가능 여부를 확인한다
 // (Control Plane 사양서 v0.2: 신규 구성에는 APPROVED~RELEASED Feature Version만 선택). 고객 출시 승인(RELEASED)은 별도 승인이라 여기서 하지 않는다.
-const SELECTABLE_FEATURE_STATES = ['APPROVED', 'DEVELOPING', 'VERIFIED', 'RELEASED']
-export function CatalogApprovalPanel({ catalog, requestedAt, featureState, onApprove }: {
+export function CatalogApprovalPanel({ catalog, requestedAt, featureState, onOpenDetail, onApprove }: {
   catalog: Catalog
   requestedAt?: string // 승인 요청을 보낸 날
   featureState: (featureId: string, fallback: string) => string // 구성 Feature의 현재 Lifecycle(시연 중 승인 반영)
+  onOpenDetail?: () => void
   onApprove: () => void
 }) {
-  const [confirming, setConfirming] = useState(false)
-  const proposed = catalog.lifecycle === 'PROPOSED'
   const features = catalog.features.map((feature) => {
     const state = featureState(feature.id, feature.lifecycle)
-    return { id: feature.id, name: feature.name, state, ok: SELECTABLE_FEATURE_STATES.includes(state) }
+    return { id: feature.id, name: feature.name, state }
   })
-  const blocked = features.filter((feature) => !feature.ok)
   return (
-    <section className="ma-approve">
-      <h2>승인하기</h2>
-      <div className="ma-approve-grid">
-        <dl className="ma-approve-kv">
-          <div><dt>요청자</dt><dd>{PRODUCT_USER.name}<span>{PRODUCT_USER.team}</span></dd></div>
-          <div><dt>요청일</dt><dd>{requestedAt ? toDotDate(requestedAt) : REGISTERED_DATE}</dd></div>
-          <div><dt>Owner</dt><dd>{PRODUCT_USER.team}</dd></div>
-        </dl>
-        <div className="ma-approve-right">
-          <div className="ma-approve-gates">
-            <span className="label">구성 Feature 상태</span>
-            <ul className="ma-gates wide">
-              {features.map((feature) => (
-                <li key={feature.id} title={feature.ok ? '상품 구성에 선택할 수 있는 상태(APPROVED~RELEASED)' : '승인 전(PROPOSED) 또는 신규 선택 불가 상태'}>
-                  <span>{feature.id} {feature.name}</span><time>{feature.state}</time>
-                  <span className={feature.ok ? 'ok' : 'ng'} aria-label={feature.ok ? '구성 가능' : '구성 불가'}>{feature.ok ? '✓' : '!'}</span>
-                </li>
-              ))}
-              {!features.length && <li><span>구성 Feature 없음</span></li>}
-            </ul>
-          </div>
-          <div className="ma-approve-action">
-            {proposed && blocked.length > 0 && <span className="ma-warn">{blocked.map((feature) => feature.id).join(', ')}이(가) 아직 승인 전이라 구성 승인을 할 수 없습니다.</span>}
-            {proposed && <button type="button" className="ma-approve-btn" disabled={blocked.length > 0 || !features.length} onClick={() => setConfirming(true)}>승인하기</button>}
-            {!proposed && <span className="ma-done">{catalog.lifecycle} 승인 완료</span>}
-          </div>
-        </div>
-      </div>
-
-      {confirming && (
-        <Modal title="상품 승인" small onClose={() => setConfirming(false)}>
-          <div className="ma-confirm">
-            <dl>
-              <div><dt>상품</dt><dd>{catalog.id} {catalog.name} <span>v {catalog.version}</span></dd></div>
-              <div><dt>현재 상태</dt><dd>{catalog.lifecycle}</dd></div>
-              <div><dt>구성 Feature</dt><dd>{features.map((feature) => <span className="ma-gate-ok" key={feature.id}>{feature.id} {feature.state}</span>)}</dd></div>
-            </dl>
-            <p>승인 시 <b>PROPOSED → APPROVED</b>로 상태가 변경됩니다. 승인하시겠습니까?</p>
-          </div>
-          <div className="fp-modal-actions">
-            <button type="button" className="fp-btn light" onClick={() => setConfirming(false)}>취소</button>
-            <button type="button" className="fp-btn primary" onClick={() => { setConfirming(false); onApprove() }}>확인</button>
-          </div>
-        </Modal>
-      )}
+    <section className="ma-approve ma-review-plain">
+      <CatalogApprovalReview
+        catalog={catalog}
+        requestedAt={requestedAt}
+        features={features}
+        onOpenDetail={onOpenDetail}
+        onApprove={onApprove}
+      />
     </section>
   )
 }
@@ -363,32 +258,6 @@ function BomLifecycleProgress({ current }: { current: string }) {
     </section>
   )
 }
-
-const approvalFeatureOf = (item: RegistryItem): WorkspaceFeature => ({
-  key: item.key,
-  id: item.featureId,
-  version: item.version,
-  name: item.name,
-  owner: item.owner,
-  registrant: item.registrant,
-  registrantTeam: FEATURE_USER.team,
-  approver: item.approver,
-  baselineId: item.baselineId,
-  tags: item.tags,
-  controlPoints: item.controlPoints,
-  relations: item.relations,
-  requirementLinks: item.requirementLinks,
-  sw: item.sw,
-  description: item.description,
-  asil: item.asil,
-  country: item.country,
-  vehicleModel: item.vehicleModel,
-  trim: item.trim,
-  requirementId: item.requirementId,
-  hwVcs: item.hwVcs,
-  lifecycle: item.lifecycle,
-  registeredAt: item.registeredAt,
-})
 
 // BOM 승인 화면: 정의 승인을 마친 Feature의 Gate/Lifecycle 기록을 확인하고 BOM ID를 발급한다.
 // BOM 등록은 Feature Lifecycle을 바꾸지 않고, BOM 목록에만 새 Snapshot을 추가한다.

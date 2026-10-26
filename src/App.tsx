@@ -821,7 +821,8 @@ function App() {
         const back = () => go({ name: 'my-approval' })
         return item ? (
           <RegistryDetailPage item={item} notice={notice} onCloseNotice={() => setNotice('')} onBack={back}
-            crumbs={[{ label: 'MY APPROVAL', onClick: back }, { label: 'Registry 상세' }]}
+            approvalOnly
+            crumbs={[{ label: '승인 마스터', onClick: back }, { label: '승인 마스터 상세' }]}
             topPanel={<ApprovalPanel item={item} requestedAt={requestedOn('FEAT', item.key)} onApprove={() => approveFromMyApproval(item.key)} onOpenGateDetail={(gateId) => go({ name: 'approval-gate', key: item.key, gateId })} />} />
         ) : null
       }
@@ -861,10 +862,8 @@ function App() {
         const catalog = catalogs.find((entry) => entry.id === route.id)
         const back = () => go({ name: 'my-approval' })
         return catalog ? (
-          <CatalogApprovalView catalog={withLiveCatalog(catalog)} policies={policies.map(withCatalogValues)} notice={notice} onCloseNotice={() => setNotice('')} onBack={back}
-            onOpenPolicy={(id) => go({ name: 'policy-detail', id })}
-            onOpenLifecycle={(id) => go({ name: 'catalog-lifecycle', id, from: 'approval' })}
-            panel={<CatalogApprovalPanel catalog={catalog} requestedAt={requestedOn('CAT', catalog.id)} featureState={currentFeatureState} onApprove={() => approveCatalogFromMyApproval(catalog.id)} />} />
+          <CatalogApprovalView notice={notice} onCloseNotice={() => setNotice('')} onBack={back}
+            panel={<CatalogApprovalPanel catalog={catalog} requestedAt={requestedOn('CAT', catalog.id)} featureState={currentFeatureState} onOpenDetail={() => go({ name: 'catalog-lifecycle', id: catalog.id, from: 'approval' })} onApprove={() => approveCatalogFromMyApproval(catalog.id)} />} />
         ) : null
       }
     }
