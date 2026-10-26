@@ -128,12 +128,13 @@ export function RegistryListPage({ items, notice, onCloseNotice, onOpen, onRegis
 
 // ---------- 상세 ----------
 // MY APPROVAL의 승인하기는 같은 상세 화면 위에 승인 패널(`topPanel`)을 붙이고 경로 표시만 바꿔 쓴다.
-export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequestApproval, onOpenLifecycle, crumbs, topPanel }: {
+export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequestApproval, onEdit, onOpenLifecycle, crumbs, topPanel }: {
   item: RegistryItem
   notice: string
   onCloseNotice: () => void
   onBack: () => void
   onRequestApproval?: () => void // PROPOSED의 `승인 요청`: 승인자 시점의 승인하기 화면으로 넘어간다. 없으면 버튼을 보이지 않는다
+  onEdit?: () => void // PROPOSED의 `Feature 정보 수정`: Registry 수정 화면으로 넘어간다. 승인 화면에서는 넘기지 않는다
   onOpenLifecycle?: () => void // Lifecycle history 확인 링크. 승인 화면(MY APPROVAL)에서는 감춘다
   crumbs?: { label: string; onClick?: () => void }[]
   topPanel?: ReactNode
@@ -154,7 +155,12 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
           <p className="fp-detail-name">{item.name}</p>
           <p className="fp-detail-desc">{item.description}</p>
         </div>
-        {onRequestApproval && item.lifecycle === 'PROPOSED' && <button type="button" className="fp-btn primary" onClick={() => setConfirmingRequest(true)}>승인 요청</button>}
+        {(onRequestApproval || onEdit) && item.lifecycle === 'PROPOSED' && (
+          <div className="fp-detail-actions">
+            {onEdit && <button type="button" className="fp-btn light" onClick={onEdit}>Feature 정보 수정</button>}
+            {onRequestApproval && <button type="button" className="fp-btn primary" onClick={() => setConfirmingRequest(true)}>승인 요청</button>}
+          </div>
+        )}
       </div>
       <div className="fp-two-col">
         <section className="fp-card">
@@ -506,9 +512,41 @@ function SwModal({ selected, onCancel, onConfirm }: { selected: RegistrySw[]; on
   )
 }
 
+const registryDraftFromItem = (item: RegistryItem): RegistryDraft => ({
+  name: item.name,
+  owner: item.owner,
+  asil: item.asil,
+  description: item.description,
+  tags: [...item.tags],
+  controlPoints: [...item.controlPoints],
+  requirementLinks: item.requirementLinks?.length
+    ? [...item.requirementLinks]
+    : item.requirementId.split(',').map((id) => ({ id: id.trim(), title: '' })).filter((link) => link.id),
+  country: item.country,
+  vehicleModel: item.vehicleModel,
+  trim: item.trim,
+  relations: [...item.relations],
+  hwVcs: [...item.hwVcs],
+  sw: [...item.sw],
+})
+
 export function RegistryRegisterPage({ onBack, onSubmit }: { onBack: () => void; onSubmit: (draft: RegistryDraft) => void }) {
+  return <RegistryFeatureForm mode="register" onBack={onBack} onSubmit={onSubmit} />
+}
+
+export function RegistryEditPage({ item, onBack, onSubmit }: { item: RegistryItem; onBack: () => void; onSubmit: (draft: RegistryDraft) => void }) {
+  return <RegistryFeatureForm mode="edit" featureId={item.featureId} initialDraft={registryDraftFromItem(item)} onBack={onBack} onSubmit={onSubmit} />
+}
+
+function RegistryFeatureForm({ mode, featureId, initialDraft, onBack, onSubmit }: {
+  mode: 'register' | 'edit'
+  featureId?: string
+  initialDraft?: RegistryDraft
+  onBack: () => void
+  onSubmit: (draft: RegistryDraft) => void
+}) {
   // Owner는 로그인한 사용자의 소속 팀으로 고정한다.
-  const [draft, setDraft] = useState<RegistryDraft>(() => ({ ...createEmptyRegistryDraft(), owner: REGISTRY_OWNER }))
+  const [draft, setDraft] = useState<RegistryDraft>(() => initialDraft ?? { ...createEmptyRegistryDraft(), owner: REGISTRY_OWNER })
   const [vcOpen, setVcOpen] = useState(false)
   const [swOpen, setSwOpen] = useState(false)
 
@@ -523,12 +561,17 @@ export function RegistryRegisterPage({ onBack, onSubmit }: { onBack: () => void;
 
   return (
     <main className="fp-main narrow form">
-      <Breadcrumb onBack={onBack} items={[{ label: 'Registry', onClick: onBack }, { label: 'Feature 등록' }]} />
+      <Breadcrumb
+        onBack={onBack}
+        items={mode === 'edit'
+          ? [{ label: 'Registry 상세', onClick: onBack }, { label: 'Feature 수정' }]
+          : [{ label: 'Registry', onClick: onBack }, { label: 'Feature 등록' }]}
+      />
       <section className="fp-form-section">
         <h2>기본 정보 입력</h2>
         <div className="fp-form-grid">
           <div className="lab">Feature ID</div>
-          <div className="ctl"><input className="fp-input" disabled placeholder="등록 시 ID 체계에 따라 자동 부여됩니다" aria-label="Feature ID" /></div>
+          <div className="ctl"><input className="fp-input" disabled value={featureId ?? ''} placeholder="등록 시 ID 체계에 따라 자동 부여됩니다" aria-label="Feature ID" /></div>
           <div className="lab is-required">Feature 명</div>
           <div className="ctl"><input className="fp-input" value={draft.name} onChange={(event) => update('name', event.target.value)} placeholder="Feature 명을 입력해주세요" /></div>
           <div className="lab is-required">Owner</div>
@@ -614,7 +657,7 @@ export function RegistryRegisterPage({ onBack, onSubmit }: { onBack: () => void;
       </section>
 
       <div className="fp-center-actions">
-        <button type="button" className={`fp-btn ${ready ? 'primary' : 'light'}`} disabled={!ready} onClick={() => onSubmit(draft)}>등록하기</button>
+        <button type="button" className={`fp-btn ${ready ? 'primary' : 'light'}`} disabled={!ready} onClick={() => onSubmit(draft)}>{mode === 'edit' ? '수정 저장' : '등록하기'}</button>
       </div>
 
       {vcOpen && <VcModal selected={draft.hwVcs} onCancel={() => setVcOpen(false)} onConfirm={(rows) => { update('hwVcs', rows); setVcOpen(false) }} />}

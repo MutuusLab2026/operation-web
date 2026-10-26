@@ -28,14 +28,17 @@ import { CatalogApprovalView, CatalogWorkspacePage } from './pages/CatalogPages'
 import { CatalogLifecycleHistoryPage } from './components/CatalogLifecycleHistory'
 import { KillSwitchDetailPage, KillSwitchMainPage } from './pages/KillSwitchPages'
 import { PolicyDetailPage, PolicyListPage } from './pages/PolicyPages'
-import { RegistryDetailPage, RegistryListPage, RegistryRegisterPage } from './pages/RegistryPages'
+import { RegistryDetailPage, RegistryEditPage, RegistryListPage, RegistryRegisterPage } from './pages/RegistryPages'
 import { BomNavProvider, type BomNav } from './bomNav'
 import { CatalogRegisterForm } from './pages/CatalogRegisterPage'
 import { UnleashConsolePage } from './pages/UnleashConsolePage'
 import { ApprovalPanel, BomApprovalView, CatalogApprovalPanel, MyApprovalPage, type RecentApproval } from './pages/MyApprovalPage'
 import { LifecycleHistoryPage } from './components/GateRecordPanel'
+import { LifecycleGateWorkspace } from './components/LifecycleGateWorkspace'
+import { clearGateEvidenceRuns } from './domain/gateEvidence'
 import { isApprovalWindow, nextApprovalWindowName, requestSnapshot, shareSnapshot, stampSnapshot, subscribeApprovalSync, type ApprovalRequestKey, type ApprovalSnapshot, type ApprovedInDemo } from './adapters/approvalSync'
 import { DEFAULT_APPROVER } from './mocks/figmaFixtures'
+import { FEATURE_USER } from './mocks/userFixtures'
 
 import { AbTestDetailPage, AbTestListPage, AbTestRegisterPage, type AbFeatureOption } from './pages/AbTestPages'
 import { resetAbPolicies } from './adapters/abTestAdapter'
@@ -52,7 +55,8 @@ const newCatalogDraft = (): Catalog => ({ ...createEmptyCatalog(), owner: CATALO
 
 // MY APPROVAL은 아직 헤더 메뉴가 없어 어느 메뉴도 강조하지 않는다.
 const menuOf = (route: Route): MenuKey | null => {
-  if (route.name === 'my-approval' || route.name === 'approval-detail' || route.name === 'catalog-approval') return null
+  if (route.name === 'my-approval' || route.name === 'approval-detail' || route.name === 'approval-gate' || route.name === 'bom-approval' || route.name === 'catalog-approval') return null
+  if (route.name === 'catalog-lifecycle' && route.from === 'approval') return null
   if (route.name.startsWith('registry')) return 'registry'
   if (route.name.startsWith('bom')) return 'bom'
   if (route.name.startsWith('catalog')) return 'catalog'
@@ -108,6 +112,33 @@ const toFeature = (item: RegistryItem): Feature => ({
   tags: item.tags,
   controlPoints: item.controlPoints,
   relations: item.relations,
+})
+
+// Gate 이력·상세 화면은 Feature 속성 원문까지 함께 보여 주므로 Registry 등록 정보를 그대로 넘긴다.
+const toGateFeature = (item: RegistryItem) => ({
+  key: item.key,
+  id: item.featureId,
+  version: item.version,
+  name: item.name,
+  owner: item.owner,
+  registrant: item.registrant,
+  registrantTeam: FEATURE_USER.team,
+  approver: item.approver,
+  baselineId: item.baselineId,
+  tags: item.tags,
+  controlPoints: item.controlPoints,
+  relations: item.relations,
+  requirementLinks: item.requirementLinks,
+  sw: item.sw,
+  description: item.description,
+  asil: item.asil,
+  country: item.country,
+  vehicleModel: item.vehicleModel,
+  trim: item.trim,
+  requirementId: item.requirementId,
+  hwVcs: item.hwVcs,
+  lifecycle: item.lifecycle,
+  registeredAt: item.registeredAt,
 })
 
 function App() {
@@ -279,6 +310,7 @@ function App() {
     setPolicies(createInitialPolicies())
     setPolicyDeploying(false)
     setKillState(createInitialKillSwitchState())
+    clearGateEvidenceRuns()
     // 초기화 결과는 다른 창에 자동으로 전파되지 않는다. 창 참조를 잃어 닫지 못한 승인 창이 옛 데이터로 승인하지 않도록 직접 알린다.
     share({ registryItems: resetRegistryItems, liveBom: [], catalogs: initialCatalogs, approvedInDemo: [], requested: resetRequested })
     go({ name: 'registry-list' })
@@ -325,12 +357,20 @@ function App() {
   // 없는 항목의 주소(새로고침으로 시연 데이터가 사라진 경우 등)는 해당 메뉴의 목록 화면으로 돌린다.
   const route: Route = (() => {
     if (rawRoute.name === 'registry-detail' && !registryItems.some((entry) => entry.key === rawRoute.key)) return { name: 'registry-list' }
+    if (rawRoute.name === 'registry-edit' && !registryItems.some((entry) => entry.key === rawRoute.key)) return { name: 'registry-list' }
+    if (rawRoute.name === 'registry-edit' && !registryItems.some((entry) => entry.key === rawRoute.key && entry.lifecycle === 'PROPOSED')) return { name: 'registry-detail', key: rawRoute.key }
     if (rawRoute.name === 'registry-lifecycle' && !registryItems.some((entry) => entry.key === rawRoute.key)) return { name: 'registry-list' }
+    if (rawRoute.name === 'registry-gate' && !registryItems.some((entry) => entry.key === rawRoute.key)) return { name: 'registry-list' }
     if (rawRoute.name === 'catalog-detail' && !catalogs.some((entry) => entry.id === rawRoute.id)) return { name: 'catalog-list' }
+    if (rawRoute.name === 'catalog-lifecycle' && !catalogs.some((entry) => entry.id === rawRoute.id)) {
+      return rawRoute.from === 'approval' ? { name: 'my-approval' } : { name: 'catalog-list' }
+    }
     if (rawRoute.name === 'bom-detail' && !allBom.some((entry) => entry.baselineId === rawRoute.baselineId)) return { name: 'bom-list' }
     if (rawRoute.name === 'policy-detail' && !policies.some((entry) => entry.id === rawRoute.id)) return { name: 'policy-list' }
     if (rawRoute.name === 'kill-detail' && !killState.items.some((entry) => entry.key === rawRoute.anomalyKey)) return { name: 'kill-main' }
     if (rawRoute.name === 'approval-detail' && !syncing && !registryItems.some((entry) => entry.key === rawRoute.key)) return { name: 'my-approval' }
+    if (rawRoute.name === 'approval-gate' && !syncing && !registryItems.some((entry) => entry.key === rawRoute.key)) return { name: 'my-approval' }
+    if (rawRoute.name === 'bom-approval' && !syncing && !registryItems.some((entry) => entry.key === rawRoute.key && entry.lifecycle !== 'PROPOSED')) return { name: 'my-approval' }
     if (rawRoute.name === 'catalog-approval' && !syncing && !catalogs.some((entry) => entry.id === rawRoute.id)) return { name: 'my-approval' }
     return rawRoute
   })()
@@ -370,6 +410,32 @@ function App() {
     }
     setRegistryItems((current) => [item, ...current])
     go({ name: 'registry-detail', key: item.key }, `${item.name} Feature가 ${item.featureId}(PROPOSED)로 등록되었습니다. 승인 요청으로 Gate 판정과 승인을 진행하세요.`)
+  }
+
+  // PROPOSED Feature의 정의 정보를 수정한다. G1~G3는 수정 시점이 아니라 다음 승인 요청 시점의 입력값으로 일괄 판정한다.
+  const submitRegistryEdit = (key: string, draft: RegistryDraft) => {
+    const target = registryItems.find((entry) => entry.key === key && entry.lifecycle === 'PROPOSED')
+    if (!target) return
+    const updated: RegistryItem = {
+      ...target,
+      name: draft.name.trim(),
+      description: draft.description.trim(),
+      owner: draft.owner,
+      asil: draft.asil,
+      tags: draft.tags,
+      controlPoints: draft.controlPoints,
+      country: draft.country,
+      vehicleModel: draft.vehicleModel,
+      trim: draft.trim,
+      relations: draft.relations.filter((relation) => relation.targetFeatureId.trim()).map((relation) => ({ ...relation, targetFeatureId: toFeatureId(relation.targetFeatureId) })),
+      requirementId: draft.requirementLinks.map((link) => link.id).join(', '),
+      requirementLinks: draft.requirementLinks,
+      hwVcs: draft.hwVcs,
+      sw: draft.sw,
+    }
+    const nextRegistryItems = registryItems.map((entry) => (entry.key === key ? updated : entry))
+    applySnapshot({ registryItems: nextRegistryItems, liveBom, catalogs, approvedInDemo })
+    go({ name: 'registry-detail', key }, `${updated.name}(${updated.featureId}) Feature 정보를 수정했습니다. 다음 승인 요청 시 G1~G3를 현재 입력값으로 일괄 판정합니다.`)
   }
 
   // Registry 상세의 `승인 요청`(작성자): 확인 팝업에서 승인자에게 요청을 보내면 MY APPROVAL 대시보드를 새 창으로 연다.
@@ -431,9 +497,10 @@ function App() {
     setNotice(`${target.name}(${target.featureId})에 ${nextApprovalBaselineId} BOM ID를 발급하고 BOM 목록에 반영했습니다. Lifecycle은 ${target.lifecycle}로 유지됩니다.`)
   }
   // 상단 사용자: 승인하기는 그 Feature의 승인자, MY APPROVAL 목록은 기본 Feature 승인자(박승인), 그 밖은 화면별 로그인 사용자.
-  const headerUser = route.name === 'approval-detail'
+  const headerUser = route.name === 'approval-detail' || route.name === 'approval-gate'
     ? registryItems.find((entry) => entry.key === route.key)?.approver ?? REGISTRY_APPROVER
-    : route.name === 'catalog-approval' ? DEFAULT_APPROVER
+    : route.name === 'bom-approval' ? REGISTRY_APPROVER
+      : route.name === 'catalog-approval' || (route.name === 'catalog-lifecycle' && route.from === 'approval') ? DEFAULT_APPROVER
       : route.name === 'my-approval' ? REGISTRY_APPROVER : undefined
   // 승인 창을 연 요청의 승인자. 요청 정보가 도착하기 전에는 MY APPROVAL 목록의 기본 승인자를 쓴다.
   const approvalPersona = requested[0]?.kind === 'CAT' ? DEFAULT_APPROVER : REGISTRY_APPROVER
@@ -619,33 +686,39 @@ function App() {
         return <RegistryListPage items={registryItems} notice={notice} onCloseNotice={() => setNotice('')} onOpen={(key) => go({ name: 'registry-detail', key })} onRegister={() => go({ name: 'registry-register' })} />
       case 'registry-detail': {
         const item = registryItems.find((entry) => entry.key === route.key)
-        return item ? <RegistryDetailPage item={item} notice={notice} onCloseNotice={() => setNotice('')} onBack={() => go({ name: 'registry-list' })} onRequestApproval={() => requestApproval(item.key)} onOpenLifecycle={() => go({ name: 'registry-lifecycle', key: item.key })} /> : null
+        return item ? <RegistryDetailPage item={item} notice={notice} onCloseNotice={() => setNotice('')} onBack={() => go({ name: 'registry-list' })} onRequestApproval={() => requestApproval(item.key)} onEdit={item.lifecycle === 'PROPOSED' ? () => go({ name: 'registry-edit', key: item.key }) : undefined} onOpenLifecycle={() => go({ name: 'registry-lifecycle', key: item.key })} /> : null
+      }
+      case 'registry-edit': {
+        const item = registryItems.find((entry) => entry.key === route.key && entry.lifecycle === 'PROPOSED')
+        return item ? <RegistryEditPage key={item.key} item={item} onBack={() => go({ name: 'registry-detail', key: item.key })} onSubmit={(draft) => submitRegistryEdit(item.key, draft)} /> : null
       }
       case 'registry-lifecycle': {
         const item = registryItems.find((entry) => entry.key === route.key)
         return item ? (
           <LifecycleHistoryPage
             key={item.key}
-            feature={{
-              key: item.key,
-              id: item.featureId,
-              version: item.version,
-              name: item.name,
-              owner: item.owner,
-              description: item.description,
-              asil: item.asil,
-              country: item.country,
-              vehicleModel: item.vehicleModel,
-              trim: item.trim,
-              requirementId: item.requirementId,
-              hwVcs: item.hwVcs,
-              lifecycle: item.lifecycle,
-              registeredAt: item.registeredAt,
-            }}
+            feature={toGateFeature(item)}
             requestedAt={requestedOn('FEAT', item.key)}
             onBack={() => go({ name: 'registry-detail', key: item.key })}
             onOpenList={() => go({ name: 'registry-list' })}
             onOpenDetail={() => go({ name: 'registry-detail', key: item.key })}
+            onOpenGateDetail={(gateId) => go({ name: 'registry-gate', key: item.key, gateId })}
+          />
+        ) : null
+      }
+      case 'registry-gate': {
+        const item = registryItems.find((entry) => entry.key === route.key)
+        return item ? (
+          <LifecycleGateWorkspace
+            key={`${item.key}:${route.gateId}`}
+            mode="registry"
+            initialGateId={route.gateId}
+            feature={toGateFeature(item)}
+            requestedAt={requestedOn('FEAT', item.key)}
+            onBack={() => go({ name: 'registry-lifecycle', key: item.key })}
+            onOpenList={() => go({ name: 'registry-list' })}
+            onOpenDetail={() => go({ name: 'registry-detail', key: item.key })}
+            onEditFeature={item.lifecycle === 'PROPOSED' ? () => go({ name: 'registry-detail', key: item.key }) : undefined}
           />
         ) : null
       }
@@ -749,7 +822,24 @@ function App() {
         return item ? (
           <RegistryDetailPage item={item} notice={notice} onCloseNotice={() => setNotice('')} onBack={back}
             crumbs={[{ label: 'MY APPROVAL', onClick: back }, { label: 'Registry 상세' }]}
-            topPanel={<ApprovalPanel item={item} requestedAt={requestedOn('FEAT', item.key)} onApprove={() => approveFromMyApproval(item.key)} />} />
+            topPanel={<ApprovalPanel item={item} requestedAt={requestedOn('FEAT', item.key)} onApprove={() => approveFromMyApproval(item.key)} onOpenGateDetail={(gateId) => go({ name: 'approval-gate', key: item.key, gateId })} />} />
+        ) : null
+      }
+      case 'approval-gate': {
+        const item = registryItems.find((entry) => entry.key === route.key)
+        const back = () => go({ name: 'approval-detail', key: route.key })
+        return item ? (
+          <LifecycleGateWorkspace
+            key={`${item.key}:${route.gateId}`}
+            mode="approval"
+            initialGateId={route.gateId}
+            feature={toGateFeature(item)}
+            requestedAt={requestedOn('FEAT', item.key)}
+            onBack={back}
+            onOpenList={() => go({ name: 'my-approval' })}
+            onOpenDetail={back}
+            onEditFeature={item.lifecycle === 'PROPOSED' ? () => go({ name: 'registry-detail', key: item.key }) : undefined}
+          />
         ) : null
       }
       case 'bom-approval': {
