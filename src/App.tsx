@@ -9,6 +9,7 @@ import { DEFAULT_BOM_LIST_FILTERS, getNextBaselineId, type BomItem, type BomList
 import {
   NEW_CATALOG_LIFECYCLE,
   NEW_CATALOG_VERSION,
+  effectiveCatalogLifecycle,
   getNextCatalogId,
   type Catalog,
   type Feature,
@@ -24,6 +25,7 @@ import { POLICY_APPROVER, createInitialPolicies } from './mocks/policyFixtures'
 import { DEMO_BASELINE_ID, DEMO_FEATURE_ID, DEMO_FEATURE_NAME, REGISTRANT, REGISTRY_APPROVER, createInitialRegistryItems, datasetFeatureIds, initialFeatureIds } from './mocks/registryFixtures'
 import { BomDetailPage, BomListPage } from './pages/BomPages'
 import { CatalogApprovalView, CatalogWorkspacePage } from './pages/CatalogPages'
+import { CatalogLifecycleHistoryPage } from './components/CatalogLifecycleHistory'
 import { KillSwitchDetailPage, KillSwitchMainPage } from './pages/KillSwitchPages'
 import { PolicyDetailPage, PolicyListPage } from './pages/PolicyPages'
 import { RegistryDetailPage, RegistryListPage, RegistryRegisterPage } from './pages/RegistryPages'
@@ -186,11 +188,25 @@ function App() {
 
   // 정책의 대상 Catalog는 Catalog ID로 찾는다. 시연 상품은 처음 등록할 때 정책에 적힌 CAT-00019를 받는다.
   const catalogOfPolicy = (policy: Policy) => catalogs.find((catalog) => catalog.id === policy.catalogId)
+  // Catalog의 구성 Feature 상태는 Registry의 현재 Lifecycle을 따른다. 상품을 다음 단계로 올릴 수 있는지는
+  // 구성 Feature 중 가장 낮은 상태가 결정하므로, 화면에는 이 값을 반영한 Catalog를 넘긴다.
+  const withLiveCatalog = (catalog: Catalog): Catalog => ({
+    ...catalog,
+    features: catalog.features.map((feature) => {
+      const live = registryItems.find((entry) => entry.featureId === feature.id && entry.version === feature.version)
+      return live
+        ? { ...feature, name: live.name, description: live.description, lifecycle: live.lifecycle as Feature['lifecycle'], owner: live.owner, tags: live.tags }
+        : feature
+    }),
+  })
   // 정책의 Catalog 정보: 대상 상품이 있으면 그 상품의 현재 값, 없으면(시연 상품 등록 전) 정책에 적힌 기본값을 보여 준다.
   const withCatalogValues = (policy: Policy): Policy => {
     const catalog = catalogOfPolicy(policy)
     return catalog
-      ? { ...policy, catalogName: catalog.name, catalogVersion: catalog.version, owner: catalog.owner, tags: catalog.tags, lifecycle: catalog.lifecycle, validFrom: catalog.validFrom, validTo: catalog.validTo, segments: policySegmentsForCatalog(catalog) }
+      ? (() => {
+        const liveCatalog = withLiveCatalog(catalog)
+        return { ...policy, catalogName: liveCatalog.name, catalogVersion: liveCatalog.version, owner: liveCatalog.owner, tags: liveCatalog.tags, lifecycle: effectiveCatalogLifecycle(liveCatalog), validFrom: liveCatalog.validFrom, validTo: liveCatalog.validTo, segments: policySegmentsForCatalog(liveCatalog) }
+      })()
       : policy
   }
 
@@ -467,6 +483,7 @@ function App() {
       catalogs: catalogs.map((entry) => ({
         ...entry,
         lifecycle: entry.id === target.id ? 'RELEASED' : entry.lifecycle,
+        releasedAt: entry.id === target.id ? todayText() : entry.releasedAt,
         features: entry.features.map((feature) => release(feature, feature.id)),
       })),
       approvedInDemo,
@@ -635,8 +652,8 @@ function App() {
                 onSubmit={submitCatalog}
               />
             )}
-            catalogs={catalogs}
-            selected={selected}
+            catalogs={catalogs.map(withLiveCatalog)}
+            selected={selected ? withLiveCatalog(selected) : null}
             policies={policies.map(withCatalogValues)}
             notice={notice}
             onCloseNotice={() => setNotice('')}
@@ -644,8 +661,29 @@ function App() {
             onAdd={() => { setCatalogDraft(newCatalogDraft()); go({ name: 'catalog-register' }) }}
             onRequestApproval={requestCatalogApproval}
             onOpenPolicy={(id) => go({ name: 'policy-detail', id })}
+            onOpenLifecycle={(id) => go({ name: 'catalog-lifecycle', id })}
           />
         )
+      }
+      case 'catalog-lifecycle': {
+        const catalog = catalogs.find((entry) => entry.id === route.id)
+        const approvedAt = approvedInDemo.find((entry) => entry.kind === 'CAT' && entry.key === route.id)?.date
+        const fromApproval = route.from === 'approval'
+        const back = () => go(fromApproval
+          ? { name: 'catalog-approval', id: route.id }
+          : { name: 'catalog-detail', id: route.id })
+        return catalog ? (
+          <CatalogLifecycleHistoryPage
+            key={catalog.id}
+            catalog={withLiveCatalog(catalog)}
+            approvedAt={approvedAt}
+            releasedAt={catalog.releasedAt}
+            origin={fromApproval ? 'approval' : 'catalog'}
+            onBack={back}
+            onOpenList={() => go(fromApproval ? { name: 'my-approval' } : { name: 'catalog-list' })}
+            onOpenDetail={back}
+          />
+        ) : null
       }
       case 'policy-list':
         return <PolicyListPage policies={policies.map(withCatalogValues)} notice={notice} onCloseNotice={() => setNotice('')} onOpen={(id) => go({ name: 'policy-detail', id })} />
@@ -657,7 +695,7 @@ function App() {
           <PolicyDetailPage
             key={target.id}
             policy={withCatalogValues(target)}
-            catalog={targetCatalog}
+            catalog={targetCatalog ? withLiveCatalog(targetCatalog) : undefined}
             deploying={policyDeploying}
             notice={notice}
             onCloseNotice={() => setNotice('')}
@@ -698,8 +736,9 @@ function App() {
         const catalog = catalogs.find((entry) => entry.id === route.id)
         const back = () => go({ name: 'my-approval' })
         return catalog ? (
-          <CatalogApprovalView catalog={catalog} policies={policies.map(withCatalogValues)} notice={notice} onCloseNotice={() => setNotice('')} onBack={back}
+          <CatalogApprovalView catalog={withLiveCatalog(catalog)} policies={policies.map(withCatalogValues)} notice={notice} onCloseNotice={() => setNotice('')} onBack={back}
             onOpenPolicy={(id) => go({ name: 'policy-detail', id })}
+            onOpenLifecycle={(id) => go({ name: 'catalog-lifecycle', id, from: 'approval' })}
             panel={<CatalogApprovalPanel catalog={catalog} requestedAt={requestedOn('CAT', catalog.id)} featureState={currentFeatureState} onApprove={() => approveCatalogFromMyApproval(catalog.id)} />} />
         ) : null
       }

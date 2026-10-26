@@ -50,6 +50,7 @@ export type Catalog = {
   catalogType: CatalogType
   validFrom: string
   validTo: string
+  releasedAt?: string // 고객 출시 승인일(시연 중 출시 전환 시 기록)
   features: Feature[]
 }
 
@@ -65,6 +66,35 @@ export type FeatureRelationIssue = {
 // 신규 Catalog 상품은 항상 이 값으로 시작한다. 등록 화면에서 선택할 수 없다.
 export const NEW_CATALOG_LIFECYCLE: LifecycleState = 'PROPOSED'
 export const NEW_CATALOG_VERSION = '1.0.0'
+
+// Catalog Lifecycle 전이 순서. Catalog에는 Gate가 없고, 구성 Feature의 Lifecycle이 전이 조건이 된다.
+export const CATALOG_LIFECYCLE_ORDER = ['PROPOSED', 'APPROVED', 'DEVELOPING', 'VERIFIED', 'RELEASED'] as const
+export type CatalogLifecycleStep = (typeof CATALOG_LIFECYCLE_ORDER)[number]
+
+export const catalogLifecycleRank = (state: LifecycleState): number =>
+  CATALOG_LIFECYCLE_ORDER.indexOf(state as CatalogLifecycleStep)
+
+// 구성 Feature 중 RELEASED가 아닌 Feature가 있으면 Catalog는 DEVELOPING까지만 진행할 수 있다.
+// 구성 Feature가 없으면 이 조건으로는 제한하지 않는다.
+export const catalogLifecycleLimit = (features: Pick<Feature, 'lifecycle'>[]): LifecycleState =>
+  features.some((feature) => feature.lifecycle !== 'RELEASED') ? 'DEVELOPING' : 'RELEASED'
+
+// 구성 Feature 중 아직 RELEASED가 아닌 Feature. 화면에서 제한 사유를 설명할 때 쓴다.
+export const catalogLifecycleLimiters = (features: Pick<Feature, 'id' | 'lifecycle'>[]) =>
+  features.filter((feature) => feature.lifecycle !== 'RELEASED')
+
+// 저장된 Catalog Lifecycle과 구성 Feature 제한 중 더 낮은 단계를 실제 진행 가능한 상태로 본다.
+// DEPRECATED/RETIRED는 전이 순서 밖의 종료 상태이므로 그대로 유지한다.
+export const effectiveCatalogLifecycle = (catalog: Pick<Catalog, 'lifecycle' | 'features'>): LifecycleState => {
+  const stored = catalog.lifecycle
+  if (stored === 'DEPRECATED' || stored === 'RETIRED' || stored === '') return stored
+
+  const storedRank = catalogLifecycleRank(stored)
+  if (storedRank < 0) return stored
+
+  const limit = catalogLifecycleLimit(catalog.features)
+  return storedRank <= catalogLifecycleRank(limit) ? stored : limit
+}
 
 export const getFeatureRelationIssues = (features: Feature[]): FeatureRelationIssue[] => {
   const selectedIds = new Set(features.map((feature) => feature.id))
