@@ -229,11 +229,12 @@ export function LifecycleHistoryTable({ feature, requestedAt, className = '', on
   )
 }
 
-// Registry 상세의 `Lifecycle history 확인`: 승인 마스터의 기능별 이력 카드와 달리
+// Registry·BOM 상세의 `Lifecycle history 확인`: 승인 마스터의 기능별 이력 카드와 달리
 // 한 Feature의 확정된 판정 기록만 시간 순서대로 펼쳐 보여 준다(2026-10-23 전달 이미지).
-export function LifecycleHistoryPage({ feature, requestedAt, onBack, onOpenList, onOpenDetail, onOpenGateDetail }: {
+export function LifecycleHistoryPage({ feature, requestedAt, origin = 'registry', onBack, onOpenList, onOpenDetail, onOpenGateDetail }: {
   feature: GateFeature
   requestedAt?: string
+  origin?: 'registry' | 'bom'
   onBack: () => void
   onOpenList: () => void
   onOpenDetail: () => void
@@ -243,7 +244,9 @@ export function LifecycleHistoryPage({ feature, requestedAt, onBack, onOpenList,
     <main className="fp-main narrow">
       <Breadcrumb
         onBack={onBack}
-        items={[{ label: 'Registry', onClick: onOpenList }, { label: 'Registry 상세', onClick: onOpenDetail }, { label: 'Lifecycle history' }]}
+        items={origin === 'bom'
+          ? [{ label: 'BOM', onClick: onOpenList }, { label: 'Feature 상세', onClick: onOpenDetail }, { label: 'Lifecycle history' }]
+          : [{ label: 'Registry', onClick: onOpenList }, { label: 'Registry 상세', onClick: onOpenDetail }, { label: 'Lifecycle history' }]}
       />
       <header className="lh-page-head">
         <div className="lh-page-title">

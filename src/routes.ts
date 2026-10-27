@@ -9,6 +9,7 @@ export type Route =
   | { name: 'registry-register' }
   | { name: 'bom-list' }
   | { name: 'bom-detail'; baselineId: string }
+  | { name: 'bom-lifecycle'; baselineId: string }
   | { name: 'catalog-list' }
   | { name: 'catalog-detail'; id: string }
   | { name: 'catalog-lifecycle'; id: string; from?: 'approval' }
@@ -39,6 +40,7 @@ export const toPath = (route: Route): string => {
     case 'registry-register': return '/registry/new'
     case 'bom-list': return '/bom'
     case 'bom-detail': return `/bom/${encodeURIComponent(route.baselineId)}`
+    case 'bom-lifecycle': return `/bom/${encodeURIComponent(route.baselineId)}/lifecycle`
     case 'catalog-list': return '/catalog'
     case 'catalog-detail': return `/catalog/${encodeURIComponent(route.id)}`
     case 'catalog-lifecycle': return route.from === 'approval'
@@ -73,7 +75,9 @@ export const fromPath = (pathname: string): Route => {
       }
       return { name: 'registry-detail', key: rest }
     case 'bom':
-      return rest ? { name: 'bom-detail', baselineId: rest } : { name: 'bom-list' }
+      if (!rest) return { name: 'bom-list' }
+      if (third === 'lifecycle') return { name: 'bom-lifecycle', baselineId: rest }
+      return { name: 'bom-detail', baselineId: rest }
     case 'catalog':
       if (!rest) return { name: 'catalog-list' }
       if (rest === 'new') return { name: 'catalog-register' }

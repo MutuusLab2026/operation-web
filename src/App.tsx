@@ -33,7 +33,7 @@ import { BomNavProvider, type BomNav } from './bomNav'
 import { CatalogRegisterForm } from './pages/CatalogRegisterPage'
 import { UnleashConsolePage } from './pages/UnleashConsolePage'
 import { ApprovalPanel, BomApprovalView, CatalogApprovalPanel, MyApprovalPage, type RecentApproval } from './pages/MyApprovalPage'
-import { LifecycleHistoryPage } from './components/GateRecordPanel'
+import { LifecycleHistoryPage, type GateFeature } from './components/GateRecordPanel'
 import { LifecycleGateWorkspace } from './components/LifecycleGateWorkspace'
 import { clearGateEvidenceRuns } from './domain/gateEvidence'
 import { isApprovalWindow, nextApprovalWindowName, requestSnapshot, shareSnapshot, stampSnapshot, subscribeApprovalSync, type ApprovalRequestKey, type ApprovalSnapshot, type ApprovedInDemo } from './adapters/approvalSync'
@@ -139,6 +139,23 @@ const toGateFeature = (item: RegistryItem) => ({
   hwVcs: item.hwVcs,
   lifecycle: item.lifecycle,
   registeredAt: item.registeredAt,
+})
+
+// BOM에 저장된 Feature ID·Version으로 Registry와 같은 Lifecycle/Gate 이력을 조회한다.
+const toBomLifecycleFeature = (item: BomItem): GateFeature => ({
+  key: item.baselineId,
+  id: item.featureId,
+  version: item.version,
+  name: item.featureName,
+  description: item.featureDescription,
+  owner: item.owner,
+  asil: item.asil,
+  country: item.country,
+  vehicleModel: item.vehicleModel,
+  trim: item.trim,
+  requirementId: item.requirementId,
+  hwVcs: item.upgVc ? [{ upgVc: item.upgVc }] : [],
+  lifecycle: item.lifecycle,
 })
 
 function App() {
@@ -365,7 +382,7 @@ function App() {
     if (rawRoute.name === 'catalog-lifecycle' && !catalogs.some((entry) => entry.id === rawRoute.id)) {
       return rawRoute.from === 'approval' ? { name: 'my-approval' } : { name: 'catalog-list' }
     }
-    if (rawRoute.name === 'bom-detail' && !allBom.some((entry) => entry.baselineId === rawRoute.baselineId)) return { name: 'bom-list' }
+    if ((rawRoute.name === 'bom-detail' || rawRoute.name === 'bom-lifecycle') && !allBom.some((entry) => entry.baselineId === rawRoute.baselineId)) return { name: 'bom-list' }
     if (rawRoute.name === 'policy-detail' && !policies.some((entry) => entry.id === rawRoute.id)) return { name: 'policy-list' }
     if (rawRoute.name === 'kill-detail' && !killState.items.some((entry) => entry.key === rawRoute.anomalyKey)) return { name: 'kill-main' }
     if (rawRoute.name === 'approval-detail' && !syncing && !registryItems.some((entry) => entry.key === rawRoute.key)) return { name: 'my-approval' }
@@ -728,7 +745,27 @@ function App() {
         return <BomListPage items={allBom} teams={registryItems.map((item) => item.owner)} filters={bomFilters} onFiltersChange={setBomFilters} onOpen={(baselineId) => go({ name: 'bom-detail', baselineId })} />
       case 'bom-detail': {
         const item = allBom.find((entry) => entry.baselineId === route.baselineId)
-        return item ? <BomDetailPage item={item} onBack={() => go({ name: 'bom-list' })} /> : null
+        return item ? (
+          <BomDetailPage
+            item={item}
+            onBack={() => go({ name: 'bom-list' })}
+            onOpenLifecycle={() => go({ name: 'bom-lifecycle', baselineId: item.baselineId })}
+          />
+        ) : null
+      }
+      case 'bom-lifecycle': {
+        const item = allBom.find((entry) => entry.baselineId === route.baselineId)
+        const back = () => go({ name: 'bom-detail', baselineId: route.baselineId })
+        return item ? (
+          <LifecycleHistoryPage
+            key={item.baselineId}
+            feature={toBomLifecycleFeature(item)}
+            origin="bom"
+            onBack={back}
+            onOpenList={() => go({ name: 'bom-list' })}
+            onOpenDetail={back}
+          />
+        ) : null
       }
       case 'catalog-register':
       case 'catalog-list':
