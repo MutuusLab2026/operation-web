@@ -212,7 +212,8 @@ function App() {
       onSnapshot: (snapshot) => {
         // 예전에 열어 둔 창은 그 시점의 목록을 그대로 돌려준다. 더 최근에 바뀐 스냅샷이 이미 왔다면 무시한다.
         const incoming = snapshot.updatedAt ?? 0
-        if (incoming < lastUpdatedRef.current) return
+        // 같은 시각의 스냅샷은 이미 반영한 상태를 다른 창이 되돌려 준 것이라 받지 않는다(그 사이 이 창의 변경을 덮어쓰지 않게).
+        if (incoming <= lastUpdatedRef.current) return
         lastUpdatedRef.current = incoming
         setRegistryItems(snapshot.registryItems)
         setLiveBom(snapshot.liveBom)
@@ -452,7 +453,8 @@ function App() {
       hwVcs: draft.hwVcs,
       sw: draft.sw,
     }
-    setRegistryItems((current) => [item, ...current])
+    // 등록도 다른 창(승인 창)에 알린다. 알리지 않으면 다른 창이 돌려주는 옛 상태에 덮어써질 수 있다.
+    applySnapshot({ registryItems: [item, ...registryItems], liveBom, catalogs, approvedInDemo })
     go({ name: 'registry-detail', key: item.key }, `${item.name} Feature가 ${item.featureId}(PROPOSED)로 등록되었습니다. 승인 요청으로 Gate 판정과 승인을 진행하세요.`)
   }
 
@@ -591,7 +593,8 @@ function App() {
       tags: [...new Set(catalogDraft.features.flatMap((feature) => feature.tags))],
       features: [...catalogDraft.features],
     }
-    setCatalogs((current) => [created, ...current])
+    // 상품 등록도 다른 창에 알린다(Feature 등록과 같은 이유).
+    applySnapshot({ registryItems, liveBom, catalogs: [created, ...catalogs], approvedInDemo })
     setCatalogDraft(newCatalogDraft())
     const typeNote = typeChanged ? ` 연결한 Feature가 ${created.features.length}개라 상품 유형이 ${catalogType === 'SINGLE' ? '단일 상품' : '패키지'}로 변경되었습니다.` : ''
     go({ name: 'catalog-detail', id: created.id }, `${created.name} 상품이 ${created.id}(PROPOSED)로 등록되었습니다.${typeNote} 승인 요청으로 구성 승인과 출시 승인을 진행하세요.`)
