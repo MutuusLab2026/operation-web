@@ -280,12 +280,16 @@
 .fp-detail-box .fp-policy-grid .stack > .fp-card + .fp-card { margin-top: 20px; }
 .fp-detail-box .fp-tabs { margin-bottom: 0; }
 .pol-seg th, .pol-seg td { padding: 10px 12px; }
+/* 연산은 한 글자이므로 좁히고, 남는 폭을 상품명이 들어가는 값 열에 준다. */
+.pol-seg-policy th:nth-child(1) { width: 20%; }
+.pol-seg-policy th:nth-child(2) { width: 27%; }
+.pol-seg-policy th:nth-child(3) { width: 10%; }
 .pol-seg td.op { color: #1769d2; font-weight: 700; font-size: 16px; }
 .pol-value { display: inline-block; padding: 2px 8px; border: 1px solid #b7dfa4; border-radius: 3px; background: #f4fbef; color: #3f7d20; font-size: 14px; }
 .pol-period { display: inline-flex; flex-direction: column; gap: 6px; align-items: flex-end; }
 .pol-period > span { display: inline-flex; gap: 28px; }
 .pol-period small { color: #98a2b3; font-size: 13px; }
-.pol-value { white-space: nowrap; }
+.pol-value { box-sizing: border-box; max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 20px; vertical-align: top; }
 
 .rc-status b.bad { color: #d12f2f; }
 
@@ -889,7 +893,7 @@
 .lgw-prop-sw .fp-tabs button { height: 60px; padding: 0 26px; font-size: 18px; }
 .lgw-prop-sw .fp-table th { height: 50px; padding: 0 14px; border: 0; background: #f7f8fa; color: #4e5a6b; font-size: 14px; font-weight: 500; }
 .lgw-prop-sw .fp-table td { height: 60px; padding: 0 14px; border-bottom: 0; font-size: 14px; }
-.lgw-props-close { display: flex; align-items: center; justify-content: center; gap: 6px; width: calc(100% + 80px); margin: 30px -40px 0; padding: 18px; border: 0; border-top: 1px solid #edf0f5; border-radius: 0; background: #fff; color: #6f7c91; font-size: 14px; cursor: pointer; }
+.lgw-props-close { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin: 30px 0 0; padding: 18px; border: 0; border-top: 1px solid #edf0f5; border-radius: 0; background: #fff; color: #6f7c91; font-size: 14.5px; cursor: pointer; }
 .lgw-props-close:hover { background: #f8fafd; color: #2b63cb; }
 .lgw-props-close svg { transform: rotate(180deg); }
 
@@ -988,8 +992,10 @@
 
 /* 프로젝터·원거리 시연에서도 읽히도록 Gate 작업 화면의 본문 최소 크기를 올린다. */
 .lgw-card-eyebrow { font-size: 11.5px; }
-.lgw-hero-meta dt, .lgw-prop-row dt { font-size: 13px; }
-.lgw-hero-meta dd, .lgw-prop-row dd { font-size: 14px; }
+.lgw-hero-meta dt { font-size: 13px; }
+.lgw-hero-meta dd { font-size: 14px; }
+.lgw-prop-row dt { font-size: 15px; }
+.lgw-prop-row dd { font-size: 15px; }
 .lgw-life-badge { font-size: 12px; }
 .lgw-life-state { font-size: 11.5px; }
 .lgw-life-state em { font-size: 11px; }

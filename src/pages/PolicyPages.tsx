@@ -202,7 +202,7 @@ export function PolicyDetailPage({ policy, catalog, deploying, notice, onCloseNo
             <div className="stack">
               <section className="fp-card">
                 <h2 className="fp-card-title">세그먼트</h2>
-                <table className="fp-table compact pol-seg">
+                <table className="fp-table compact pol-seg pol-seg-policy">
                   <thead><tr><th>조건 유형</th><th>조건 항목</th><th>연산</th><th>값</th></tr></thead>
                   <tbody>
                     {policy.segments.length ? policy.segments.map((segment) => (

@@ -100,7 +100,7 @@ export function BomListPage({ items, teams, filters, onFiltersChange, onOpen }: 
 }
 
 // ---------- 상세 ----------
-export function BomDetailPage({ item, onBack }: { item: BomItem; onBack: () => void }) {
+export function BomDetailPage({ item, onBack, onOpenLifecycle }: { item: BomItem; onBack: () => void; onOpenLifecycle: () => void }) {
   const [tab, setTab] = useState<'SW' | 'HW'>('SW')
   const swRows = item.functions
   const hwRows = item.upgVc ? [{ upgVc: item.upgVc }] : []
@@ -126,6 +126,9 @@ export function BomDetailPage({ item, onBack }: { item: BomItem; onBack: () => v
             <KeyValue label="ASIL">{item.asil || '-'}</KeyValue>
             <KeyValue label="Control Point">{item.controlPoints.join(', ') || '-'}</KeyValue>
           </dl>
+          <div className="rg-lifecycle-link">
+            <button type="button" onClick={onOpenLifecycle}>Lifecycle history 확인</button>
+          </div>
         </section>
         <div className="stack">
           <section className="fp-card">

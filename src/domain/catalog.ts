@@ -71,11 +71,18 @@ export const NEW_CATALOG_VERSION = '1.0.0'
 export const CATALOG_LIFECYCLE_ORDER = ['PROPOSED', 'APPROVED', 'DEVELOPING', 'VERIFIED', 'RELEASED'] as const
 export type CatalogLifecycleStep = (typeof CATALOG_LIFECYCLE_ORDER)[number]
 
+// 이력 화면에는 진행 단계 뒤의 종료 상태까지 모두 보여 준다.
+export const CATALOG_LIFECYCLE_HISTORY_ORDER = [...CATALOG_LIFECYCLE_ORDER, 'DEPRECATED', 'RETIRED'] as const
+export type CatalogLifecycleHistoryStep = (typeof CATALOG_LIFECYCLE_HISTORY_ORDER)[number]
+
 // 신규 상품 구성에 연결할 수 있는 Feature Lifecycle. BOM에 올라온 Feature는 APPROVED 이상이므로 PROPOSED·종료 상태는 제외한다.
 export const CATALOG_COMPOSABLE_FEATURE_STATES: LifecycleState[] = ['APPROVED', 'DEVELOPING', 'VERIFIED', 'RELEASED']
 
 export const catalogLifecycleRank = (state: LifecycleState): number =>
   CATALOG_LIFECYCLE_ORDER.indexOf(state as CatalogLifecycleStep)
+
+export const catalogLifecycleHistoryRank = (state: LifecycleState): number =>
+  CATALOG_LIFECYCLE_HISTORY_ORDER.indexOf(state as CatalogLifecycleHistoryStep)
 
 // 구성 Feature 중 RELEASED가 아닌 Feature가 있으면 Catalog는 DEVELOPING까지만 진행할 수 있다.
 // 구성 Feature가 없으면 이 조건으로는 제한하지 않는다.
