@@ -16,7 +16,7 @@ const ChevronIcon = () => (
   </svg>
 )
 
-function CatalogApprovalProperties({ catalog, open, onToggle }: { catalog: Catalog; open: boolean; onToggle: () => void }) {
+export function CatalogApprovalProperties({ catalog, open, onToggle }: { catalog: Catalog; open: boolean; onToggle: () => void }) {
   return (
     <section className="lgw-props">
       {!open && (

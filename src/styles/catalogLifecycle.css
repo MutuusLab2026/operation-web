@@ -22,24 +22,19 @@
   word-break: keep-all;
 }
 
-/* Catalog Lifecycle history: Gate 없이 Lifecycle 전이 조건만 보여 준다 */
-.cl-note {
-  margin: 0 0 12px;
-  color: #596780;
-  font-size: 13px;
+/* Catalog Lifecycle history: Gate 대신 구성 Feature의 Lifecycle 전이 조건을 보여 준다 */
+.cl-status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 9px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 700;
   line-height: 1.6;
-  word-break: keep-all;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
 }
-.cl-page-card .cl-constraint { margin: 0 0 16px; }
-
-.cl-table { table-layout: fixed; }
-.cl-col-step { width: 250px; }
-.cl-col-criterion { width: auto; }
-.cl-col-owner { width: 205px; }
-.cl-col-date { width: 110px; }
-.cl-col-status { width: 80px; }
-
-.cl-status-pill { border-radius: 4px; }
 .cl-status-pill.is-proposed { background: #f2f4f7; color: #667085; }
 .cl-status-pill.is-approved { background: #fff2dc; color: #b26a00; }
 .cl-status-pill.is-developing { background: #e8f1ff; color: #1d5bbf; }
@@ -49,7 +44,172 @@
 .cl-status-pill.is-retired { background: #f2f4f7; color: #667085; }
 .cl-status-pill.is-default { background: #f2f4f7; color: #667085; }
 
-@media (max-width: 1180px) {
-  .cl-page-card { overflow-x: auto; }
-  .cl-table { min-width: 900px; }
+/* 단계별 카드 대신 한 줄 이력으로 압축해 전체 흐름을 한눈에 본다. */
+.clh-table {
+  margin-top: 22px;
+  overflow: hidden;
+  border: 1px solid #edf0f5;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.clh-row {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr) 150px 96px 76px;
+  align-items: center;
+  min-height: 46px;
+  border-top: 1px solid #edf0f5;
+  font-size: 13px;
+}
+
+.clh-row:first-child {
+  border-top: 0;
+}
+
+.clh-row--head {
+  min-height: 38px;
+  background: #f7f8fa;
+  color: #667085;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.clh-row > span {
+  min-width: 0;
+  padding: 10px 14px;
+}
+
+.clh-row--head > span:last-child {
+  text-align: right;
+}
+
+.clh-row--pending > span {
+  color: #98a2b3;
+}
+
+.clh-row--pending .cl-status-pill {
+  opacity: 0.62;
+}
+
+.clh-row--current {
+  background: #f5f8ff;
+}
+
+.clh-row__criterion {
+  color: #42526e;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.clh-row__owner {
+  color: #4a5468;
+  overflow-wrap: anywhere;
+}
+
+.clh-row__date {
+  color: #667085;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.clh-row__status {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.clh-card__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.clh-card__meta {
+  margin: 0;
+  color: #7b879b;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.clh-feature-list {
+  display: flex;
+  flex-direction: column;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.clh-feature {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border-top: 1px solid #edf0f5;
+  font-size: 13px;
+}
+
+.clh-feature:first-child {
+  border-top: 0;
+}
+
+.clh-feature__id {
+  flex: 1;
+  min-width: 0;
+  color: #1f2937;
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.clh-feature__chip,
+.clh-feature__flag {
+  flex: none;
+}
+
+.clh-feature__flag {
+  font-size: 11px;
+}
+
+.clh-transition {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.clh-transition__pill {
+  padding: 4px 12px;
+  font-size: 12px;
+}
+
+.clh-limit {
+  margin-top: 14px;
+}
+
+@media (max-width: 719px) {
+  .clh-row {
+    grid-template-columns: 104px minmax(0, 1fr) 64px;
+  }
+
+  .clh-row > :nth-child(3),
+  .clh-row > :nth-child(4) {
+    display: none;
+  }
+
+  .clh-row > span {
+    padding: 10px;
+  }
+
+  .clh-feature {
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    padding: 10px 0;
+  }
+
+  .clh-feature__id {
+    flex-basis: 100%;
+  }
 }
