@@ -551,6 +551,49 @@ const evidenceRefsOf = (gate: GateView): string[] => {
   return gate.evidenceRef && gate.evidenceRef !== '-' ? [gate.evidenceRef] : []
 }
 
+// Gate Record에는 증적 ID만 있어서 화면에서 어떤 자료인지 알 수 없다.
+// 판정 기준에 대응하는 제출 문서로 보여 주고, 날짜는 Gate Record의 판정일을 쓴다.
+const GATE_EVIDENCE_FILES: Record<string, Array<{ name: string; size: string; kind: GateFileItem['kind'] }>> = {
+  G4: [
+    { name: 'Control Point 설정표.xlsx', size: '0.8MB', kind: 'doc' },
+    { name: 'Safe Default·Rollback 계획.pdf', size: '1.2MB', kind: 'doc' },
+  ],
+  G5: [
+    { name: '시험 결과 보고서_v1.0.pdf', size: '2.3MB', kind: 'doc' },
+    { name: '시험 케이스 커버리지.xlsx', size: '1.1MB', kind: 'doc' },
+    { name: 'SW 형상 정보.pdf', size: '2.3MB', kind: 'doc' },
+  ],
+  G6: [
+    { name: 'SBOM 제출본_v1.0.xlsx', size: '1.8MB', kind: 'doc' },
+    { name: 'Function ID 매핑표.xlsx', size: '0.9MB', kind: 'doc' },
+  ],
+  G7: [
+    { name: '안전·보안 검토서.pdf', size: '1.6MB', kind: 'doc' },
+    { name: '안전 시험 결과.xlsx', size: '1.3MB', kind: 'doc' },
+  ],
+  G8: [{ name: 'OTA 검증 결과.pdf', size: '1.4MB', kind: 'doc' }],
+  G9: [{ name: '운영 준비 점검표.xlsx', size: '0.7MB', kind: 'doc' }],
+}
+
+const evidenceFilesOf = (gate: GateView): GateFileItem[] => {
+  const refs = evidenceRefsOf(gate)
+  if (!refs.length) return []
+  const date = formatGateDate(gate.judgedAt)
+  if (refs.some((ref) => ref.startsWith('DEMO-EV-'))) {
+    return refs.map((ref) => ({ name: ref, meta: `${date} · 직접 업로드`, kind: 'doc' as const }))
+  }
+  const files = GATE_EVIDENCE_FILES[gate.gateId]
+  if (!files?.length) return refs.map((ref) => ({ name: ref, meta: date, kind: 'doc' as const }))
+  return files.map((file) => ({ name: file.name, meta: `${date} · ${file.size}`, kind: file.kind }))
+}
+
+// 표 안에서는 파일명을 반복하지 않고 몇 건이 연결됐는지만 보여 준다.
+const evidenceSummaryCell = (gate: GateView): GateCell => {
+  const count = evidenceFilesOf(gate).length
+  if (!count) return gateVerdict(gate).tone === 'muted' ? { text: '미제출', tone: 'muted' } : { text: '-', tone: 'muted' }
+  return { text: `증거 ${count}건` }
+}
+
 const evidenceCellOf = (gate: GateView): GateCell => {
   const refs = evidenceRefsOf(gate)
   if (!refs.length) return gateVerdict(gate).tone === 'muted' ? { text: '미제출', tone: 'muted' } : { text: '-', tone: 'muted' }
@@ -661,15 +704,11 @@ const gateSectionsFor = (feature: WorkspaceFeature, gate: GateView): GateSection
           { text: '대상' },
           { text: row.title || '요구사항 검증' },
           { text: row.id },
-          evidenceCellOf(gate),
+          evidenceSummaryCell(gate),
           judgedCell(gate),
         ])
-        : [[{ text: '-' }, { text: '연결된 요구사항이 없습니다.' }, { text: '-' }, evidenceCellOf(gate), verdict]]
-      const evidence: GateFileItem[] = evidenceRefsOf(gate).map((ref) => ({
-        name: ref,
-        meta: pending ? '미제출' : `${formatGateDate(gate.judgedAt)} · Gate Record 증적`,
-        kind: 'doc',
-      }))
+        : [[{ text: '-' }, { text: '연결된 요구사항이 없습니다.' }, { text: '-' }, evidenceSummaryCell(gate), verdict]]
+      const evidence: GateFileItem[] = pending ? [] : evidenceFilesOf(gate)
       const controllers = Array.from(new Set(sw.map((row) => row.controllerPartNo).filter(Boolean)))
       const configRows: GateCell[][] = [
         ...controllers.map((partNo): GateCell[] => [
@@ -717,11 +756,7 @@ const gateSectionsFor = (feature: WorkspaceFeature, gate: GateView): GateSection
           judgedCell(gate),
         ])
         : [[{ text: '-' }, { text: '연결된 Function이 없습니다.' }, { text: '-' }, { text: '-' }, verdict]]
-      const sbomEvidence: GateFileItem[] = evidenceRefsOf(gate).map((ref) => ({
-        name: ref,
-        meta: pending ? '미제출' : `${formatGateDate(gate.judgedAt)} · Gate Record 증적`,
-        kind: 'doc',
-      }))
+      const sbomEvidence: GateFileItem[] = pending ? [] : evidenceFilesOf(gate)
       const sbomSections: GateSection[] = sbomEvidence.length
         ? [{ kind: 'files', title: 'SBOM 제출 증적', count: `총 ${sbomEvidence.length}건`, layout: 'grid', items: sbomEvidence }]
         : []

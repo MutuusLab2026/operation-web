@@ -889,7 +889,7 @@
 .lgw-prop-sw .fp-tabs button { height: 60px; padding: 0 26px; font-size: 18px; }
 .lgw-prop-sw .fp-table th { height: 50px; padding: 0 14px; border: 0; background: #f7f8fa; color: #4e5a6b; font-size: 14px; font-weight: 500; }
 .lgw-prop-sw .fp-table td { height: 60px; padding: 0 14px; border-bottom: 0; font-size: 14px; }
-.lgw-props-close { display: flex; align-items: center; justify-content: center; gap: 6px; width: calc(100% + 80px); margin: 30px -40px 0; padding: 18px; border: 0; border-top: 1px solid #edf0f5; border-radius: 0; background: #fff; color: #6f7c91; font-size: 14px; cursor: pointer; }
+.lgw-props-close { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin: 30px 0 0; padding: 18px; border: 0; border-top: 1px solid #edf0f5; border-radius: 0; background: #fff; color: #6f7c91; font-size: 14.5px; cursor: pointer; }
 .lgw-props-close:hover { background: #f8fafd; color: #2b63cb; }
 .lgw-props-close svg { transform: rotate(180deg); }
 
@@ -988,8 +988,10 @@
 
 /* 프로젝터·원거리 시연에서도 읽히도록 Gate 작업 화면의 본문 최소 크기를 올린다. */
 .lgw-card-eyebrow { font-size: 11.5px; }
-.lgw-hero-meta dt, .lgw-prop-row dt { font-size: 13px; }
-.lgw-hero-meta dd, .lgw-prop-row dd { font-size: 14px; }
+.lgw-hero-meta dt { font-size: 13px; }
+.lgw-hero-meta dd { font-size: 14px; }
+.lgw-prop-row dt { font-size: 15px; }
+.lgw-prop-row dd { font-size: 15px; }
 .lgw-life-badge { font-size: 12px; }
 .lgw-life-state { font-size: 11.5px; }
 .lgw-life-state em { font-size: 11px; }
