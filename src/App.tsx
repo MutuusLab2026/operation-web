@@ -16,7 +16,7 @@ import {
 } from './domain/catalog'
 import type { KillSwitchState } from './domain/killSwitch'
 import { policySegmentsForCatalog, type Policy } from './domain/policy'
-import { getNextFeatureId, type RegistryDraft, type RegistryItem } from './domain/registry'
+import { getNextFeatureId, registryEditPermissions, type RegistryDraft, type RegistryItem } from './domain/registry'
 import { bomItems } from './mocks/bomFixtures'
 import { CATALOG_OWNER, DEMO_CATALOG_ID, createEmptyCatalog, initialCatalogs } from './mocks/catalogFixtures'
 import { createInitialKillSwitchState } from './mocks/killSwitchFixtures'
@@ -387,7 +387,6 @@ function App() {
   const route: Route = (() => {
     if (rawRoute.name === 'registry-detail' && !registryItems.some((entry) => entry.key === rawRoute.key)) return { name: 'registry-list' }
     if (rawRoute.name === 'registry-edit' && !registryItems.some((entry) => entry.key === rawRoute.key)) return { name: 'registry-list' }
-    if (rawRoute.name === 'registry-edit' && !registryItems.some((entry) => entry.key === rawRoute.key && entry.lifecycle === 'PROPOSED')) return { name: 'registry-detail', key: rawRoute.key }
     if (rawRoute.name === 'registry-lifecycle' && !registryItems.some((entry) => entry.key === rawRoute.key)) return { name: 'registry-list' }
     if (rawRoute.name === 'registry-gate' && !registryItems.some((entry) => entry.key === rawRoute.key)) return { name: 'registry-list' }
     if (rawRoute.name === 'registry-gate' && !ALL_GATE_IDS.includes(rawRoute.gateId as (typeof ALL_GATE_IDS)[number])) return { name: 'registry-lifecycle', key: rawRoute.key }
@@ -444,30 +443,37 @@ function App() {
     go({ name: 'registry-detail', key: item.key }, `${item.name} Feature가 ${item.featureId}(PROPOSED)로 등록되었습니다. 승인 요청으로 Gate 판정과 승인을 진행하세요.`)
   }
 
-  // PROPOSED Feature의 정의 정보를 수정한다. G1~G3는 수정 시점이 아니라 다음 승인 요청 시점의 입력값으로 일괄 판정한다.
+  // Lifecycle별로 허용된 항목만 수정한다. 승인 뒤 정의 변경은 새 버전에서 진행한다.
   const submitRegistryEdit = (key: string, draft: RegistryDraft) => {
-    const target = registryItems.find((entry) => entry.key === key && entry.lifecycle === 'PROPOSED')
+    const target = registryItems.find((entry) => entry.key === key)
     if (!target) return
+    const permissions = registryEditPermissions(target.lifecycle)
     const updated: RegistryItem = {
       ...target,
-      name: draft.name.trim(),
-      description: draft.description.trim(),
-      owner: draft.owner,
-      asil: draft.asil,
-      tags: draft.tags,
-      controlPoints: draft.controlPoints,
-      country: draft.country,
-      vehicleModel: draft.vehicleModel,
-      trim: draft.trim,
-      relations: draft.relations.filter((relation) => relation.targetFeatureId.trim()).map((relation) => ({ ...relation, targetFeatureId: toFeatureId(relation.targetFeatureId) })),
-      requirementId: draft.requirementLinks.map((link) => link.id).join(', '),
-      requirementLinks: draft.requirementLinks,
-      hwVcs: draft.hwVcs,
-      sw: draft.sw,
+      ...(permissions.definition ? {
+        name: draft.name.trim(),
+        description: draft.description.trim(),
+        owner: draft.owner,
+        tags: draft.tags,
+        country: draft.country,
+        vehicleModel: draft.vehicleModel,
+        trim: draft.trim,
+        relations: draft.relations.filter((relation) => relation.targetFeatureId.trim()).map((relation) => ({ ...relation, targetFeatureId: toFeatureId(relation.targetFeatureId) })),
+        requirementId: draft.requirementLinks.map((link) => link.id).join(', '),
+        requirementLinks: draft.requirementLinks,
+      } : {}),
+      ...(permissions.asil ? { asil: draft.asil } : {}),
+      ...(permissions.controlPoints ? { controlPoints: draft.controlPoints } : {}),
+      ...(permissions.implementation ? { hwVcs: draft.hwVcs, sw: draft.sw } : {}),
     }
     const nextRegistryItems = registryItems.map((entry) => (entry.key === key ? updated : entry))
     applySnapshot({ registryItems: nextRegistryItems, liveBom, catalogs, approvedInDemo })
-    go({ name: 'registry-detail', key }, `${updated.name}(${updated.featureId}) Feature 정보를 수정했습니다. 다음 승인 요청 시 G1~G3를 현재 입력값으로 일괄 판정합니다.`)
+    const message = target.lifecycle === 'PROPOSED'
+      ? `${updated.name}(${updated.featureId}) Feature 정보를 수정했습니다. 다음 승인 요청 시 G1~G3를 현재 입력값으로 일괄 판정합니다.`
+      : target.lifecycle === 'APPROVED'
+        ? `${updated.name}(${updated.featureId})의 ASIL·SW/HW 정보를 수정했습니다. 정의 정보 변경은 새 버전에서 진행합니다.`
+        : `${updated.name}(${updated.featureId})의 SW/HW 정보를 수정했습니다. 정의 정보 변경은 새 버전에서 진행합니다.`
+    go({ name: 'registry-detail', key }, message)
   }
 
   // Registry 상세의 `승인 요청`(작성자): 확인 팝업에서 승인자에게 요청을 보내면 MY APPROVAL 대시보드를 새 창으로 연다.
@@ -727,10 +733,10 @@ function App() {
         return <RegistryListPage items={registryItems} notice={notice} onCloseNotice={() => setNotice('')} onOpen={(key) => go({ name: 'registry-detail', key })} onRegister={() => go({ name: 'registry-register' })} />
       case 'registry-detail': {
         const item = registryItems.find((entry) => entry.key === route.key)
-        return item ? <RegistryDetailPage item={item} notice={notice} onCloseNotice={() => setNotice('')} onBack={() => go({ name: 'registry-list' })} onRequestApproval={() => requestApproval(item.key)} onEdit={item.lifecycle === 'PROPOSED' ? () => go({ name: 'registry-edit', key: item.key }) : undefined} onOpenLifecycle={() => go({ name: 'registry-lifecycle', key: item.key })} /> : null
+        return item ? <RegistryDetailPage item={item} notice={notice} onCloseNotice={() => setNotice('')} onBack={() => go({ name: 'registry-list' })} onRequestApproval={() => requestApproval(item.key)} onEdit={() => go({ name: 'registry-edit', key: item.key })} onOpenLifecycle={() => go({ name: 'registry-lifecycle', key: item.key })} /> : null
       }
       case 'registry-edit': {
-        const item = registryItems.find((entry) => entry.key === route.key && entry.lifecycle === 'PROPOSED')
+        const item = registryItems.find((entry) => entry.key === route.key)
         return item ? <RegistryEditPage key={item.key} item={item} onBack={() => go({ name: 'registry-detail', key: item.key })} onSubmit={(draft) => submitRegistryEdit(item.key, draft)} /> : null
       }
       case 'registry-lifecycle': {

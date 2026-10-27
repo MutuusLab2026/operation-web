@@ -3,6 +3,7 @@ import { BomLink, Breadcrumb, FeatureBomLink, KeyValue, Modal, MultiSelectFilter
 import {
   createEmptyRegistryDraft,
   isRegistryDraftReady,
+  registryEditPermissions,
   type RegistryDraft,
   type RegistryItem,
   type RegistryRelation,
@@ -134,7 +135,7 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
   onCloseNotice: () => void
   onBack: () => void
   onRequestApproval?: () => void // PROPOSED의 `승인 요청`: 승인자 시점의 승인하기 화면으로 넘어간다. 없으면 버튼을 보이지 않는다
-  onEdit?: () => void // PROPOSED의 `Feature 정보 수정`: Registry 수정 화면으로 넘어간다. 승인 화면에서는 넘기지 않는다
+  onEdit?: () => void // Registry 수정 화면으로 넘어간다. 수정 가능 범위는 Lifecycle에 따라 달라진다.
   onOpenLifecycle?: () => void // Lifecycle history 확인 링크. 승인 화면(MY APPROVAL)에서는 감춘다
   crumbs?: { label: string; onClick?: () => void }[]
   topPanel?: ReactNode
@@ -166,10 +167,10 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
           <p className="fp-detail-name">{item.name}</p>
           <p className="fp-detail-desc">{item.description}</p>
         </div>
-        {(onRequestApproval || onEdit) && item.lifecycle === 'PROPOSED' && (
+        {(onEdit || (onRequestApproval && item.lifecycle === 'PROPOSED')) && (
           <div className="fp-detail-actions">
-            {onEdit && <button type="button" className="fp-btn light" onClick={onEdit}>Feature 정보 수정</button>}
-            {onRequestApproval && <button type="button" className="fp-btn primary" onClick={() => setConfirmingRequest(true)}>승인 요청</button>}
+            {onEdit && <button type="button" className="fp-btn light" onClick={onEdit}>{item.lifecycle === 'VERIFIED' || item.lifecycle === 'RELEASED' || item.lifecycle === 'DEPRECATED' || item.lifecycle === 'RETIRED' ? '새 버전 준비' : 'Feature 정보 수정'}</button>}
+            {onRequestApproval && item.lifecycle === 'PROPOSED' && <button type="button" className="fp-btn primary" onClick={() => setConfirmingRequest(true)}>승인 요청</button>}
           </div>
         )}
       </div>
@@ -268,7 +269,7 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
 // ---------- 등록 ----------
 const normalizeTag = (value: string) => value.trim().replace(/^#+/, '').toLowerCase().replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
 
-function TagInput({ options, values, onChange }: { options: string[]; values: string[]; onChange: (values: string[]) => void }) {
+function TagInput({ options, values, onChange, disabled = false }: { options: string[]; values: string[]; onChange: (values: string[]) => void; disabled?: boolean }) {
   const [text, setText] = useState('')
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
@@ -301,7 +302,7 @@ function TagInput({ options, values, onChange }: { options: string[]; values: st
   return (
     <div
       ref={rootRef}
-      className="fp-tag-editor"
+      className={`fp-tag-editor${disabled ? ' is-disabled' : ''}`}
       onBlur={(event) => {
         if (rootRef.current?.contains(event.relatedTarget as Node | null)) return
         if (text.trim()) add(text)
@@ -312,10 +313,10 @@ function TagInput({ options, values, onChange }: { options: string[]; values: st
       {values.map((value) => (
         <span className="fp-tag-edit-chip" key={value}>
           {value}
-          <button type="button" aria-label={`${value} 삭제`} onMouseDown={(event) => event.preventDefault()} onClick={() => remove(value)}>×</button>
+          {!disabled && <button type="button" aria-label={`${value} 삭제`} onMouseDown={(event) => event.preventDefault()} onClick={() => remove(value)}>×</button>}
         </span>
       ))}
-      <input
+      {!disabled && <input
         value={text}
         onChange={(event) => { setText(event.target.value); setOpen(true); setActive(-1) }}
         onFocus={() => setOpen(true)}
@@ -359,8 +360,8 @@ function TagInput({ options, values, onChange }: { options: string[]; values: st
         aria-activedescendant={active >= 0 ? `feature-tag-option-${active}` : undefined}
         role="combobox"
         aria-autocomplete="list"
-      />
-      {open && suggestions.length > 0 && (
+      />}
+      {!disabled && open && suggestions.length > 0 && (
         <div className="fp-tag-suggest" id="feature-tag-suggestions" role="listbox" aria-label="기존 Tag">
           <div className="fp-tag-suggest-head">기존 Tag</div>
           {suggestions.map((option, index) => (
@@ -385,7 +386,7 @@ function TagInput({ options, values, onChange }: { options: string[]; values: st
   )
 }
 
-function ControlPointSelect({ options, values, onChange }: { options: string[]; values: string[]; onChange: (values: string[]) => void }) {
+function ControlPointSelect({ options, values, onChange, disabled = false }: { options: string[]; values: string[]; onChange: (values: string[]) => void; disabled?: boolean }) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
 
@@ -401,8 +402,8 @@ function ControlPointSelect({ options, values, onChange }: { options: string[]; 
   const toggle = (option: string) => onChange(values.includes(option) ? values.filter((value) => value !== option) : [...values, option])
 
   return (
-    <div className="fp-cp-select" ref={rootRef} onKeyDown={(event) => { if (event.key === 'Escape') setOpen(false) }}>
-      <button type="button" className="trigger" aria-haspopup="listbox" aria-expanded={open} aria-controls="control-point-options" onClick={() => setOpen((current) => !current)}>
+    <div className={`fp-cp-select${disabled ? ' is-disabled' : ''}`} ref={rootRef} onKeyDown={(event) => { if (event.key === 'Escape') setOpen(false) }}>
+      <button type="button" className="trigger" disabled={disabled} aria-haspopup="listbox" aria-expanded={open} aria-controls="control-point-options" onClick={() => setOpen((current) => !current)}>
         {values.length ? <span className="values">{values.map((value) => <span className="value-chip" key={value}>{value}</span>)}</span> : <span className="placeholder">Control Point 선택</span>}
         <span className="arrow" aria-hidden="true">⌄</span>
       </button>
@@ -541,17 +542,34 @@ const registryDraftFromItem = (item: RegistryItem): RegistryDraft => ({
   sw: [...item.sw],
 })
 
+const registryEditScope = (lifecycle: string) => {
+  if (lifecycle === 'PROPOSED') {
+    return { editable: '전체 정보', note: '승인 요청 전까지 정의 정보를 수정할 수 있습니다. 승인 후 변경은 새 버전에서 진행합니다.' }
+  }
+  if (lifecycle === 'APPROVED') {
+    return { editable: 'ASIL · SW/HW', note: 'G1~G3 판정·승인이 완료되어 정의 정보는 읽기 전용입니다. ASIL 변경은 G7 재판정 대상이며, 그 밖의 정의 변경은 새 버전에서 진행합니다.' }
+  }
+  if (lifecycle === 'DEVELOPING') {
+    return { editable: 'SW/HW', note: '정의 정보는 읽기 전용입니다. 구현 정보만 수정할 수 있으며, 정의 변경은 새 버전에서 진행합니다.' }
+  }
+  if (lifecycle === 'VERIFIED' || lifecycle === 'RELEASED') {
+    return { editable: '없음', note: '확정된 버전은 읽기 전용입니다. 변경이 필요하면 새 버전을 생성한 뒤 승인 절차를 진행합니다.' }
+  }
+  return { editable: '없음', note: '종료된 버전은 수정할 수 없습니다. 변경이 필요하면 후속 버전을 생성합니다.' }
+}
+
 export function RegistryRegisterPage({ onBack, onSubmit }: { onBack: () => void; onSubmit: (draft: RegistryDraft) => void }) {
   return <RegistryFeatureForm mode="register" onBack={onBack} onSubmit={onSubmit} />
 }
 
 export function RegistryEditPage({ item, onBack, onSubmit }: { item: RegistryItem; onBack: () => void; onSubmit: (draft: RegistryDraft) => void }) {
-  return <RegistryFeatureForm mode="edit" featureId={item.featureId} initialDraft={registryDraftFromItem(item)} onBack={onBack} onSubmit={onSubmit} />
+  return <RegistryFeatureForm mode="edit" featureId={item.featureId} lifecycle={item.lifecycle} initialDraft={registryDraftFromItem(item)} onBack={onBack} onSubmit={onSubmit} />
 }
 
-function RegistryFeatureForm({ mode, featureId, initialDraft, onBack, onSubmit }: {
+function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialDraft, onBack, onSubmit }: {
   mode: 'register' | 'edit'
   featureId?: string
+  lifecycle?: string
   initialDraft?: RegistryDraft
   onBack: () => void
   onSubmit: (draft: RegistryDraft) => void
@@ -560,6 +578,9 @@ function RegistryFeatureForm({ mode, featureId, initialDraft, onBack, onSubmit }
   const [draft, setDraft] = useState<RegistryDraft>(() => initialDraft ?? { ...createEmptyRegistryDraft(), owner: REGISTRY_OWNER })
   const [vcOpen, setVcOpen] = useState(false)
   const [swOpen, setSwOpen] = useState(false)
+  const permissions = registryEditPermissions(lifecycle)
+  const scope = registryEditScope(lifecycle)
+  const hasEditableField = permissions.definition || permissions.asil || permissions.controlPoints || permissions.implementation
 
   const update = <K extends keyof RegistryDraft>(key: K, value: RegistryDraft[K]) => setDraft((current) => ({ ...current, [key]: value }))
   const countries = useMemo(() => uniqueSorted(availableFeatures.map((feature) => feature.country)), [])
@@ -578,32 +599,39 @@ function RegistryFeatureForm({ mode, featureId, initialDraft, onBack, onSubmit }
           ? [{ label: 'Registry 상세', onClick: onBack }, { label: 'Feature 수정' }]
           : [{ label: 'Registry', onClick: onBack }, { label: 'Feature 등록' }]}
       />
+      {mode === 'edit' && (
+        <section className="rg-edit-scope" aria-label="Lifecycle별 수정 범위">
+          <div><span>Lifecycle</span><b>{lifecycle}</b></div>
+          <div><span>수정 가능</span><b>{scope.editable}</b></div>
+          <p>{scope.note}</p>
+        </section>
+      )}
       <section className="fp-form-section">
         <h2>기본 정보 입력</h2>
         <div className="fp-form-grid">
           <div className="lab">Feature ID</div>
           <div className="ctl"><input className="fp-input" disabled value={featureId ?? ''} placeholder="등록 시 ID 체계에 따라 자동 부여됩니다" aria-label="Feature ID" /></div>
           <div className="lab is-required">Feature 명</div>
-          <div className="ctl"><input className="fp-input" value={draft.name} onChange={(event) => update('name', event.target.value)} placeholder="Feature 명을 입력해주세요" /></div>
+          <div className="ctl"><input className="fp-input" disabled={!permissions.definition} value={draft.name} onChange={(event) => update('name', event.target.value)} placeholder="Feature 명을 입력해주세요" /></div>
           <div className="lab is-required">Owner</div>
           <div className="ctl"><input className="fp-input" disabled value={draft.owner} aria-label="Owner" /></div>
           <div className="lab is-required">ASIL</div>
-          <div className="ctl"><select className="fp-select" value={draft.asil} onChange={(event) => update('asil', event.target.value)}><option value="">등급을 선택해주세요</option>{ASIL_OPTIONS.map((value) => <option key={value}>{value}</option>)}</select></div>
+          <div className="ctl"><select className="fp-select" disabled={!permissions.asil} value={draft.asil} onChange={(event) => update('asil', event.target.value)}><option value="">등급을 선택해주세요</option>{ASIL_OPTIONS.map((value) => <option key={value}>{value}</option>)}</select></div>
           <div className="lab is-required">설명</div>
-          <div className="ctl span3"><input className="fp-input" value={draft.description} onChange={(event) => update('description', event.target.value)} placeholder="Feature에 대한 설명을 입력해주세요" /></div>
+          <div className="ctl span3"><input className="fp-input" disabled={!permissions.definition} value={draft.description} onChange={(event) => update('description', event.target.value)} placeholder="Feature에 대한 설명을 입력해주세요" /></div>
           <div className="lab">Tag</div>
-          <div className="ctl span3"><TagInput options={featureTagOptions} values={draft.tags} onChange={(values) => update('tags', values)} /></div>
+          <div className="ctl span3"><TagInput options={featureTagOptions} values={draft.tags} onChange={(values) => update('tags', values)} disabled={!permissions.definition} /></div>
           <div className="lab">Control Point</div>
-          <div className="ctl span3"><ControlPointSelect options={CONTROL_POINT_OPTIONS} values={draft.controlPoints} onChange={(values) => update('controlPoints', values)} /></div>
+          <div className="ctl span3"><ControlPointSelect options={CONTROL_POINT_OPTIONS} values={draft.controlPoints} onChange={(values) => update('controlPoints', values)} disabled={!permissions.controlPoints} /></div>
         </div>
         <h2 style={{ margin: '26px 0 14px', paddingBottom: 0, borderBottom: 0 }}>적용 정보 입력</h2>
         <div className="fp-form-grid one">
           <div className="lab is-required">국가</div>
-          <div className="ctl"><select className="fp-select" value={draft.country} onChange={(event) => setDraft((current) => ({ ...current, country: event.target.value, vehicleModel: '', trim: '' }))}><option value="">국가를 선택해주세요</option>{countries.map((value) => <option key={value}>{value}</option>)}</select></div>
+          <div className="ctl"><select className="fp-select" disabled={!permissions.definition} value={draft.country} onChange={(event) => setDraft((current) => ({ ...current, country: event.target.value, vehicleModel: '', trim: '' }))}><option value="">국가를 선택해주세요</option>{countries.map((value) => <option key={value}>{value}</option>)}</select></div>
           <div className="lab is-required">차종/트림</div>
           <div className="ctl">
-            <select className="fp-select" style={{ flex: 1, width: 'auto' }} value={draft.vehicleModel} disabled={!draft.country} onChange={(event) => setDraft((current) => ({ ...current, vehicleModel: event.target.value, trim: '' }))}><option value="">차종을 선택해주세요</option>{vehicleModels.map((value) => <option key={value}>{value}</option>)}</select>
-            <select className="fp-select" style={{ flex: 1, width: 'auto' }} value={draft.trim} disabled={!draft.vehicleModel} onChange={(event) => update('trim', event.target.value)}><option value="">트림을 선택해주세요</option>{trims.map((value) => <option key={value}>{value}</option>)}</select>
+            <select className="fp-select" style={{ flex: 1, width: 'auto' }} value={draft.vehicleModel} disabled={!permissions.definition || !draft.country} onChange={(event) => setDraft((current) => ({ ...current, vehicleModel: event.target.value, trim: '' }))}><option value="">차종을 선택해주세요</option>{vehicleModels.map((value) => <option key={value}>{value}</option>)}</select>
+            <select className="fp-select" style={{ flex: 1, width: 'auto' }} value={draft.trim} disabled={!permissions.definition || !draft.vehicleModel} onChange={(event) => update('trim', event.target.value)}><option value="">트림을 선택해주세요</option>{trims.map((value) => <option key={value}>{value}</option>)}</select>
           </div>
         </div>
       </section>
@@ -613,7 +641,7 @@ function RegistryFeatureForm({ mode, featureId, initialDraft, onBack, onSubmit }
         {/* 이미지 배치대로 Requirement ID를 의존 관계 위에 둔다. */}
         <div className="fp-form-grid one">
           <div className="lab is-required">Requirement ID</div>
-          <div className="ctl rg-requirement"><RequirementLinkPicker value={draft.requirementLinks} onChange={(links) => update('requirementLinks', links)} /></div>
+          <div className="ctl rg-requirement"><RequirementLinkPicker value={draft.requirementLinks} onChange={(links) => update('requirementLinks', links)} disabled={!permissions.definition} /></div>
         </div>
         {draft.relations.length === 0 && (
           <div className="fp-form-grid one">
@@ -625,28 +653,28 @@ function RegistryFeatureForm({ mode, featureId, initialDraft, onBack, onSubmit }
           <div className="fp-form-grid one" key={index}>
             <div className="lab">의존 관계</div>
             <div className="ctl">
-              <select className="fp-select pill" value={relation.type} aria-label="관계 유형" onChange={(event) => updateRelation(index, { type: event.target.value as RegistryRelation['type'] })}>
+              <select className="fp-select pill" value={relation.type} disabled={!permissions.definition} aria-label="관계 유형" onChange={(event) => updateRelation(index, { type: event.target.value as RegistryRelation['type'] })}>
                 <option value="REQUIRES">REQUIRES</option><option value="EXCLUDES">EXCLUDES</option>
               </select>
               <span className="fp-arrow">→</span>
-              <FeatureSearchSelect value={relation.targetFeatureId} features={relationTargets} excludeIds={[...(featureId ? [featureId] : []), ...draft.relations.filter((_, position) => position !== index).map((entry) => entry.targetFeatureId).filter(Boolean)]} onChange={(featureId) => updateRelation(index, { targetFeatureId: featureId })} />
-              <button type="button" className="fp-icon-btn" aria-label="관계 삭제" onClick={() => update('relations', draft.relations.filter((_, position) => position !== index))}>×</button>
+              <FeatureSearchSelect value={relation.targetFeatureId} features={relationTargets} excludeIds={[...(featureId ? [featureId] : []), ...draft.relations.filter((_, position) => position !== index).map((entry) => entry.targetFeatureId).filter(Boolean)]} onChange={(featureId) => updateRelation(index, { targetFeatureId: featureId })} disabled={!permissions.definition} />
+              <button type="button" className="fp-icon-btn" disabled={!permissions.definition} aria-label="관계 삭제" onClick={() => update('relations', draft.relations.filter((_, position) => position !== index))}>×</button>
             </div>
           </div>
         ))}
-        <button type="button" className="fp-add-relation" onClick={() => update('relations', [...draft.relations, { type: 'REQUIRES', targetFeatureId: '' }])}>관계 추가 <i aria-hidden>+</i></button>
+        <button type="button" className="fp-add-relation" disabled={!permissions.definition} onClick={() => update('relations', [...draft.relations, { type: 'REQUIRES', targetFeatureId: '' }])}>관계 추가 <i aria-hidden>+</i></button>
       </section>
 
       <section className="fp-form-section">
         <div className="fp-table-section-head">
           <h2 style={{ margin: 0, padding: 0, border: 0 }}>HW UPG</h2>
-          <button type="button" className="fp-plus-link" onClick={() => setVcOpen(true)}>VC 불러오기 <span aria-hidden>+</span></button>
+          <button type="button" className="fp-plus-link" disabled={!permissions.implementation} onClick={() => setVcOpen(true)}>VC 불러오기 <span aria-hidden>+</span></button>
         </div>
         <table className="fp-table compact">
           <thead><tr><th>UPG VC</th><th>부품 명칭</th><th style={{ width: 80 }}>삭제</th></tr></thead>
           <tbody>
             {draft.hwVcs.length ? draft.hwVcs.map((row) => (
-              <tr key={row.upgVc}><td>{row.upgVc}</td><td>{upgPartName(row.upgVc)}</td><td><button type="button" className="fp-icon-btn" aria-label={`${row.upgVc} 삭제`} onClick={() => update('hwVcs', draft.hwVcs.filter((item) => item !== row))}>×</button></td></tr>
+              <tr key={row.upgVc}><td>{row.upgVc}</td><td>{upgPartName(row.upgVc)}</td><td><button type="button" className="fp-icon-btn" disabled={!permissions.implementation} aria-label={`${row.upgVc} 삭제`} onClick={() => update('hwVcs', draft.hwVcs.filter((item) => item !== row))}>×</button></td></tr>
             )) : <tr><td colSpan={3}>연결된 VC가 없습니다</td></tr>}
           </tbody>
         </table>
@@ -655,20 +683,20 @@ function RegistryFeatureForm({ mode, featureId, initialDraft, onBack, onSubmit }
       <section className="fp-form-section">
         <div className="fp-table-section-head">
           <h2 style={{ margin: 0, padding: 0, border: 0 }}>SW ID</h2>
-          <button type="button" className="fp-plus-link" onClick={() => setSwOpen(true)}>SW 불러오기 <span aria-hidden>+</span></button>
+          <button type="button" className="fp-plus-link" disabled={!permissions.implementation} onClick={() => setSwOpen(true)}>SW 불러오기 <span aria-hidden>+</span></button>
         </div>
         <table className="fp-table compact">
           <thead><tr><th>Function ID</th><th>Function 명</th><th>SW ID</th><th>SW 버전</th><th>목적</th><th>제어기 P/NO</th><th style={{ width: 80 }}>삭제</th></tr></thead>
           <tbody>
             {draft.sw.length ? draft.sw.map((row) => (
-              <tr key={row.functionId}><td>{row.functionId}</td><td>{row.functionName}</td><td>{row.swId}</td><td>{row.swVersion}</td><td>{row.purpose}</td><td>{row.controllerPartNo}</td><td><button type="button" className="fp-icon-btn" aria-label={`${row.functionId} 삭제`} onClick={() => update('sw', draft.sw.filter((item) => item !== row))}>×</button></td></tr>
+              <tr key={row.functionId}><td>{row.functionId}</td><td>{row.functionName}</td><td>{row.swId}</td><td>{row.swVersion}</td><td>{row.purpose}</td><td>{row.controllerPartNo}</td><td><button type="button" className="fp-icon-btn" disabled={!permissions.implementation} aria-label={`${row.functionId} 삭제`} onClick={() => update('sw', draft.sw.filter((item) => item !== row))}>×</button></td></tr>
             )) : <tr><td colSpan={7}>연결된 SW가 없습니다</td></tr>}
           </tbody>
         </table>
       </section>
 
       <div className="fp-center-actions">
-        <button type="button" className={`fp-btn ${ready ? 'primary' : 'light'}`} disabled={!ready} onClick={() => onSubmit(draft)}>{mode === 'edit' ? '수정 저장' : '등록하기'}</button>
+        <button type="button" className={`fp-btn ${ready && (mode === 'register' || hasEditableField) ? 'primary' : 'light'}`} disabled={!ready || (mode === 'edit' && !hasEditableField)} onClick={() => onSubmit(draft)}>{mode === 'edit' ? (hasEditableField ? '수정 저장' : '수정 가능한 항목 없음') : '등록하기'}</button>
       </div>
 
       {vcOpen && <VcModal selected={draft.hwVcs} onCancel={() => setVcOpen(false)} onConfirm={(rows) => { update('hwVcs', rows); setVcOpen(false) }} />}

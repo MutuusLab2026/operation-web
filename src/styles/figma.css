@@ -211,6 +211,18 @@ a { color: inherit; }
 .fp-select { appearance: none; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'><path d='M3 6l5 5 5-5' fill='none' stroke='%23596780' stroke-width='1.6'/></svg>"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 38px; }
 .fp-select:disabled { background-color: #f0f3f8; color: var(--fp-light); }
 .fp-select.pill { width: auto; height: 38px; border-radius: 19px; border: 0; background-color: #d9f0ec; color: #2a6b5e; padding-left: 16px; }
+.rg-edit-scope { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 28px; margin-bottom: 20px; padding: 14px 20px; border: 1px solid #dfe8f5; border-radius: 4px; background: #f7faff; }
+.rg-edit-scope > div { display: flex; align-items: baseline; gap: 10px; }
+.rg-edit-scope span { color: #6f7c91; font-size: 13px; }
+.rg-edit-scope b { color: #1f3f9f; font-size: 14px; font-weight: 600; }
+.rg-edit-scope p { grid-column: 1 / -1; margin: 0; padding-top: 8px; border-top: 1px solid #e6eef9; color: #55657b; font-size: 13px; line-height: 1.55; }
+.fp-tag-editor.is-disabled { background: #f0f3f8; }
+.fp-tag-editor.is-disabled .fp-tag-edit-chip { background: #e6ebf3; color: var(--fp-light); }
+.fp-cp-select.is-disabled .trigger,
+.fs-select.is-disabled .fs-trigger,
+.alm-picker.is-disabled .alm-trigger { border-color: var(--fp-line); background: #f0f3f8; color: var(--fp-light); cursor: not-allowed; }
+.fp-cp-select.is-disabled .trigger:hover,
+.fp-cp-select.is-disabled .trigger[aria-expanded="true"] { border-color: var(--fp-line); }
 .fp-tag-editor { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; width: 100%; min-height: 38px; padding: 4px 8px; border: 1px solid var(--fp-line); border-radius: 4px; background: #fff; }
 .fp-tag-editor:focus-within { border-color: var(--fp-primary); }
 .fp-tag-editor input { flex: 1 1 180px; min-width: 140px; height: 28px; border: 0; outline: 0; background: transparent; color: var(--fp-text); font-size: 14px; }

@@ -54,6 +54,28 @@ export type RegistryDraft = {
   sw: RegistrySw[]
 }
 
+// Lifecycle에 따라 Registry 수정 화면에서 열어 둘 항목을 정한다.
+// 승인 뒤 정의 정보는 직접 고치지 않고 새 Version으로 변경하는 것을 전제로 한다.
+export type RegistryEditPermissions = {
+  definition: boolean
+  asil: boolean
+  controlPoints: boolean
+  implementation: boolean
+}
+
+export const registryEditPermissions = (lifecycle: string): RegistryEditPermissions => {
+  if (lifecycle === 'PROPOSED') {
+    return { definition: true, asil: true, controlPoints: true, implementation: true }
+  }
+  if (lifecycle === 'APPROVED') {
+    return { definition: false, asil: true, controlPoints: false, implementation: true }
+  }
+  if (lifecycle === 'DEVELOPING') {
+    return { definition: false, asil: false, controlPoints: false, implementation: true }
+  }
+  return { definition: false, asil: false, controlPoints: false, implementation: false }
+}
+
 export const createEmptyRegistryDraft = (): RegistryDraft => ({
   name: '',
   owner: '',
