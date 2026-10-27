@@ -9,7 +9,7 @@ import { approvalGateItems, buildLifecycleHistory, formatGateDate } from '../moc
 import { bomItems } from '../mocks/bomFixtures'
 import { createInitialRegistryItems } from '../mocks/registryFixtures'
 import { FEATURE_USER, PRODUCT_USER } from '../mocks/userFixtures'
-import { criterionLabel } from '../components/GateRecordPanel'
+import { criterionLabel } from '../domain/gate'
 import { CatalogApprovalReview } from '../components/CatalogApprovalReview'
 import { FeatureApprovalReview } from '../components/FeatureApprovalReview'
 import { approvalFeatureOf } from '../components/approvalFeature'

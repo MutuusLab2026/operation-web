@@ -216,7 +216,7 @@ export function PolicyDetailPage({ policy, catalog, deploying, notice, onCloseNo
               <section className="fp-card">
                 <h2 className="fp-card-title">활성화 비율</h2>
                 <dl className="fp-kv">
-                  <KeyValue label="제공 비율">{policy.provisionRule}</KeyValue>
+                  <KeyValue label="제공 조건">{policy.provisionRule}</KeyValue>
                 </dl>
                 <div className="fp-gauge" role="img" aria-label={`제공 비율 ${policy.provisionRate}%`}><span>{policy.provisionRate}%</span></div>
               </section>

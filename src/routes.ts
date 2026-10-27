@@ -30,6 +30,10 @@ export type Route =
 
 export const DEFAULT_ROUTE: Route = { name: 'registry-list' }
 
+const decodeSegment = (segment: string) => {
+  try { return decodeURIComponent(segment) } catch { return segment }
+}
+
 export const toPath = (route: Route): string => {
   switch (route.name) {
     case 'registry-list': return '/registry'
@@ -64,7 +68,7 @@ export const toPath = (route: Route): string => {
 }
 
 export const fromPath = (pathname: string): Route => {
-  const [menu, rest, third, fourth] = pathname.split('/').filter(Boolean).map(decodeURIComponent)
+  const [menu, rest, third, fourth] = pathname.split('/').filter(Boolean).map(decodeSegment)
   switch (menu) {
     case 'registry':
       if (!rest) return { name: 'registry-list' }

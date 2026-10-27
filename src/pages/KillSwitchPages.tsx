@@ -186,7 +186,7 @@ export function KillSwitchMainPage({ state, featureOf, notice, onCloseNotice, on
                 {visibleRequests.map((item) => (
                   <tr key={item.key} className="clickable" onClick={() => onOpen(item.key)}>
                     <td>{item.featureId}</td><td>{featureOf(item.featureId)?.featureName ?? '-'}</td><td><RiskLabel risk={item.risk} /></td>
-                    <td className="muted">{item.approverDept}</td><td>{item.requestedAt}</td><td className="ks-status">{item.status}</td>
+                    <td className="muted">{item.approver ?? item.approverDept}</td><td>{item.requestedAt}</td><td className="ks-status">{item.status}</td>
                     <td><button type="button" className="ks-chev-btn" aria-label={`${item.featureId} Kill Switch 진행 상세 보기`} onClick={(event) => { event.stopPropagation(); onOpen(item.key) }}><Chevron /></button></td>
                   </tr>
                 ))}

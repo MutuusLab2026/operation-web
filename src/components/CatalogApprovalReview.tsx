@@ -1,8 +1,8 @@
 import '../styles/catalogApprovalReview.css'
 import { useState } from 'react'
-import { Modal, TagChips } from '../components/ui'
-import { getFeatureRelationIssues, type Catalog } from '../domain/catalog'
-import { bomItems } from '../mocks/bomFixtures'
+import { BomLink, Modal, TagChips } from '../components/ui'
+import { useBomNav } from '../bomNav'
+import { CATALOG_COMPOSABLE_FEATURE_STATES, getFeatureRelationIssues, trialPeriodLabel, type Catalog, type LifecycleState } from '../domain/catalog'
 import { PRODUCT_USER } from '../mocks/userFixtures'
 import { ApprovalSummary } from './ApprovalSummary'
 
@@ -33,7 +33,7 @@ function CatalogApprovalProperties({ catalog, open, onToggle }: { catalog: Catal
                 <div className="car-prop-row"><dt>상품 유형</dt><dd>{catalog.catalogType || '-'}</dd></div>
                 <div className="car-prop-row"><dt>판매 유형</dt><dd>{catalog.salesType || '-'}</dd></div>
                 <div className="car-prop-row"><dt>결제 주기</dt><dd>{catalog.billingCycle || '-'}</dd></div>
-                <div className="car-prop-row"><dt>체험 기간</dt><dd>{catalog.trialPeriod ? `${catalog.trialPeriod}일` : '-'}</dd></div>
+                <div className="car-prop-row"><dt>체험 기간</dt><dd>{trialPeriodLabel(catalog.trialPeriod)}</dd></div>
                 <div className="car-prop-row"><dt>Tag</dt><dd><span className="car-prop-tags"><TagChips tags={catalog.tags} /></span></dd></div>
               </dl>
             </section>
@@ -72,12 +72,18 @@ export function CatalogApprovalReview({ catalog, requestedAt, features, onOpenDe
 }) {
   const [confirming, setConfirming] = useState(false)
   const [propsOpen, setPropsOpen] = useState(false)
+  const bomNav = useBomNav()
 
+  const blockedFeatures = features.filter((feature) => !CATALOG_COMPOSABLE_FEATURE_STATES.includes(feature.state as LifecycleState))
   const stageLimiters = features.filter((feature) => feature.state !== 'RELEASED')
-  const stage = stageLimiters.length === 0 ? 'RELEASED' : 'DEVELOPING'
-  const stageReason = stageLimiters.length === 0
-    ? ''
-    : `${stageLimiters.slice(0, 3).map((feature) => `${feature.id}(${feature.state})`).join(', ')}${stageLimiters.length > 3 ? ` 외 ${stageLimiters.length - 3}건` : ''}가 RELEASED가 아니어서`
+  const stage = features.length === 0 || blockedFeatures.length > 0 ? '-' : stageLimiters.length === 0 ? 'RELEASED' : 'DEVELOPING'
+  const stageReason = features.length === 0
+    ? '구성 Feature가 없습니다.'
+    : blockedFeatures.length > 0
+      ? `${blockedFeatures.slice(0, 3).map((feature) => `${feature.id}(${feature.state || '상태 없음'})`).join(', ')}${blockedFeatures.length > 3 ? ` 외 ${blockedFeatures.length - 3}건` : ''}는 승인 가능한 Lifecycle이 아닙니다.`
+      : stageLimiters.length === 0
+        ? ''
+        : `${stageLimiters.slice(0, 3).map((feature) => `${feature.id}(${feature.state})`).join(', ')}${stageLimiters.length > 3 ? ` 외 ${stageLimiters.length - 3}건` : ''}이 RELEASED가 아니어서 상품은 최대 DEVELOPING까지 진행할 수 있습니다.`
   const relationIssues = getFeatureRelationIssues(catalog.features)
   const relationOk = relationIssues.length === 0
   const issuesByFeature = new Map<string, string[]>()
@@ -92,10 +98,17 @@ export function CatalogApprovalReview({ catalog, requestedAt, features, onOpenDe
   const featureRows = catalog.features.map((feature) => {
     const approvalFeature = features.find((item) => item.id === feature.id)
     const issues = issuesByFeature.get(feature.id) ?? []
-    const bomId = bomItems.find((item) => item.featureId === feature.id && item.version === feature.version)?.baselineId ?? '-'
+    const bomId = bomNav?.baselineOf(feature.id, feature.version) ?? '-'
     return { feature, state: approvalFeature?.state ?? feature.lifecycle, issues, bomId }
   })
-  const canApprove = features.length > 0 && relationOk
+  const approvalBlockReason = features.length === 0
+    ? '구성 Feature가 없어 승인할 수 없습니다.'
+    : blockedFeatures.length > 0
+      ? '승인 가능한 Lifecycle이 아닌 구성 Feature가 있어 승인할 수 없습니다.'
+      : !relationOk
+        ? '의존관계 검증을 통과하지 못해 승인할 수 없습니다.'
+        : ''
+  const canApprove = !approvalBlockReason
   const proposed = catalog.lifecycle === 'PROPOSED'
   const approvalDoneLabel = `${catalog.lifecycle || 'APPROVED'} 승인 완료`
 
@@ -147,8 +160,8 @@ export function CatalogApprovalReview({ catalog, requestedAt, features, onOpenDe
                       <td className="car-table-empty" colSpan={5}>구성 Feature가 없습니다.</td>
                     </tr>
                   ) : featureRows.map(({ feature, state, issues, bomId }) => (
-                    <tr key={feature.id}>
-                      <td>{bomId}</td>
+                    <tr key={`${feature.id}-${feature.version}`}>
+                      <td><BomLink baselineId={bomId ?? undefined}>{bomId ?? '-'}</BomLink></td>
                       <td>{feature.id}</td>
                       <td>{feature.version || '-'}</td>
                       <td>{state || '-'}</td>
@@ -156,8 +169,8 @@ export function CatalogApprovalReview({ catalog, requestedAt, features, onOpenDe
                         <span className={statusClass(issues.length === 0)}>
                           {issues.length === 0 ? '통과' : '확인 필요'}
                         </span>
-                        {issues.map((note) => (
-                          <span className="car-relation-note" key={note}>{note}</span>
+                        {issues.map((note, index) => (
+                          <span className="car-relation-note" key={`${note}-${index}`}>{note}</span>
                         ))}
                       </td>
                     </tr>
@@ -204,9 +217,7 @@ export function CatalogApprovalReview({ catalog, requestedAt, features, onOpenDe
               <div className="car-approval">
                 {!canApprove && (
                   <p className="car-approval-warning" role="status">
-                    {features.length === 0
-                      ? '구성 Feature가 없어 승인할 수 없습니다.'
-                      : '의존관계 검증을 통과하지 못해 승인할 수 없습니다.'}
+                    {approvalBlockReason}
                   </p>
                 )}
                 <button

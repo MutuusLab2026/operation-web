@@ -40,7 +40,11 @@ const channel = open()
 export const requestSnapshot = () => channel?.postMessage({ type: 'need' } satisfies ApprovalMessage)
 export const shareSnapshot = (snapshot: ApprovalSnapshot) => channel?.postMessage({ type: 'snapshot', snapshot } satisfies ApprovalMessage)
 // 상태가 바뀐 시각을 붙인다. 이 시각보다 오래된 스냅샷은 받는 창에서 무시한다.
-export const stampSnapshot = (snapshot: ApprovalSnapshot): ApprovalSnapshot & { updatedAt: number } => ({ ...snapshot, updatedAt: Date.now() })
+let lastStamp = 0
+export const stampSnapshot = (snapshot: ApprovalSnapshot): ApprovalSnapshot & { updatedAt: number } => {
+  lastStamp = Math.max(Date.now(), lastStamp + 1)
+  return { ...snapshot, updatedAt: lastStamp }
+}
 
 export const subscribeApprovalSync = (handlers: { onNeed: () => void; onSnapshot: (snapshot: ApprovalSnapshot) => void }) => {
   if (!channel) return () => {}

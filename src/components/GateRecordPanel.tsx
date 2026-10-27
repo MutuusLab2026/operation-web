@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Breadcrumb } from './ui'
 import { RequirementLinkSummary } from './RequirementLinkPicker'
+import { criterionLabel } from '../domain/gate'
 import {
   GATE_CRITERIA,
   GATE_INPUTS,
@@ -41,12 +42,6 @@ const gateStatus = (gate: GateView): { label: string; tone: StatusTone } => {
 // 예외 상태(검토 중·Fail)만 행에 표시한다.
 const gateRowStatus = (gate: GateView) => (gate.result === 'PASS' ? null : gateStatus(gate))
 
-// G3 기준 문장은 데이터셋 원문이 길어 좁은 열에서 두 줄로 깨진다. 화면에는 같은 의미의 짧은 문구를 쓴다.
-export const criterionLabel = (gateId: string, criterion: string) =>
-  gateId === 'G3' && criterion.startsWith('대상 차량 사양이 적용 가능한 사양 범위에 포함')
-    ? '차량 사양이 UPG-VC 적용 범위에 포함'
-    : criterion
-
 // 판정 근거: 기준 문장 대신 이 Feature Version에서 확인한 실제 증거 값을 라벨·칩으로 보여 준다.
 // 요구사항(G2)은 ALM 목록과 같은 타입 아이콘·키·상태 배지 표기를 쓴다.
 function GateBasis({ gate }: { gate: GateView }) {
@@ -73,12 +68,13 @@ function GateBasis({ gate }: { gate: GateView }) {
   )
 }
 
-// Registry 상세와 Feature 승인 화면에서 같은 Lifecycle/Gate 이력을 쓴다.
+// Registry·BOM 상세에서 같은 Lifecycle/Gate 이력을 쓴다.
 // Gate 행만 접고 펼칠 수 있고, 여러 Gate Record를 동시에 열어 둘 수 있다.
-export function LifecycleHistoryTable({ feature, requestedAt, className = '', onOpenGateDetail }: {
+export function LifecycleHistoryTable({ feature, requestedAt, className = '', storageScope = 'default', onOpenGateDetail }: {
   feature: GateFeature
   requestedAt?: string
   className?: string
+  storageScope?: string
   onOpenGateDetail?: (gateId: string) => void
 }) {
   const groups = buildLifecycleHistory({
@@ -97,8 +93,8 @@ export function LifecycleHistoryTable({ feature, requestedAt, className = '', on
     requirementId: feature.requirementId,
     hwVcs: feature.hwVcs,
   })
-  const openStateKey = `lifecycle:open:${feature.id}:${feature.version}`
-  const scrollStateKey = `lifecycle:scroll:${feature.id}:${feature.version}`
+  const openStateKey = `lifecycle:${storageScope}:open:${feature.id}:${feature.version}`
+  const scrollStateKey = `lifecycle:${storageScope}:scroll:${feature.id}:${feature.version}`
   const [openGates, setOpenGates] = useState<Set<string>>(() => {
     const saved = window.sessionStorage.getItem(openStateKey)
     if (!saved) return new Set()
@@ -116,7 +112,8 @@ export function LifecycleHistoryTable({ feature, requestedAt, className = '', on
     if (savedScroll === null) return
     window.sessionStorage.removeItem(scrollStateKey)
     const top = Number(savedScroll)
-    if (Number.isFinite(top)) window.requestAnimationFrame(() => window.scrollTo(0, top))
+    const frame = Number.isFinite(top) ? window.requestAnimationFrame(() => window.scrollTo(0, top)) : undefined
+    return () => { if (frame !== undefined) window.cancelAnimationFrame(frame) }
   }, [openStateKey, scrollStateKey])
 
   const toggleGate = (key: string) => {
@@ -257,7 +254,7 @@ export function LifecycleHistoryPage({ feature, requestedAt, origin = 'registry'
         <p className="lh-page-status"><span className="label">Status</span><span className="lh-current">{feature.lifecycle ?? '-'}</span></p>
       </header>
 
-      <LifecycleHistoryTable feature={feature} requestedAt={requestedAt} onOpenGateDetail={onOpenGateDetail} />
+      <LifecycleHistoryTable feature={feature} requestedAt={requestedAt} storageScope={origin} onOpenGateDetail={onOpenGateDetail} />
     </main>
   )
 }

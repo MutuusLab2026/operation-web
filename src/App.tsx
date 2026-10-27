@@ -36,6 +36,7 @@ import { ApprovalPanel, BomApprovalView, CatalogApprovalPanel, MyApprovalPage, t
 import { LifecycleHistoryPage, type GateFeature } from './components/GateRecordPanel'
 import { LifecycleGateWorkspace } from './components/LifecycleGateWorkspace'
 import { clearGateEvidenceRuns } from './domain/gateEvidence'
+import { ALL_GATE_IDS } from './mocks/gateRecordFixtures'
 import { isApprovalWindow, nextApprovalWindowName, requestSnapshot, shareSnapshot, stampSnapshot, subscribeApprovalSync, type ApprovalRequestKey, type ApprovalSnapshot, type ApprovedInDemo } from './adapters/approvalSync'
 import { DEFAULT_APPROVER } from './mocks/figmaFixtures'
 import { FEATURE_USER } from './mocks/userFixtures'
@@ -142,7 +143,7 @@ const toGateFeature = (item: RegistryItem) => ({
 })
 
 // BOM에 저장된 Feature ID·Version으로 Registry와 같은 Lifecycle/Gate 이력을 조회한다.
-const toBomLifecycleFeature = (item: BomItem): GateFeature => ({
+const toBomLifecycleFeature = (item: BomItem, registryItems: RegistryItem[]): GateFeature => ({
   key: item.baselineId,
   id: item.featureId,
   version: item.version,
@@ -156,6 +157,7 @@ const toBomLifecycleFeature = (item: BomItem): GateFeature => ({
   requirementId: item.requirementId,
   hwVcs: item.upgVc ? [{ upgVc: item.upgVc }] : [],
   lifecycle: item.lifecycle,
+  registeredAt: registryItems.find((entry) => entry.featureId === item.featureId && entry.version === item.version)?.registeredAt,
 })
 
 function App() {
@@ -176,7 +178,8 @@ function App() {
   const [catalogs, setCatalogs] = useState<Catalog[]>(initialCatalogs)
   const [catalogDraft, setCatalogDraft] = useState<Catalog>(newCatalogDraft)
   const [policies, setPolicies] = useState<Policy[]>(createInitialPolicies)
-  const [policyDeploying, setPolicyDeploying] = useState(false)
+  const [deployingPolicyIds, setDeployingPolicyIds] = useState<string[]>([])
+  const policyDeployTimersRef = useRef<Map<string, number>>(new Map())
   const [killState, setKillState] = useState<KillSwitchState>(createInitialKillSwitchState)
   // `승인 요청`으로 새로 열린 승인 창은 요청한 창의 데이터를 받을 때까지(최대 1.5초) 기다린다.
   const [syncing, setSyncing] = useState(isApprovalWindow)
@@ -212,6 +215,11 @@ function App() {
     const timer = window.setTimeout(() => setSyncing(false), 1500)
     return () => window.clearTimeout(timer)
   }, [syncing])
+
+  useEffect(() => () => {
+    policyDeployTimersRef.current.forEach((timer) => window.clearTimeout(timer))
+    policyDeployTimersRef.current.clear()
+  }, [])
 
   // 헤더에서 MY APPROVAL을 열거나 주소로 새 탭을 열어도 다른 창의 최신 요청 목록을 받아 온다.
   useEffect(() => {
@@ -312,6 +320,9 @@ function App() {
     // 초기화하면 승인 창은 닫는다. 남아 있으면 이전 화면을 계속 보게 되고, 다음 요청 때 새 탭도 열리지 않는다.
     if (approvalWindowRef.current && !approvalWindowRef.current.closed) approvalWindowRef.current.close()
     approvalWindowRef.current = null
+    policyDeployTimersRef.current.forEach((timer) => window.clearTimeout(timer))
+    policyDeployTimersRef.current.clear()
+    setDeployingPolicyIds([])
     await demoAdapter.reset()
     // Unleash의 A/B 정책은 DB에 남으므로 함께 지운다. 실패해도 나머지 초기화는 계속한다.
     const abResetFailed = await resetAbPolicies().then(() => false, () => true)
@@ -325,7 +336,6 @@ function App() {
     setCatalogs(initialCatalogs)
     setCatalogDraft(newCatalogDraft())
     setPolicies(createInitialPolicies())
-    setPolicyDeploying(false)
     setKillState(createInitialKillSwitchState())
     clearGateEvidenceRuns()
     // 초기화 결과는 다른 창에 자동으로 전파되지 않는다. 창 참조를 잃어 닫지 못한 승인 창이 옛 데이터로 승인하지 않도록 직접 알린다.
@@ -370,6 +380,7 @@ function App() {
   const nextApprovalBaselineId = usedBaselineIds.has(DEMO_BASELINE_ID) ? nextBaselineId : DEMO_BASELINE_ID
   // 정의 승인(APPROVED)을 마쳤지만 아직 BOM ID가 없는 Feature가 BOM 승인 대상이다.
   const bomPending = registryItems.filter((entry) => entry.lifecycle !== 'PROPOSED' && !entry.baselineId.startsWith('BL-'))
+  const hasApprovalRequest = (kind: 'FEAT' | 'CAT', key: string) => requested.some((entry) => entry.kind === kind && entry.key === key)
 
   // 없는 항목의 주소(새로고침으로 시연 데이터가 사라진 경우 등)는 해당 메뉴의 목록 화면으로 돌린다.
   const route: Route = (() => {
@@ -378,6 +389,7 @@ function App() {
     if (rawRoute.name === 'registry-edit' && !registryItems.some((entry) => entry.key === rawRoute.key && entry.lifecycle === 'PROPOSED')) return { name: 'registry-detail', key: rawRoute.key }
     if (rawRoute.name === 'registry-lifecycle' && !registryItems.some((entry) => entry.key === rawRoute.key)) return { name: 'registry-list' }
     if (rawRoute.name === 'registry-gate' && !registryItems.some((entry) => entry.key === rawRoute.key)) return { name: 'registry-list' }
+    if (rawRoute.name === 'registry-gate' && !ALL_GATE_IDS.includes(rawRoute.gateId as (typeof ALL_GATE_IDS)[number])) return { name: 'registry-lifecycle', key: rawRoute.key }
     if (rawRoute.name === 'catalog-detail' && !catalogs.some((entry) => entry.id === rawRoute.id)) return { name: 'catalog-list' }
     if (rawRoute.name === 'catalog-lifecycle' && !catalogs.some((entry) => entry.id === rawRoute.id)) {
       return rawRoute.from === 'approval' ? { name: 'my-approval' } : { name: 'catalog-list' }
@@ -385,10 +397,11 @@ function App() {
     if ((rawRoute.name === 'bom-detail' || rawRoute.name === 'bom-lifecycle') && !allBom.some((entry) => entry.baselineId === rawRoute.baselineId)) return { name: 'bom-list' }
     if (rawRoute.name === 'policy-detail' && !policies.some((entry) => entry.id === rawRoute.id)) return { name: 'policy-list' }
     if (rawRoute.name === 'kill-detail' && !killState.items.some((entry) => entry.key === rawRoute.anomalyKey)) return { name: 'kill-main' }
-    if (rawRoute.name === 'approval-detail' && !syncing && !registryItems.some((entry) => entry.key === rawRoute.key)) return { name: 'my-approval' }
-    if (rawRoute.name === 'approval-gate' && !syncing && !registryItems.some((entry) => entry.key === rawRoute.key)) return { name: 'my-approval' }
-    if (rawRoute.name === 'bom-approval' && !syncing && !registryItems.some((entry) => entry.key === rawRoute.key && entry.lifecycle !== 'PROPOSED')) return { name: 'my-approval' }
-    if (rawRoute.name === 'catalog-approval' && !syncing && !catalogs.some((entry) => entry.id === rawRoute.id)) return { name: 'my-approval' }
+    if (rawRoute.name === 'approval-detail' && !syncing && !registryItems.some((entry) => entry.key === rawRoute.key && entry.lifecycle === 'PROPOSED' && hasApprovalRequest('FEAT', rawRoute.key))) return { name: 'my-approval' }
+    if (rawRoute.name === 'approval-gate' && !syncing && !registryItems.some((entry) => entry.key === rawRoute.key && entry.lifecycle === 'PROPOSED' && hasApprovalRequest('FEAT', rawRoute.key))) return { name: 'my-approval' }
+    if (rawRoute.name === 'approval-gate' && !syncing && !ALL_GATE_IDS.includes(rawRoute.gateId as (typeof ALL_GATE_IDS)[number])) return { name: 'approval-detail', key: rawRoute.key }
+    if (rawRoute.name === 'bom-approval' && !syncing && !registryItems.some((entry) => entry.key === rawRoute.key && entry.lifecycle !== 'PROPOSED' && !entry.baselineId.startsWith('BL-'))) return { name: 'my-approval' }
+    if (rawRoute.name === 'catalog-approval' && !syncing && !catalogs.some((entry) => entry.id === rawRoute.id && entry.lifecycle === 'PROPOSED' && hasApprovalRequest('CAT', rawRoute.id))) return { name: 'my-approval' }
     return rawRoute
   })()
   const routePath = toPath(route)
@@ -611,15 +624,23 @@ function App() {
     demoFeatureOf(featureId)?.lifecycle ?? fallback
 
   const requestPolicyDeploy = (id: string) => {
-    setPolicyDeploying(true)
-    window.setTimeout(() => {
+    if (policyDeployTimersRef.current.has(id)) return
+    setDeployingPolicyIds((current) => current.includes(id) ? current : [...current, id])
+    const timer = window.setTimeout(() => {
+      policyDeployTimersRef.current.delete(id)
       const target = policies.find((entry) => entry.id === id)
       const targetCatalog = target ? catalogOfPolicy(target) : undefined
-      const featureFlags = Object.fromEntries((targetCatalog?.features ?? []).map((feature) => [feature.id, true]))
+      if (!targetCatalog) {
+        setDeployingPolicyIds((current) => current.filter((policyId) => policyId !== id))
+        setNotice(`${target?.name ?? id} 정책에 연결된 Catalog가 없어 배포하지 않았습니다.`)
+        return
+      }
+      const featureFlags = Object.fromEntries(targetCatalog.features.map((feature) => [feature.id, true]))
       setPolicies((current) => current.map((entry) => (entry.id === id ? { ...entry, deployState: '배포완료', enabled: true, featureFlags, approver: POLICY_APPROVER, deployedAt: todayText() } : entry)))
-      setPolicyDeploying(false)
+      setDeployingPolicyIds((current) => current.filter((policyId) => policyId !== id))
       sendSceneEvent('policy', '정책 배포가 완료되었습니다.')
     }, 800)
+    policyDeployTimersRef.current.set(id, timer)
   }
 
   // 정책 Flag는 배포 후에만 바꿀 수 있다. 끄면 적용 Feature의 Flag도 함께 끄고, 켜면 모두 켠다.
@@ -759,7 +780,7 @@ function App() {
         return item ? (
           <LifecycleHistoryPage
             key={item.baselineId}
-            feature={toBomLifecycleFeature(item)}
+            feature={toBomLifecycleFeature(item, registryItems)}
             origin="bom"
             onBack={back}
             onOpenList={() => go({ name: 'bom-list' })}
@@ -826,7 +847,7 @@ function App() {
             key={target.id}
             policy={withCatalogValues(target)}
             catalog={targetCatalog ? withLiveCatalog(targetCatalog) : undefined}
-            deploying={policyDeploying}
+            deploying={deployingPolicyIds.includes(target.id)}
             notice={notice}
             onCloseNotice={() => setNotice('')}
             onBack={() => go({ name: 'policy-list' })}

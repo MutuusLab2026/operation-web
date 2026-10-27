@@ -229,7 +229,7 @@ export function CatalogRegisterForm({ draft, extraFeatures, onChange, onSubmit }
         <h2>기본 정보 입력</h2>
         <div className="fp-form-grid">
           <div className="lab">Catalog ID</div>
-          <div className="ctl span3"><input className="fp-input" disabled placeholder="승인 완료 시 ID 체계에 따라 자동 부여됩니다" aria-label="Catalog ID" /></div>
+          <div className="ctl span3"><input className="fp-input" disabled placeholder="등록 시 ID 체계에 따라 자동 부여됩니다" aria-label="Catalog ID" /></div>
           <div className="lab is-required">상품명</div>
           <div className="ctl"><input className="fp-input" value={draft.name} onChange={(event) => update('name', event.target.value)} placeholder="상품명을 입력해주세요" /></div>
           <div className="lab is-required">Owner</div>

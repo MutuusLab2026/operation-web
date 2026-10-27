@@ -5,14 +5,14 @@ export const TagChips = ({ tags }: { tags: string[] }) => (
   <>{tags.length ? tags.map((tag) => <span className="fp-chip" key={tag}>{tag}</span>) : '-'}</>
 )
 
-// Baseline ID(또는 Feature ID)를 눌러 Feature BOM 상세로 이동한다. 이동할 Baseline이 없으면 글자만 보여준다.
+// 유효한 BOM ID를 눌러 Feature BOM 상세로 이동한다. BOM ID가 없거나 미발급 상태면 글자만 보여준다.
 export const BomLink = ({ baselineId, children }: { baselineId?: string; children: ReactNode }) => {
   const nav = useBomNav()
-  if (!baselineId || !nav) return <>{children}</>
+  if (!baselineId || !/^BL-\d+$/.test(baselineId) || !nav) return <>{children}</>
   return <button type="button" className="fp-kv-link" title={`${baselineId} Feature BOM 상세로 이동`} onClick={() => nav.openBom(baselineId)}>{children}</button>
 }
 
-// Feature ID의 최신 Baseline BOM 상세로 이동한다.
+// Feature ID의 최신 BOM 상세로 이동한다.
 export const FeatureBomLink = ({ featureId, children }: { featureId: string; children: ReactNode }) => {
   const nav = useBomNav()
   return <BomLink baselineId={nav?.latestBaseline(featureId)}>{children}</BomLink>
@@ -188,10 +188,15 @@ export const DatePicker = ({ value, placeholder, onChange, min, max, disabled }:
     const next = new Date(view.year, view.month + delta, 1)
     setView({ year: next.getFullYear(), month: next.getMonth() })
   }
+  const openCalendar = () => {
+    const selected = value ? new Date(value) : new Date(2026, 9, 1)
+    setView({ year: selected.getFullYear(), month: selected.getMonth() })
+    setOpen(true)
+  }
 
   return (
     <div className="fp-datepicker" ref={wrapRef}>
-      <button type="button" className={`field${value ? ' has' : ''}`} disabled={disabled} onClick={() => setOpen((current) => !current)}>
+      <button type="button" className={`field${value ? ' has' : ''}`} disabled={disabled} onClick={() => { if (open) setOpen(false); else openCalendar() }}>
         <span>{value || placeholder}</span><span aria-hidden>▢</span>
       </button>
       {open && (

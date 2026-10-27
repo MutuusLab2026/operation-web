@@ -17,7 +17,7 @@ export const parseRcAddress = (input: string): string | null => {
   const value = input.trim()
   if (!value) return null
   if (/^https?:\/\//.test(value)) {
-    if (/^https?:\/\/[^\s/]+$/.test(value)) return `${value}/event`
+    if (/^https?:\/\/[^\s/]+\/?$/.test(value)) return `${value.replace(/\/$/, '')}/event`
     return /^https?:\/\/[^\s/]+\/\S*$/.test(value) ? value : null
   }
   const match = /^([A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?)(?::(\d{1,5}))?$/.exec(value)

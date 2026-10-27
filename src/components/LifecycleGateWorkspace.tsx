@@ -138,7 +138,7 @@ const propertyRowsFor = (feature: GateFeature) => [
 ]
 
 const lifecycleStateOf = (value?: string) => {
-  if (value === 'APPROVED' || value === 'DEVELOPING' || value === 'VERIFIED' || value === 'RELEASED') return value
+  if (value === 'PROPOSED' || value === 'APPROVED' || value === 'DEVELOPING' || value === 'VERIFIED' || value === 'RELEASED' || value === 'DEPRECATED' || value === 'RETIRED') return value
   return 'PROPOSED'
 }
 
@@ -535,15 +535,10 @@ const requirementsOf = (feature: WorkspaceFeature) => {
 const specTextOf = (feature: WorkspaceFeature) =>
   [feature.country, feature.vehicleModel, feature.trim].filter(Boolean).join(' · ') || '-'
 
-// 판정 전 Gate도 같은 구조로 보여 주되, 결과 값은 '예정'으로 둔다.
-const judgedCell = (gate: GateView): GateCell => {
-  const verdict = gateVerdict(gate)
-  if (verdict.tone === 'muted') return { text: '예정', tone: 'muted' }
-  if (verdict.tone === 'warn') return { text: '검토 중', tone: 'warn' }
-  return { text: '통과', tone: 'ok' }
-}
+// 판정 전·FAIL·검토 중을 서로 구분해, 상세 표에서도 실제 판정 결과를 그대로 보여 준다.
+const judgedCell = (gate: GateView): GateCell => gateVerdict(gate)
 
-// 화면에 증적 파일을 꾸며 넣지 않고 Gate Record에 실제로 연결된 증적만 사용한다.
+// Gate Record에 연결된 증적 참조를 우선 사용하고, 없으면 판정 시각을 표시한다.
 const evidenceRefsOf = (gate: GateView): string[] => {
   const values = (gate.basisItems ?? []).flatMap((item) => item.values ?? (item.value ? [item.value] : []))
   const refs = values.filter((value) => /(?:SAMPLE|DEMO)-EV-/.test(value))
@@ -552,7 +547,7 @@ const evidenceRefsOf = (gate: GateView): string[] => {
 }
 
 // Gate Record에는 증적 ID만 있어서 화면에서 어떤 자료인지 알 수 없다.
-// 판정 기준에 대응하는 제출 문서로 보여 주고, 날짜는 Gate Record의 판정일을 쓴다.
+// 시연에서는 Gate별 제출 문서명을 매핑해 보여 주고, 직접 업로드한 DEMO-EV 증적은 참조 ID를 그대로 쓴다.
 const GATE_EVIDENCE_FILES: Record<string, Array<{ name: string; size: string; kind: GateFileItem['kind'] }>> = {
   G4: [
     { name: 'Control Point 설정표.xlsx', size: '0.8MB', kind: 'doc' },
@@ -1037,7 +1032,7 @@ export function LifecycleGateWorkspace({ feature, requestedAt, initialGateId, mo
     requirementId: feature.requirementId,
     hwVcs: feature.hwVcs,
   })
-  const [evidenceRuns, setEvidenceRuns] = useState<Record<string, EvidenceRun>>(() => cachedEvidenceRunsFor(feature.id))
+  const [evidenceRuns, setEvidenceRuns] = useState<Record<string, EvidenceRun>>(() => cachedEvidenceRunsFor(feature.id, feature.version))
   const verificationTimers = useRef<Record<string, number>>({})
   const submitter = mode === 'approval' ? REGISTRY_APPROVER : FEATURE_USER.name
 
@@ -1098,7 +1093,7 @@ export function LifecycleGateWorkspace({ feature, requestedAt, initialGateId, mo
         const active = currentRuns[gateId]
         if (!active || active.status !== 'running') return currentRuns
         const passed: EvidenceRun = { ...active, status: 'passed', judgedAt: nowText() }
-        cacheGateEvidenceRun(feature.id, gateId, passed)
+        cacheGateEvidenceRun(feature.id, feature.version, gateId, passed)
         return { ...currentRuns, [gateId]: passed }
       })
       delete verificationTimers.current[gateId]

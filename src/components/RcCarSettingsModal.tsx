@@ -109,7 +109,7 @@ function IviVariantPortField() {
         <span>A/B의 B(3D) 및 RC 미연동 체험권·정차 안내를 받는 서버 포트 (위 주소와 같은 PC)</span>
         <span className="rc-inline">
           <input className="fp-input" value={text} onChange={(event) => { setText(event.target.value); setSaved(false) }} placeholder="예: 4175" aria-label="IVI B 서버 포트" />
-          <button type="button" className="fp-btn light" disabled={!next || next === current} onClick={() => { if (next) { setIviVariantPort(next); setSaved(true) } }}>저장</button>
+          <button type="button" className="fp-btn light" disabled={!next || next === current || next === iviPort} onClick={() => { if (next && next !== iviPort) { setIviVariantPort(next); setSaved(true) } }}>저장</button>
         </span>
       </label>
       {!next && text.trim() !== '' && <p className="rc-msg bad">포트는 1~65535 사이 숫자로 입력하세요.</p>}

@@ -17,6 +17,8 @@ export interface AbTestAdapter {
 
 const PREFIX = 'AB.'
 const ENVIRONMENT = 'production'
+const API_TIMEOUT_MS = 8000
+const HEALTH_TIMEOUT_MS = 4000
 const kstDate = (iso: string) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date(iso))
 const kstStart = (date: string) => new Date(`${date}T00:00:00+09:00`).toISOString()
 const nextId = (featureId: string, ids: string[]) => {
@@ -32,15 +34,38 @@ type UnleashStrategy = { parameters?: Record<string, string>; constraints?: Unle
 type UnleashFeature = { name: string; description?: string; createdAt: string; environments: { name: string; enabled: boolean; strategies?: UnleashStrategy[] }[] }
 type UnleashSegment = { id: number; name: string; description?: string; constraints: UnleashConstraint[] }
 
+class UnleashRequestError extends Error {
+  constructor(message: string, readonly status?: number) {
+    super(message)
+    this.name = 'UnleashRequestError'
+  }
+}
+
+const fetchWithTimeout = async (input: RequestInfo | URL, init: RequestInit, timeoutMs: number) => {
+  const controller = new AbortController()
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    return await fetch(input, { ...init, signal: controller.signal })
+  } finally {
+    window.clearTimeout(timer)
+  }
+}
+
 const api = async <T,>(method: string, path: string, body?: unknown): Promise<T> => {
-  const response = await fetch(`/unleash-api${path}`, {
-    method,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
+  let response: Response
+  try {
+    response = await fetchWithTimeout(`/unleash-api${path}`, {
+      method,
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    }, API_TIMEOUT_MS)
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') throw new UnleashRequestError('Unleash 응답 시간이 초과되었습니다.')
+    throw error
+  }
   if (!response.ok) {
     const detail = await response.json().catch(() => null) as { message?: string } | null
-    throw new Error(`Unleash 요청 실패(${response.status})${detail?.message ? `: ${detail.message}` : ''}`)
+    throw new UnleashRequestError(`Unleash 요청 실패(${response.status})${detail?.message ? `: ${detail.message}` : ''}`, response.status)
   }
   const text = await response.text()
   return (text ? JSON.parse(text) : null) as T
@@ -139,8 +164,9 @@ const unleashAdapter: AbTestAdapter = {
         api<{ segments: UnleashSegment[] }>('GET', '/segments'),
       ])
       return toPolicy(detail, segments)
-    } catch {
-      return null
+    } catch (error) {
+      if (error instanceof UnleashRequestError && error.status === 404) return null
+      throw error
     }
   },
   async create(draft) {
@@ -199,7 +225,7 @@ export const resetAbPolicies = async () => {
 // Unleash가 응답하면 Unleash를, 아니면 Mock을 쓴다. 화면을 열 때마다 다시 확인한다.
 export const connectAbTest = async (): Promise<AbTestAdapter> => {
   try {
-    const response = await fetch('/unleash/health', { cache: 'no-store' })
+    const response = await fetchWithTimeout('/unleash/health', { cache: 'no-store' }, HEALTH_TIMEOUT_MS)
     return response.ok ? unleashAdapter : mockAdapter
   } catch {
     return mockAdapter

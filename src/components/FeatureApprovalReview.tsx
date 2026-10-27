@@ -9,7 +9,7 @@ import { FeatureProperties } from './LifecycleGateWorkspace'
 import '../styles/featureApprovalReview.css'
 
 const CRITERION_LABELS: Record<string, string> = {
-  'Feature ID + Version 유일': 'Feature ID',
+  'Feature ID + Version 유일': 'Feature ID+Version',
   'Owner 지정': 'Owner',
   '필수 속성 입력 완료': '필수 속성',
   '유효한 상위 요구사항 최소 1건 연결': '요구사항',
@@ -40,7 +40,7 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
         requesterTeam={FEATURE_USER.team}
         owner={FEATURE_USER.team}
         status={item.lifecycle}
-        requestedAt={requestedAt ?? item.registeredAt}
+        requestedAt={requestedAt}
         current={item.lifecycle}
         target={proposed ? 'APPROVED' : undefined}
       >
