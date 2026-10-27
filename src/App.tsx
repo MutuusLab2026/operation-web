@@ -37,7 +37,7 @@ import { FeatureLifecycleHistoryPage } from './components/FeatureLifecycleHistor
 import type { GateFeature } from './components/GateRecordPanel'
 import { LifecycleGateWorkspace } from './components/LifecycleGateWorkspace'
 import { clearGateEvidenceRuns } from './domain/gateEvidence'
-import { ALL_GATE_IDS } from './mocks/gateRecordFixtures'
+import { ALL_GATE_IDS, approvalGateBlockers, approvalGateItems } from './mocks/gateRecordFixtures'
 import { isApprovalWindow, nextApprovalWindowName, requestSnapshot, shareSnapshot, stampSnapshot, subscribeApprovalSync, type ApprovalRequestKey, type ApprovalSnapshot, type ApprovedInDemo } from './adapters/approvalSync'
 import { DEFAULT_APPROVER } from './mocks/figmaFixtures'
 import { FEATURE_USER } from './mocks/userFixtures'
@@ -141,6 +141,19 @@ const toGateFeature = (item: RegistryItem) => ({
   hwVcs: item.hwVcs,
   lifecycle: item.lifecycle,
   registeredAt: item.registeredAt,
+})
+
+// 승인 패널과 실제 승인 처리에서 같은 Gate 입력값을 쓰도록 한곳에서 만든다.
+const gateContextOf = (item: RegistryItem) => ({
+  owner: item.owner,
+  name: item.name,
+  description: item.description,
+  asil: item.asil,
+  country: item.country,
+  vehicleModel: item.vehicleModel,
+  trim: item.trim,
+  requirementId: item.requirementId,
+  hwVcs: item.hwVcs,
 })
 
 // BOM에 저장된 Feature ID·Version으로 Registry와 같은 Lifecycle/Gate 이력을 조회한다.
@@ -511,6 +524,14 @@ function App() {
   const approveFromMyApproval = (key: string) => {
     const target = registryItems.find((entry) => entry.key === key && entry.lifecycle === 'PROPOSED')
     if (!target) return
+    const blockers = approvalGateBlockers(
+      approvalGateItems(target.featureId, target.version, requestedOn('FEAT', key), gateContextOf(target)),
+    )
+    if (blockers.length) {
+      const detail = blockers.map(({ gate, reason }) => `${gate.gateId} ${reason}`).join(', ')
+      setNotice(`${target.name}(${target.featureId})은 Gate 판정을 통과하지 못해 승인할 수 없습니다. ${detail}`)
+      return
+    }
     applySnapshot({
       registryItems: registryItems.map((entry) => (entry.key === key ? { ...entry, lifecycle: 'APPROVED' } : entry)),
       liveBom,
@@ -935,7 +956,6 @@ function App() {
             onBack={back}
             onOpenList={() => go({ name: 'my-approval' })}
             onOpenDetail={back}
-            onEditFeature={item.lifecycle === 'PROPOSED' ? () => go({ name: 'registry-detail', key: item.key }) : undefined}
           />
         ) : null
       }

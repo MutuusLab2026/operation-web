@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Modal } from '../components/ui'
 import type { RegistryItem } from '../domain/registry'
 import { FEATURE_USER } from '../mocks/userFixtures'
-import { buildLifecycleHistory, formatGateDate, type GateView } from '../mocks/gateRecordFixtures'
+import { approvalGateBlockers, buildLifecycleHistory, formatGateDate, type GateView } from '../mocks/gateRecordFixtures'
 import { ApprovalSummary } from './ApprovalSummary'
 import { LifecycleGateConditions } from './LifecycleGateConditions'
 import { approvalFeatureOf } from './approvalFeature'
@@ -30,6 +30,8 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
   const [propsOpen, setPropsOpen] = useState(false)
   const proposed = item.lifecycle === 'PROPOSED'
   const [viewStage, setViewStage] = useState<string | null>(null)
+  const approvalBlockers = approvalGateBlockers(gates)
+  const canApprove = approvalBlockers.length === 0
 
   // 승인 대상 Gate는 기본으로 보여 주고, Lifecycle 단계를 누르면 그 단계의 진입 이력으로 바꾼다.
   const groups = buildLifecycleHistory({
@@ -164,8 +166,29 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
 
           <section className="far-card far-change" aria-labelledby="far-change-title">
             <h2 id="far-change-title">APPROVED 변경</h2>
+            {proposed && approvalBlockers.length > 0 && (
+              <div className="far-change__blockers" role="status">
+                <p className="far-change__blockers-title">G1~G3 Gate를 모두 통과해야 승인할 수 있습니다.</p>
+                <ul className="far-change__blockers-list">
+                  {approvalBlockers.map(({ gate, reason }) => (
+                    <li key={gate.gateId}>
+                      Gate {Number(gate.gateId.slice(1))} {gate.gateName} · {reason}
+                    </li>
+                  ))}
+                </ul>
+                <p className="far-change__blockers-hint">요청자에게 수정 또는 증거 제출을 요청한 뒤 다시 검토해 주세요.</p>
+              </div>
+            )}
             {proposed ? (
-              <button type="button" className="far-change__button" onClick={() => setConfirming(true)}>승인하기</button>
+              <button
+                type="button"
+                className="far-change__button"
+                disabled={!canApprove}
+                title={canApprove ? undefined : 'G1~G3 Gate를 모두 통과해야 승인할 수 있습니다.'}
+                onClick={() => setConfirming(true)}
+              >
+                승인하기
+              </button>
             ) : (
               <p className="far-change__complete">
                 {item.lifecycle === 'APPROVED' ? 'APPROVED 승인 완료' : `${item.lifecycle} 승인 완료`}

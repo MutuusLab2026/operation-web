@@ -82,9 +82,25 @@ export type GateView = GateRecord & {
   tone: GateTone
 }
 
+export type ApprovalGateBlocker = {
+  gate: GateView
+  reason: string
+}
+
 const DEMO_DATE_FALLBACK = '2026.10.23'
 const approvalGateIds = new Set<string>(APPROVAL_GATE_IDS)
 const LIFECYCLE_PAST_PROPOSED = new Set(['APPROVED', 'DEVELOPING', 'VERIFIED', 'RELEASED', 'DEPRECATED', 'RETIRED'])
+
+// 정의 승인(PROPOSED → APPROVED)은 G1~G3가 모두 PASS일 때만 진행한다.
+// 화면의 승인 버튼과 실제 승인 처리 양쪽에서 같은 판단을 쓰도록 여기서 모은다.
+export const approvalGateBlockers = (gates: GateView[]): ApprovalGateBlocker[] =>
+  gates
+    .filter((gate) => approvalGateIds.has(gate.gateId) && gate.result !== 'PASS')
+    .map((gate) => ({
+      gate,
+      reason: gate.basisItems?.find((item) => item.warning)?.warning
+        ?? (gate.result === '예정' ? '판정 전' : gate.result === 'FAIL' ? '판정 미통과' : gate.result),
+    }))
 
 // 데이터셋에 Gate Record가 없는 Feature도 승인 요청 시 G1~G3 증적을 확인할 수 있도록 시연용 증적 ID를 만든다.
 const EVIDENCE_SUFFIX: Record<string, string> = {
