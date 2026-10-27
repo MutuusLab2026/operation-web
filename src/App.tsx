@@ -33,7 +33,8 @@ import { BomNavProvider, type BomNav } from './bomNav'
 import { CatalogRegisterForm } from './pages/CatalogRegisterPage'
 import { UnleashConsolePage } from './pages/UnleashConsolePage'
 import { ApprovalPanel, BomApprovalView, CatalogApprovalPanel, MyApprovalPage, type RecentApproval } from './pages/MyApprovalPage'
-import { LifecycleHistoryPage, type GateFeature } from './components/GateRecordPanel'
+import { FeatureLifecycleHistoryPage } from './components/FeatureLifecycleHistoryPage'
+import type { GateFeature } from './components/GateRecordPanel'
 import { LifecycleGateWorkspace } from './components/LifecycleGateWorkspace'
 import { clearGateEvidenceRuns } from './domain/gateEvidence'
 import { ALL_GATE_IDS } from './mocks/gateRecordFixtures'
@@ -733,10 +734,11 @@ function App() {
       case 'registry-lifecycle': {
         const item = registryItems.find((entry) => entry.key === route.key)
         return item ? (
-          <LifecycleHistoryPage
+          <FeatureLifecycleHistoryPage
             key={item.key}
             feature={toGateFeature(item)}
             requestedAt={requestedOn('FEAT', item.key)}
+            origin="registry"
             onBack={() => go({ name: 'registry-detail', key: item.key })}
             onOpenList={() => go({ name: 'registry-list' })}
             onOpenDetail={() => go({ name: 'registry-detail', key: item.key })}
@@ -776,11 +778,13 @@ function App() {
       }
       case 'bom-lifecycle': {
         const item = allBom.find((entry) => entry.baselineId === route.baselineId)
+        const registryItem = registryItems.find((entry) => entry.featureId === item?.featureId && entry.version === item?.version)
         const back = () => go({ name: 'bom-detail', baselineId: route.baselineId })
         return item ? (
-          <LifecycleHistoryPage
+          <FeatureLifecycleHistoryPage
             key={item.baselineId}
             feature={toBomLifecycleFeature(item, registryItems)}
+            requestedAt={registryItem ? requestedOn('FEAT', registryItem.key) : undefined}
             origin="bom"
             onBack={back}
             onOpenList={() => go({ name: 'bom-list' })}

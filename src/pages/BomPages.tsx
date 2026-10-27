@@ -126,9 +126,6 @@ export function BomDetailPage({ item, onBack, onOpenLifecycle }: { item: BomItem
             <KeyValue label="ASIL">{item.asil || '-'}</KeyValue>
             <KeyValue label="Control Point">{item.controlPoints.join(', ') || '-'}</KeyValue>
           </dl>
-          <div className="rg-lifecycle-link">
-            <button type="button" onClick={onOpenLifecycle}>Lifecycle history 확인</button>
-          </div>
         </section>
         <div className="stack">
           <section className="fp-card">
@@ -153,6 +150,9 @@ export function BomDetailPage({ item, onBack, onOpenLifecycle }: { item: BomItem
             </dl>
           </section>
         </div>
+      </div>
+      <div className="rg-lifecycle-link">
+        <button type="button" onClick={onOpenLifecycle}>Lifecycle history 확인</button>
       </div>
       </div>
       <section className="fp-card" style={{ marginTop: 28 }}>
