@@ -169,7 +169,7 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
         </div>
         {(onEdit || (onRequestApproval && item.lifecycle === 'PROPOSED')) && (
           <div className="fp-detail-actions">
-            {onEdit && <button type="button" className="fp-btn light" onClick={onEdit}>{item.lifecycle === 'VERIFIED' || item.lifecycle === 'RELEASED' || item.lifecycle === 'DEPRECATED' || item.lifecycle === 'RETIRED' ? '새 버전 준비' : 'Feature 정보 수정'}</button>}
+            {onEdit && <button type="button" className="fp-btn light" onClick={onEdit}>Feature 정보 수정</button>}
             {onRequestApproval && item.lifecycle === 'PROPOSED' && <button type="button" className="fp-btn primary" onClick={() => setConfirmingRequest(true)}>승인 요청</button>}
           </div>
         )}
