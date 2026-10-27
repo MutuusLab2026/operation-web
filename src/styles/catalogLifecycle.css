@@ -23,98 +23,101 @@
 }
 
 /* Catalog Lifecycle history: Gate 대신 구성 Feature의 Lifecycle 전이 조건을 보여 준다 */
-.cl-status-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2px 9px;
-  border-radius: 10px;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.6;
-  letter-spacing: 0.01em;
+.clh-table {
+  width: 100%;
+  margin-top: 22px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  color: #3b4458;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.clh-table th {
+  padding: 10px 12px;
+  border-top: 1px solid #e6e9ef;
+  border-bottom: 1px solid #e6e9ef;
+  background: #f7f8fa;
+  color: #596780;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
   white-space: nowrap;
 }
-.cl-status-pill.is-proposed { background: #f2f4f7; color: #667085; }
-.cl-status-pill.is-approved { background: #fff2dc; color: #b26a00; }
-.cl-status-pill.is-developing { background: #e8f1ff; color: #1d5bbf; }
-.cl-status-pill.is-verified { background: #e9f7ef; color: #1e7a4a; }
-.cl-status-pill.is-released { background: #e8f7ee; color: #1e9e57; }
-.cl-status-pill.is-deprecated { background: #fff2dc; color: #b26a00; }
-.cl-status-pill.is-retired { background: #f2f4f7; color: #667085; }
-.cl-status-pill.is-default { background: #f2f4f7; color: #667085; }
 
-/* 단계별 카드 대신 한 줄 이력으로 압축해 전체 흐름을 한눈에 본다. */
-.clh-table {
-  margin-top: 22px;
-  overflow: hidden;
-  border: 1px solid #edf0f5;
-  border-radius: 8px;
-  background: #fff;
+.clh-table th:first-child {
+  border-radius: 4px 0 0 4px;
 }
 
-.clh-row {
-  display: grid;
-  grid-template-columns: 148px minmax(0, 1fr) 150px 96px 76px;
-  align-items: center;
-  min-height: 46px;
-  border-top: 1px solid #edf0f5;
-  font-size: 13px;
+.clh-table th:last-child {
+  border-radius: 0 4px 4px 0;
 }
 
-.clh-row:first-child {
-  border-top: 0;
+.clh-table td {
+  height: 48px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #eef1f5;
+  line-height: 1.45;
+  vertical-align: middle;
+  word-break: keep-all;
 }
 
-.clh-row--head {
-  min-height: 38px;
-  background: #f7f8fa;
-  color: #667085;
-  font-size: 12px;
-  font-weight: 600;
+.clh-table tbody tr:last-child td {
+  border-bottom-color: #e6e9ef;
 }
 
-.clh-row > span {
-  min-width: 0;
-  padding: 10px 14px;
+.clh-col-step { width: 148px; }
+.clh-col-owner { width: 150px; }
+.clh-col-date { width: 96px; }
+.clh-col-status { width: 76px; }
+
+.clh-table td.clh-step {
+  color: #344054;
+  font-weight: 500;
 }
 
-.clh-row--head > span:last-child {
+.clh-table th.clh-date,
+.clh-table th.clh-status,
+.clh-table td.clh-date,
+.clh-table td.clh-status {
   text-align: right;
 }
 
-.clh-row--pending > span {
-  color: #98a2b3;
+.clh-table th.clh-date,
+.clh-table th.clh-status {
+  color: #596780;
 }
 
-.clh-row--pending .cl-status-pill {
-  opacity: 0.62;
-}
-
-.clh-row--current {
-  background: #f5f8ff;
-}
-
-.clh-row__criterion {
-  color: #42526e;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-
-.clh-row__owner {
-  color: #4a5468;
-  overflow-wrap: anywhere;
-}
-
-.clh-row__date {
+.clh-table td.clh-date {
   color: #667085;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.clh-row__status {
-  display: flex;
-  justify-content: flex-end;
+.clh-table td.clh-status {
+  color: #7b879b;
+  font-size: 13px;
+}
+
+.clh-table tr.is-pending td {
+  color: #98a2b3;
+}
+
+.clh-table tr.is-pending td.clh-step {
+  color: #98a2b3;
+}
+
+.clh-table tr.is-current td:first-child {
+  box-shadow: inset 2px 0 0 var(--far-primary);
+}
+
+.clh-table tr.is-current td.clh-step {
+  color: #315c8f;
+}
+
+.clh-table tr.is-current td.clh-status {
+  color: #1d5bbf;
 }
 
 .clh-card__head {
@@ -129,15 +132,15 @@
   margin: 0;
   color: #7b879b;
   font-size: 12px;
-  font-weight: 600;
-  line-height: 1.5;
+  font-weight: 500;
+  line-height: 1.45;
   white-space: nowrap;
 }
 
 .clh-feature-list {
   display: flex;
   flex-direction: column;
-  margin: 12px 0 0;
+  margin: 14px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -145,8 +148,8 @@
 .clh-feature {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
+  gap: 12px;
+  min-height: 46px;
   border-top: 1px solid #edf0f5;
   font-size: 13px;
 }
@@ -164,52 +167,117 @@
   overflow-wrap: anywhere;
 }
 
-.clh-feature__chip,
+.clh-feature__state,
 .clh-feature__flag {
   flex: none;
+  color: #4a5468;
+  font-size: 13px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.clh-feature__state {
+  min-width: 88px;
+  font-variant-numeric: tabular-nums;
 }
 
 .clh-feature__flag {
-  font-size: 11px;
+  min-width: 56px;
+  color: #7b879b;
 }
 
 .clh-transition {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 15px;
+  min-height: 46px;
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 1px solid #edf0f5;
 }
 
-.clh-transition__pill {
-  padding: 4px 12px;
-  font-size: 12px;
+.clh-transition__state {
+  color: #1f2b45;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .clh-limit {
-  margin-top: 14px;
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 4px;
+  background: #fff7e8;
+  color: #74490c;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.clh-limit div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.clh-limit dt {
+  flex: none;
+  color: #8a5a13;
+  font-weight: 600;
+}
+
+.clh-limit dd {
+  margin: 0;
+  text-align: right;
+  word-break: keep-all;
 }
 
 @media (max-width: 719px) {
-  .clh-row {
-    grid-template-columns: 104px minmax(0, 1fr) 64px;
+  .clh-table {
+    margin-top: 18px;
+    font-size: 13px;
   }
 
-  .clh-row > :nth-child(3),
-  .clh-row > :nth-child(4) {
+  .clh-table th,
+  .clh-table td {
+    padding: 10px 8px;
+  }
+
+  .clh-table td {
+    height: 44px;
+  }
+
+  .clh-col-owner,
+  .clh-col-date,
+  .clh-table th:nth-child(3),
+  .clh-table td:nth-child(3),
+  .clh-table th:nth-child(4),
+  .clh-table td:nth-child(4) {
     display: none;
   }
 
-  .clh-row > span {
-    padding: 10px;
+  .clh-col-step {
+    width: 96px;
+  }
+
+  .clh-col-status {
+    width: 64px;
   }
 
   .clh-feature {
     flex-wrap: wrap;
-    gap: 6px 8px;
-    padding: 10px 0;
+    gap: 6px 10px;
+    padding: 9px 0;
   }
 
   .clh-feature__id {
     flex-basis: 100%;
+  }
+
+  .clh-feature__state,
+  .clh-feature__flag {
+    min-width: 0;
   }
 }

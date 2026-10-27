@@ -33,19 +33,6 @@ const formatDate = (value?: string) => {
   return iso ? iso.replace(/-/g, '.') : value
 }
 
-const statusModifier = (state: string) => {
-  switch (state) {
-    case 'PROPOSED': return 'is-proposed'
-    case 'APPROVED': return 'is-approved'
-    case 'DEVELOPING': return 'is-developing'
-    case 'VERIFIED': return 'is-verified'
-    case 'RELEASED': return 'is-released'
-    case 'DEPRECATED': return 'is-deprecated'
-    case 'RETIRED': return 'is-retired'
-    default: return 'is-default'
-  }
-}
-
 export function CatalogLifecycleHistoryPage({ catalog, approvedAt, releasedAt, origin = 'catalog', onBack, onOpenList, onOpenDetail }: {
   catalog: Catalog
   approvedAt?: string
@@ -108,6 +95,9 @@ export function CatalogLifecycleHistoryPage({ catalog, approvedAt, releasedAt, o
           description={catalog.description}
           requesterName={PRODUCT_USER.name}
           requesterTeam={PRODUCT_USER.team}
+          requesterLabel="등록자"
+          requestedLabel="등록일"
+          requestedValue={catalog.registeredAt ? formatDate(catalog.registeredAt) : '-'}
           owner={catalog.owner || '-'}
           status={effective || '-'}
           requestedAt={undefined}
@@ -123,14 +113,24 @@ export function CatalogLifecycleHistoryPage({ catalog, approvedAt, releasedAt, o
               <p>Catalog는 Gate를 판정하지 않고, 구성 Feature의 Lifecycle을 전이 조건으로 확인합니다.</p>
             </header>
 
-            <div className="clh-table" role="table" aria-label="Catalog Lifecycle 이력">
-              <div className="clh-row clh-row--head" role="row">
-                <span role="columnheader">Lifecycle</span>
-                <span role="columnheader">전이 기준</span>
-                <span role="columnheader">담당자</span>
-                <span role="columnheader">판정일</span>
-                <span role="columnheader">상태</span>
-              </div>
+            <table className="clh-table" aria-label="Catalog Lifecycle 이력">
+              <colgroup>
+                <col className="clh-col-step" />
+                <col />
+                <col className="clh-col-owner" />
+                <col className="clh-col-date" />
+                <col className="clh-col-status" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col">Lifecycle</th>
+                  <th scope="col">전이 기준</th>
+                  <th scope="col">담당자</th>
+                  <th scope="col" className="clh-date">판정일</th>
+                  <th scope="col" className="clh-status">상태</th>
+                </tr>
+              </thead>
+              <tbody>
               {CATALOG_LIFECYCLE_HISTORY_ORDER.map((step, index) => {
                 const reached = index <= effectiveRank
                 const isCurrent = step === effective
@@ -138,26 +138,20 @@ export function CatalogLifecycleHistoryPage({ catalog, approvedAt, releasedAt, o
                 const judgedAt = reached ? dateOf(step) : '-'
 
                 return (
-                  <div
+                  <tr
                     key={step}
-                    role="row"
-                    className={`clh-row${reached ? '' : ' clh-row--pending'}${isCurrent ? ' clh-row--current' : ''}`}
+                    className={`${reached ? '' : 'is-pending '}${isCurrent ? 'is-current' : ''}`.trim() || undefined}
                   >
-                    <span className="clh-row__step" role="cell">
-                      <span className={`cl-status-pill clh-row__pill ${statusModifier(step)}`}>{step}</span>
-                    </span>
-                    <span className="clh-row__criterion" role="cell">{STEP_CRITERIA[step]}</span>
-                    <span className="clh-row__owner" role="cell">{owner}</span>
-                    <span className="clh-row__date" role="cell">{judgedAt}</span>
-                    <span className="clh-row__status" role="cell">
-                      <span className={`far-status ${reached ? 'far-status--pass' : 'far-status--muted'}`}>
-                        {isCurrent ? '현재' : reached ? 'Pass' : '예정'}
-                      </span>
-                    </span>
-                  </div>
+                    <td className="clh-step">{step}</td>
+                    <td>{STEP_CRITERIA[step]}</td>
+                    <td>{owner}</td>
+                    <td className="clh-date">{judgedAt}</td>
+                    <td className="clh-status">{isCurrent ? '현재' : reached ? 'Pass' : '예정'}</td>
+                  </tr>
                 )
               })}
-            </div>
+              </tbody>
+            </table>
           </section>
 
           <aside className="far-side">
@@ -174,12 +168,8 @@ export function CatalogLifecycleHistoryPage({ catalog, approvedAt, releasedAt, o
                     return (
                       <li className="clh-feature" key={`${feature.id}-${feature.version}`}>
                         <span className="clh-feature__id">{feature.id}</span>
-                        <span className={`cl-status-pill clh-feature__chip ${statusModifier(feature.lifecycle)}`}>
-                          {feature.lifecycle || '-'}
-                        </span>
-                        <span className={`far-status clh-feature__flag ${released ? 'far-status--pass' : 'far-status--muted'}`}>
-                          {released ? 'RELEASED' : '미출시'}
-                        </span>
+                        <span className="clh-feature__state">{feature.lifecycle || '-'}</span>
+                        <span className="clh-feature__flag">{released ? 'RELEASED' : '미출시'}</span>
                       </li>
                     )
                   })}
@@ -191,19 +181,25 @@ export function CatalogLifecycleHistoryPage({ catalog, approvedAt, releasedAt, o
 
             <section className="far-card clh-card" aria-labelledby="clh-transition-title">
               <header className="clh-card__head">
-                <h2 id="clh-transition-title">전이 가능 상태</h2>
+                <h2 id="clh-transition-title">도달 가능 상태</h2>
               </header>
               <div className="clh-transition">
-                <span className={`cl-status-pill clh-transition__pill ${statusModifier(transitionState)}`}>
-                  {transitionState || '-'}
-                </span>
+                <span className="clh-transition__state">{transitionState || '-'}</span>
               </div>
               {!terminal && limiters.length > 0 && (
-                <p className="cl-constraint clh-limit">
-                  {limiters.slice(0, 3).map((feature) => `${feature.id}(${feature.lifecycle})`).join(', ')}
-                  {limiters.length > 3 ? ` 외 ${limiters.length - 3}건` : ''}이 RELEASED가 아니어서
-                  Catalog는 최대 DEVELOPING까지 진행할 수 있습니다.
-                </p>
+                <dl className="clh-limit">
+                  <div>
+                    <dt>미출시 Feature</dt>
+                    <dd>
+                      {limiters.slice(0, 3).map((feature) => `${feature.id}(${feature.lifecycle})`).join(', ')}
+                      {limiters.length > 3 ? ` 외 ${limiters.length - 3}건` : ''}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>VERIFIED 조건</dt>
+                    <dd>모든 구성 Feature RELEASED</dd>
+                  </div>
+                </dl>
               )}
             </section>
           </aside>
