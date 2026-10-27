@@ -547,10 +547,10 @@ const registryEditScope = (lifecycle: string) => {
     return { editable: '전체 정보', note: '승인 요청 전까지 정의 정보를 수정할 수 있습니다. 승인 후 변경은 새 버전에서 진행합니다.' }
   }
   if (lifecycle === 'APPROVED') {
-    return { editable: 'ASIL · SW/HW', note: 'G1~G3 판정·승인이 완료되어 정의 정보는 읽기 전용입니다. ASIL 변경은 G7 재판정 대상이며, 그 밖의 정의 변경은 새 버전에서 진행합니다.' }
+    return { editable: 'Control Point', note: 'G1~G3 판정·승인이 완료되어 정의 정보·ASIL·UPG-VC는 읽기 전용입니다. Control Point는 DEVELOPING 진입 전까지 구현 담당자(제어 설계) 검토로 수정할 수 있으며, 그 밖의 변경은 새 버전에서 진행합니다.' }
   }
   if (lifecycle === 'DEVELOPING') {
-    return { editable: 'SW/HW', note: '정의 정보는 읽기 전용입니다. 구현 정보만 수정할 수 있으며, 정의 변경은 새 버전에서 진행합니다.' }
+    return { editable: 'SW', note: 'Function·SW ID·SW 버전·제어기 P/No.만 연결할 수 있습니다. 정의 정보·ASIL·UPG-VC·Control Point 변경은 새 버전에서 진행합니다.' }
   }
   if (lifecycle === 'VERIFIED' || lifecycle === 'RELEASED') {
     return { editable: '없음', note: '확정된 버전은 읽기 전용입니다. 변경이 필요하면 새 버전을 생성한 뒤 승인 절차를 진행합니다.' }
@@ -580,7 +580,7 @@ function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialD
   const [swOpen, setSwOpen] = useState(false)
   const permissions = registryEditPermissions(lifecycle)
   const scope = registryEditScope(lifecycle)
-  const hasEditableField = permissions.definition || permissions.asil || permissions.controlPoints || permissions.implementation
+  const hasEditableField = permissions.definition || permissions.asil || permissions.controlPoints || permissions.hw || permissions.sw
 
   const update = <K extends keyof RegistryDraft>(key: K, value: RegistryDraft[K]) => setDraft((current) => ({ ...current, [key]: value }))
   const countries = useMemo(() => uniqueSorted(availableFeatures.map((feature) => feature.country)), [])
@@ -668,13 +668,13 @@ function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialD
       <section className="fp-form-section">
         <div className="fp-table-section-head">
           <h2 style={{ margin: 0, padding: 0, border: 0 }}>HW UPG</h2>
-          <button type="button" className="fp-plus-link" disabled={!permissions.implementation} onClick={() => setVcOpen(true)}>VC 불러오기 <span aria-hidden>+</span></button>
+          <button type="button" className="fp-plus-link" disabled={!permissions.hw} onClick={() => setVcOpen(true)}>VC 불러오기 <span aria-hidden>+</span></button>
         </div>
         <table className="fp-table compact">
           <thead><tr><th>UPG VC</th><th>부품 명칭</th><th style={{ width: 80 }}>삭제</th></tr></thead>
           <tbody>
             {draft.hwVcs.length ? draft.hwVcs.map((row) => (
-              <tr key={row.upgVc}><td>{row.upgVc}</td><td>{upgPartName(row.upgVc)}</td><td><button type="button" className="fp-icon-btn" disabled={!permissions.implementation} aria-label={`${row.upgVc} 삭제`} onClick={() => update('hwVcs', draft.hwVcs.filter((item) => item !== row))}>×</button></td></tr>
+              <tr key={row.upgVc}><td>{row.upgVc}</td><td>{upgPartName(row.upgVc)}</td><td><button type="button" className="fp-icon-btn" disabled={!permissions.hw} aria-label={`${row.upgVc} 삭제`} onClick={() => update('hwVcs', draft.hwVcs.filter((item) => item !== row))}>×</button></td></tr>
             )) : <tr><td colSpan={3}>연결된 VC가 없습니다</td></tr>}
           </tbody>
         </table>
@@ -683,13 +683,13 @@ function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialD
       <section className="fp-form-section">
         <div className="fp-table-section-head">
           <h2 style={{ margin: 0, padding: 0, border: 0 }}>SW ID</h2>
-          <button type="button" className="fp-plus-link" disabled={!permissions.implementation} onClick={() => setSwOpen(true)}>SW 불러오기 <span aria-hidden>+</span></button>
+          <button type="button" className="fp-plus-link" disabled={!permissions.sw} onClick={() => setSwOpen(true)}>SW 불러오기 <span aria-hidden>+</span></button>
         </div>
         <table className="fp-table compact">
           <thead><tr><th>Function ID</th><th>Function 명</th><th>SW ID</th><th>SW 버전</th><th>목적</th><th>제어기 P/NO</th><th style={{ width: 80 }}>삭제</th></tr></thead>
           <tbody>
             {draft.sw.length ? draft.sw.map((row) => (
-              <tr key={row.functionId}><td>{row.functionId}</td><td>{row.functionName}</td><td>{row.swId}</td><td>{row.swVersion}</td><td>{row.purpose}</td><td>{row.controllerPartNo}</td><td><button type="button" className="fp-icon-btn" disabled={!permissions.implementation} aria-label={`${row.functionId} 삭제`} onClick={() => update('sw', draft.sw.filter((item) => item !== row))}>×</button></td></tr>
+              <tr key={row.functionId}><td>{row.functionId}</td><td>{row.functionName}</td><td>{row.swId}</td><td>{row.swVersion}</td><td>{row.purpose}</td><td>{row.controllerPartNo}</td><td><button type="button" className="fp-icon-btn" disabled={!permissions.sw} aria-label={`${row.functionId} 삭제`} onClick={() => update('sw', draft.sw.filter((item) => item !== row))}>×</button></td></tr>
             )) : <tr><td colSpan={7}>연결된 SW가 없습니다</td></tr>}
           </tbody>
         </table>

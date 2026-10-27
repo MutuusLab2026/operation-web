@@ -479,15 +479,16 @@ function App() {
       } : {}),
       ...(permissions.asil ? { asil: draft.asil } : {}),
       ...(permissions.controlPoints ? { controlPoints: draft.controlPoints } : {}),
-      ...(permissions.implementation ? { hwVcs: draft.hwVcs, sw: draft.sw } : {}),
+      ...(permissions.hw ? { hwVcs: draft.hwVcs } : {}),
+      ...(permissions.sw ? { sw: draft.sw } : {}),
     }
     const nextRegistryItems = registryItems.map((entry) => (entry.key === key ? updated : entry))
     applySnapshot({ registryItems: nextRegistryItems, liveBom, catalogs, approvedInDemo })
     const message = target.lifecycle === 'PROPOSED'
       ? `${updated.name}(${updated.featureId}) Feature 정보를 수정했습니다. 다음 승인 요청 시 G1~G3를 현재 입력값으로 일괄 판정합니다.`
       : target.lifecycle === 'APPROVED'
-        ? `${updated.name}(${updated.featureId})의 ASIL·SW/HW 정보를 수정했습니다. 정의 정보 변경은 새 버전에서 진행합니다.`
-        : `${updated.name}(${updated.featureId})의 SW/HW 정보를 수정했습니다. 정의 정보 변경은 새 버전에서 진행합니다.`
+        ? `${updated.name}(${updated.featureId})의 Control Point를 수정했습니다. 그 밖의 정보 변경은 새 버전에서 진행합니다.`
+        : `${updated.name}(${updated.featureId})의 SW 연결 정보를 수정했습니다. 그 밖의 정보 변경은 새 버전에서 진행합니다.`
     go({ name: 'registry-detail', key }, message)
   }
 

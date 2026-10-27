@@ -54,26 +54,26 @@ export type RegistryDraft = {
   sw: RegistrySw[]
 }
 
-// Lifecycle에 따라 Registry 수정 화면에서 열어 둘 항목을 정한다.
-// 승인 뒤 정의 정보는 직접 고치지 않고 새 Version으로 변경하는 것을 전제로 한다.
+// Lifecycle에 따라 Registry 수정 화면에서 열어 둘 항목을 정한다(Control Plane 사양서 v0.2 표 12·13).
+// - PROPOSED: 모든 속성(승인 전에는 작성자가 고칠 수 있다). ASIL은 기능안전 담당자, UPG-VC는 차량 사양 담당자 몫이지만 시연에서는 작성자 화면에서 함께 입력한다.
+// - APPROVED: Control Point만(구현 담당자 검토, DEVELOPING 진입 전까지 수정 가능).
+// - DEVELOPING: SW 연결만(Function·SW ID·SW 버전·제어기 P/No.). UPG-VC·ASIL은 승인 뒤 변경이라 새 Version.
+// - VERIFIED 이후: 없음(변경은 새 Version으로 다시 승인).
 export type RegistryEditPermissions = {
   definition: boolean
   asil: boolean
   controlPoints: boolean
-  implementation: boolean
+  hw: boolean // UPG-VC
+  sw: boolean // Function·SW ID·SW 버전·제어기 P/No.
 }
 
+const NONE: RegistryEditPermissions = { definition: false, asil: false, controlPoints: false, hw: false, sw: false }
+
 export const registryEditPermissions = (lifecycle: string): RegistryEditPermissions => {
-  if (lifecycle === 'PROPOSED') {
-    return { definition: true, asil: true, controlPoints: true, implementation: true }
-  }
-  if (lifecycle === 'APPROVED') {
-    return { definition: false, asil: true, controlPoints: false, implementation: true }
-  }
-  if (lifecycle === 'DEVELOPING') {
-    return { definition: false, asil: false, controlPoints: false, implementation: true }
-  }
-  return { definition: false, asil: false, controlPoints: false, implementation: false }
+  if (lifecycle === 'PROPOSED') return { definition: true, asil: true, controlPoints: true, hw: true, sw: true }
+  if (lifecycle === 'APPROVED') return { ...NONE, controlPoints: true }
+  if (lifecycle === 'DEVELOPING') return { ...NONE, sw: true }
+  return NONE
 }
 
 export const createEmptyRegistryDraft = (): RegistryDraft => ({
