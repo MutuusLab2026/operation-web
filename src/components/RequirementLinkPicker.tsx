@@ -33,9 +33,10 @@ const RefreshIcon = () => (
 )
 
 // Feature 등록의 Requirement ID: ALM에서 요구사항을 조회해 고른다(APPROVED만).
-export default function RequirementLinkPicker({ value, onChange }: {
+export default function RequirementLinkPicker({ value, onChange, disabled = false }: {
   value: RequirementLink[]
   onChange: (value: RequirementLink[]) => void
+  disabled?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -67,6 +68,7 @@ export default function RequirementLinkPicker({ value, onChange }: {
   }
 
   const openPanel = () => {
+    if (disabled) return
     if (open) { setOpen(false); return }
     setPicked(value.map((link) => link.id))
     setQuery('')
@@ -83,11 +85,11 @@ export default function RequirementLinkPicker({ value, onChange }: {
   }
 
   return (
-    <div className="alm-picker" ref={wrapRef}>
-      <button type="button" className="alm-trigger" aria-expanded={open} onClick={openPanel}>
+    <div className={`alm-picker${disabled ? ' is-disabled' : ''}`} ref={wrapRef}>
+      <button type="button" className="alm-trigger" disabled={disabled} aria-expanded={open} onClick={openPanel}>
         <span>ALM에서 Requirement ID 불러오기</span><SearchGlyph />
       </button>
-      {open && (
+      {!disabled && open && (
         <div className="alm-panel" role="dialog" aria-label="ALM 요구사항 조회">
           <div className="alm-panel-head"><b>ALM 요구사항 조회</b><span>APPROVED 상태의 요구만 연결할 수 있습니다</span></div>
           <form className="alm-search" onSubmit={(event) => { event.preventDefault(); search(query) }}>
@@ -131,7 +133,7 @@ export default function RequirementLinkPicker({ value, onChange }: {
                   <td><span className="key-cell"><TypeIcon /><RequirementKey id={link.id} /></span></td>
                   <td>{link.title}</td>
                   <td>{requirement && <RequirementStatusBadge status={requirement.status} />}</td>
-                  <td><button type="button" className="fp-icon-btn" aria-label={`${link.id} 연결 해제`} onClick={() => onChange(value.filter((entry) => entry.id !== link.id))}>×</button></td>
+                  <td>{!disabled && <button type="button" className="fp-icon-btn" aria-label={`${link.id} 연결 해제`} onClick={() => onChange(value.filter((entry) => entry.id !== link.id))}>×</button>}</td>
                 </tr>
               )
             })}

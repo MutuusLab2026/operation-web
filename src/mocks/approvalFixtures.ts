@@ -1,9 +1,9 @@
 // MY APPROVAL 화면(2026-10-16 전달 이미지) 시연 값.
 // - `NEW APPROVAL` 카드는 시연 중 실제로 승인 요청을 보낸 Feature·상품만 쓰므로(App의 `requested`) 여기에 두지 않는다.
 // - `RECENT APPROVAL`: 이미지의 구성(Catalog·Feature 섞임)대로 데이터셋의 RELEASED Catalog·Feature를 골랐다.
-//   데이터셋에 승인일이 없어 날짜는 시연용 값이다.
+//   데이터셋에 승인일이 없어 날짜는 시연용 값이고, 화면에서는 오늘이 가장 최근이 되도록 옮긴다(MyApprovalPage).
 // - `WEEKLY APPROVAL`: 데이터셋에 주간 승인 건수가 없어 이미지 값을 쓴다(이번주 Feature는 시연 중 승인한 건수만큼 더한다).
-//   주차 라벨(저번주·이번주)은 화면을 연 날짜의 KST 기준 월~일 범위로 계산한다.
+//   주차 라벨은 오늘이 마지막 날인 최근 7일과 그 전 7일로 계산한다.
 // - 승인하기의 Gate Record: Control Plane 사양서 v0.2 기준 정의 승인 Gate(G1 Feature·G2 Requirement·G3 Variant)를
 //   mocks/gateRecordFixtures.ts에서 데이터셋 Gate Record로 보여 준다.
 export type ApprovalHistoryKey =

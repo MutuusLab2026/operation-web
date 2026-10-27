@@ -8,20 +8,22 @@ export const todayText = (now = new Date()) => `${now.getFullYear()}-${pad(now.g
 export const nowText = (now = new Date()) => `${todayText(now)} ${pad(now.getHours())}:${pad(now.getMinutes())}`
 // Registry 표기(2026.10.19)
 export const toDotDate = (text: string) => text.replace(/-/g, '.')
+// YYYY-MM-DD에 일 수를 더한다(음수면 과거).
+export const shiftDays = (dateText: string, days: number) => {
+  const [year, month, day] = dateText.split('-').map(Number)
+  return todayText(new Date(year, month - 1, day + days))
+}
+// 두 YYYY-MM-DD 사이의 일 수(to - from)
+export const daysBetween = (from: string, to: string) => {
+  const [fy, fm, fd] = from.split('-').map(Number)
+  const [ty, tm, td] = to.split('-').map(Number)
+  return Math.round((new Date(ty, tm - 1, td).getTime() - new Date(fy, fm - 1, fd).getTime()) / 86400000)
+}
 
-// WEEKLY APPROVAL(저번주·이번주) 라벨: 창을 연 시점의 KST 날짜를 기준으로 월~일 범위를 만든다.
-const KST_OFFSET = 9 * 60 * 60 * 1000
-const weekStartKst = (now: Date) => {
-  const kst = new Date(now.getTime() + KST_OFFSET)
-  const back = kst.getUTCDay() === 0 ? 6 : kst.getUTCDay() - 1
-  return new Date(Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate() - back))
-}
-const weekRangeText = (start: Date) => {
-  const end = new Date(start.getTime() + 6 * 24 * 60 * 60 * 1000)
-  const monthDay = (date: Date) => `${pad(date.getUTCMonth() + 1)}.${pad(date.getUTCDate())}`
-  return `${monthDay(start)}~${monthDay(end)}`
-}
+// WEEKLY APPROVAL 라벨: 오늘이 마지막 날인 최근 7일과 그 전 7일(앞이 더 이전)
+const monthDay = (dateText: string) => dateText.slice(5).replace('-', '.')
+const weekRangeText = (end: string) => `${monthDay(shiftDays(end, -6))}~${monthDay(end)}`
 export const recentWeekLabels = (now = new Date()) => {
-  const thisWeek = weekStartKst(now)
-  return [weekRangeText(new Date(thisWeek.getTime() - 7 * 24 * 60 * 60 * 1000)), weekRangeText(thisWeek)]
+  const today = todayText(now)
+  return [weekRangeText(shiftDays(today, -7)), weekRangeText(today)]
 }

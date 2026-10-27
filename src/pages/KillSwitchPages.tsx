@@ -8,8 +8,8 @@ import {
 } from '../domain/killSwitch'
 import type { BomItem } from '../domain/bom'
 import {
-  KILL_APPROVER_DEPT_LABEL, KILL_APPROVER_OPTIONS, KILL_DEFAULT_ACTION, KILL_PROGRESS_TIME, KILL_SWITCH_MONTH_DIFF,
-  KILL_SWITCH_MONTH_DONE, KILL_SWITCH_MONTH_LABEL, killDetails, killProgress,
+  KILL_APPROVER_DEPT_LABEL, KILL_APPROVER_OPTIONS, KILL_DEFAULT_ACTION, KILL_SWITCH_MONTH_DIFF,
+  KILL_SWITCH_MONTH_DONE, killDetails, killObservationPeriod, killProgress, killProgressTime, killSwitchMonthLabel,
 } from '../mocks/killSwitchFixtures'
 
 const RISK_COLOR: Record<KillRisk, string> = { 긴급: '#f0605d', 높음: '#ffcf54', 낮음: '#9ec0f7' }
@@ -139,7 +139,7 @@ export function KillSwitchMainPage({ state, featureOf, notice, onCloseNotice, on
         </div>
         <div className="ks-stat">
           <span className="ks-stat-icon ok"><CheckIcon /></span>
-          <div><div className="label">{KILL_SWITCH_MONTH_LABEL}</div><div className="title">Kill Switch 완료</div><div className="sub">전월 대비 <b className="ok">{KILL_SWITCH_MONTH_DIFF.count}</b>건 {KILL_SWITCH_MONTH_DIFF.direction}</div></div>
+          <div><div className="label">{killSwitchMonthLabel()}</div><div className="title">Kill Switch 완료</div><div className="sub">전월 대비 <b className="ok">{KILL_SWITCH_MONTH_DIFF.count}</b>건 {KILL_SWITCH_MONTH_DIFF.direction}</div></div>
           <div className="num">{KILL_SWITCH_MONTH_DONE}</div>
         </div>
       </div>
@@ -198,7 +198,7 @@ export function KillSwitchMainPage({ state, featureOf, notice, onCloseNotice, on
 
         <section className="ks-card ks-side">
           <h2>Kill Switch 배포 중</h2>
-          <div className="ks-time">{KILL_PROGRESS_TIME} <span aria-hidden="true">⟳</span></div>
+          <div className="ks-time">{killProgressTime()} <span aria-hidden="true">⟳</span></div>
           <div className="ks-progress-box">
             {killProgress.map((row) => (
               <div className="ks-progress" key={row.featureId}>
@@ -267,8 +267,9 @@ function ConfirmKillModal({ target, approval, action, onCancel, onConfirm }: { t
   )
 }
 
-export function KillSwitchDetailPage({ item, featureOf, featureApprover, catalogs, notice, onCloseNotice, onBack, onSubmit }: {
+export function KillSwitchDetailPage({ item, featureOf, featureApprover, featureRegisteredAt, catalogs, notice, onCloseNotice, onBack, onSubmit }: {
   item: KillItem
+  featureRegisteredAt?: string // Feature 등록일(YYYY-MM-DD). 관측 기간의 시작일이 이보다 앞서지 않게 한다
   featureOf: FeatureLookup
   featureApprover: string // Feature 상세 정보의 승인자(시연 중 등록한 Feature는 Registry 승인자)
   catalogs: Catalog[]
@@ -336,7 +337,7 @@ export function KillSwitchDetailPage({ item, featureOf, featureApprover, catalog
             <section className="fp-card">
               <h2 className="fp-card-title">관측 범위 및 검토 상태</h2>
               <dl className="fp-kv">
-                {detail ? detail.observation.map(([label, value]) => <KeyValue key={label} label={label}>{value}</KeyValue>) : <KeyValue label="관측 정보">-</KeyValue>}
+                {detail ? detail.observation.map(([label, value]) => <KeyValue key={label} label={label}>{label === '관측 기간' ? killObservationPeriod(featureRegisteredAt) : value}</KeyValue>) : <KeyValue label="관측 정보">-</KeyValue>}
               </dl>
             </section>
           </div>

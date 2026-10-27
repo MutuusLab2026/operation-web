@@ -284,6 +284,12 @@
   background: var(--far-primary-hover);
 }
 
+.far-change__button:disabled,
+.far-change__button:disabled:hover {
+  background: #c7cedb;
+  cursor: not-allowed;
+}
+
 .far-change__button:focus-visible {
   outline: 2px solid rgba(53, 99, 233, 0.45);
   outline-offset: 3px;
@@ -294,6 +300,43 @@
   color: var(--far-muted);
   font-size: 14px;
   line-height: 1.55;
+}
+
+.far-change__blockers {
+  margin-top: 18px;
+  padding: 13px 14px;
+  border: 1px solid #f2d59b;
+  border-radius: 8px;
+  background: #fffaeb;
+}
+
+.far-change__blockers-title {
+  margin: 0;
+  color: #93370d;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.far-change__blockers-list {
+  margin: 7px 0 0;
+  padding-left: 17px;
+  color: #7a4b12;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.far-change__blockers-list li + li {
+  margin-top: 2px;
+}
+
+.far-change__blockers-hint {
+  margin: 8px 0 0;
+  color: #8a5a1d;
+  font-size: 12px;
+  line-height: 1.5;
+  word-break: keep-all;
 }
 
 .far-layout .fp-backdrop {
