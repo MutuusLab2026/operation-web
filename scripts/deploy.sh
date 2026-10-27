@@ -6,7 +6,7 @@ set -e
 
 BASE="$HOME/mutuus-code"
 APP="$BASE/operation-web"
-PORT=18080
+PORT=3001
 
 cd "$BASE"
 if [ ! -f operation-web.tar.gz ]; then
