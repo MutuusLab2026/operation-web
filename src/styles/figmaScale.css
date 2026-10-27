@@ -484,19 +484,45 @@
 .ma-card-label { font-size: 12px; color: var(--fp-light); }
 .ma-card-requester { margin-top: 2px; font-size: 15px; font-weight: 700; color: #3b4458; }
 .ma-card-requester span { margin-left: 6px; font-weight: 400; color: var(--fp-light); }
-.ma-transition { display: flex; align-items: center; gap: 22px; margin-top: 22px; padding: 16px 24px; border: 1px solid #edf0f5; border-radius: 4px; background: #fafbfd; font-size: 19px; font-weight: 600; color: #6f8fcf; }
-.ma-transition b { color: #2b5fc9; font-weight: 700; }
-.ma-transition .chev { color: #1a3f8c; font-size: 22px; font-weight: 700; line-height: 1; }
+/* NEW APPROVAL 카드: 대상(Feature/Catalog)과 승인 종류(Lifecycle/BOM)를 색으로 구분 */
+.ma-card-badges { display: flex; align-items: center; gap: 6px; }
+.ma-kind { padding: 2px 8px; border-radius: 4px; font-size: 13px; font-weight: 600; }
+.ma-kind.feat { background: #e9f0fd; color: #2b5fc9; }
+.ma-kind.cat { background: #f1ebfd; color: #6b3fc4; }
+.ma-type { display: inline-flex; align-self: flex-start; align-items: center; gap: 4px; padding: 6px; border-radius: 4px; background: #f7f8fa; font-size: 14px; }
+.ma-type > span { padding: 4px 12px; font-weight: 600; color: #3b4458; }
+.ma-type b { padding: 4px 14px; border-radius: 3px; font-weight: 600; }
+.ma-type.lifecycle b { background: #fff4e0; color: #e08a00; }
+.ma-type.bom b { background: #e6eefc; color: #2f6ed8; }
+.ma-card.lifecycle { border-top: 3px solid #f0a020; }
+.ma-card.bom { border-top: 3px solid #2f6ed8; }
+.ma-card-meta { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 8px 22px; margin-top: 22px; padding-top: 18px; border-top: 1px solid #edf0f5; }
+.ma-card-meta .ma-card-requester { margin-top: 0; }
+.ma-card-date { font-size: 15px; color: #3b4458; }
 .ma-bottom { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 18px; margin-top: 16px; }
 .ma-recent { padding: 14px 40px 18px 24px; background: #fff; border-radius: 4px; }
 .ma-recent-head { display: flex; justify-content: flex-end; }
 .ma-all { border: 0; background: none; color: #90a3bf; font-size: 13px; }
 .ma-all:disabled { cursor: default; }
 .ma-recent-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 16px; color: #4a5468; }
-.ma-recent-table td { padding: 11px 8px; vertical-align: middle; }
-.ma-recent-table td:first-child b { display: block; font-size: 18px; color: var(--fp-text); }
-.ma-recent-table td:first-child span { display: block; color: #4a5468; }
-.ma-status { color: #2b5fc9; font-weight: 700; text-align: right; }
+.ma-recent-table th { padding: 14px 8px; background: #f4f6fa; color: #3b4458; font-size: 14px; font-weight: 600; text-align: left; white-space: nowrap; }
+.ma-recent-table td { padding: 13px 8px; border-bottom: 1px solid #edf0f5; vertical-align: middle; font-size: 15px; }
+.ma-recent-id { white-space: nowrap; }
+.ma-recent-id .ma-kind { margin-right: 8px; font-size: 12px; }
+.ma-recent-id b { color: var(--fp-text); font-weight: 600; }
+.ma-recent-name { color: #4a5468; }
+.ma-step { display: inline-block; padding: 3px 10px; border-radius: 3px; font-size: 13px; font-weight: 600; }
+.ma-step.lifecycle { background: #fff4e0; color: #e08a00; }
+.ma-step.bom { background: #e6eefc; color: #2f6ed8; }
+.ma-status { color: #2b5fc9; font-weight: 500; white-space: nowrap; }
+.ma-result { color: #1e9e57; font-weight: 600; }
+/* 오른쪽: 승인 대기 현황 + WEEKLY APPROVAL */
+.ma-side { display: flex; flex-direction: column; padding-top: 55px; } /* 왼쪽 RECENT APPROVAL 제목 높이만큼 내려 표 윗선과 맞춘다 */
+.ma-pending { margin-bottom: 26px; padding: 22px 26px 10px; border-radius: 4px; background: #fff; }
+.ma-pending h3 { margin: 0; padding-bottom: 14px; border-bottom: 1px solid #e6ebf3; font-size: 18px; font-weight: 600; color: var(--fp-text); }
+.ma-pending dl { margin: 0; }
+.ma-pending dl > div { display: flex; justify-content: space-between; padding: 12px 0; font-size: 15px; color: #4a5468; }
+.ma-pending dd { margin: 0; font-weight: 600; color: var(--fp-text); }
 .ma-weekly { padding: 20px 20px 18px; background: #fff; border-radius: 4px; }
 .ma-weekly svg { display: block; width: 100%; height: auto; }
 .ma-weekly .grid { stroke: #e7ecf3; stroke-width: 1; }
@@ -538,8 +564,6 @@
 .ma-approve-btn.light:hover { background: #dbe4f5; }
 
 /* BOM APPROVAL: 정의 승인 후 BOM ID를 발급하는 승인 상세 */
-.ma-bom-title { margin-top: 28px; }
-.ma-bom-pending { padding: 2px 8px; border-radius: 4px; background: #fff3df; color: #a86d10; font-size: 13px; font-weight: 500; }
 .ma-bom-lifecycle { padding: 22px 0 24px; }
 .ma-bom-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; margin-top: 18px; }
 .ma-bom-content { display: grid; gap: 18px; min-width: 0; }

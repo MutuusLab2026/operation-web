@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { recentWeekLabels } from '../domain/demoClock'
+import { daysBetween, recentWeekLabels, shiftDays, todayText } from '../domain/demoClock'
 import { BomLink, Breadcrumb, Modal, Notice } from '../components/ui'
 import type { Catalog } from '../domain/catalog'
 import { initialCatalogs } from '../mocks/catalogFixtures'
@@ -18,20 +18,33 @@ import { FeatureProperties } from '../components/LifecycleGateWorkspace'
 // MY APPROVAL: 내가 승인할 요청(NEW APPROVAL), 최근 승인(RECENT APPROVAL), 주간 승인 건수(WEEKLY APPROVAL).
 // 2026-10-16 전달 이미지 기준. 헤더 메뉴에는 아직 넣지 않고 상단 사용자 메뉴에서 임시로 연다.
 
-export type RecentApproval = { id: string; name: string; version: string; baselineId: string; owner: string; date: string; status: string }
+// 승인 종류: 대상(Feature/Catalog)의 Lifecycle 전이 승인과, 정의 승인 후 BOM ID를 발급하는 BOM 승인.
+// Gate는 담당자가 증적을 등록하고 Topology가 판정하므로 승인 종류에 없다.
+export type ApprovalType = 'LIFECYCLE' | 'BOM'
+
+export type RecentApproval = { kind: 'FEAT' | 'CAT'; type: ApprovalType; id: string; name: string; version: string; baselineId: string; owner: string; date: string; status: string }
+
+// RECENT APPROVAL 시연 데이터의 날짜는 이 날을 기준으로 적었다. 화면에서는 오늘이 가장 최근이 되도록 그만큼 옮긴다.
+const APPROVAL_FIXTURE_DAY = '2026-10-16'
 
 // 시연 중 등록한 Feature·상품(데이터셋에 없는 항목)은 `New`로 표시한다.
 const initialKeys = new Set(createInitialRegistryItems().map((item) => item.key))
 const initialCatalogIds = new Set(initialCatalogs.map((catalog) => catalog.id))
 
-type ApprovalCard = { kind: 'FEAT' | 'CAT'; key: string; id: string; version: string; name: string; requester: string; team: string; isNew: boolean }
+type ApprovalCard = { kind: 'FEAT' | 'CAT'; type: ApprovalType; key: string; id: string; version: string; name: string; requester: string; team: string; date: string; isNew: boolean }
+
+const KIND_LABEL = { FEAT: 'Feature', CAT: 'Catalog' } as const
+const TYPE_LABEL: Record<ApprovalType, { label: string; target: string; short: string }> = {
+  LIFECYCLE: { label: 'Lifecycle 승인', target: 'APPROVED', short: 'Lifecycle' },
+  BOM: { label: 'BOM 승인', target: 'BOM 등록', short: 'BOM' },
+}
 
 export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs, approvedInDemo, bomPending, notice, onCloseNotice, onOpen, onOpenCatalog, onOpenBom }: {
   requested: { kind: 'FEAT' | 'CAT'; key: string; date: string }[] // 승인 요청을 보낸 순서(최근이 앞): 이 순서로 카드 맨 앞에 둔다
   proposed: RegistryItem[] // Registry의 PROPOSED Feature(최근 등록이 앞)
   proposedCatalogs: Catalog[] // PROPOSED 상품(최근 등록이 앞)
   catalogs: Catalog[]
-  approvedInDemo: (RecentApproval & { kind: 'FEAT' | 'CAT' })[] // 시연 중 승인한 건(최근이 앞)
+  approvedInDemo: RecentApproval[] // 시연 중 승인한 건(최근이 앞)
   bomPending: RegistryItem[] // 정의 승인은 끝났지만 BOM ID가 아직 없는 Feature
   notice: string
   onCloseNotice: () => void
@@ -40,22 +53,38 @@ export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs
   onOpenBom: (key: string) => void
 }) {
   const allCards: ApprovalCard[] = [
-    ...proposedCatalogs.map((catalog) => ({ kind: 'CAT' as const, key: catalog.id, id: catalog.id, version: catalog.version, name: catalog.name, requester: PRODUCT_USER.name, team: PRODUCT_USER.team, isNew: !initialCatalogIds.has(catalog.id) })),
-    ...proposed.map((item) => ({ kind: 'FEAT' as const, key: item.key, id: item.featureId, version: item.version, name: item.name, requester: FEATURE_USER.name, team: FEATURE_USER.team, isNew: !initialKeys.has(item.key) })),
+    ...proposedCatalogs.map((catalog) => ({ kind: 'CAT' as const, type: 'LIFECYCLE' as const, key: catalog.id, id: catalog.id, version: catalog.version, name: catalog.name, requester: PRODUCT_USER.name, team: PRODUCT_USER.team, date: '', isNew: !initialCatalogIds.has(catalog.id) })),
+    ...proposed.map((item) => ({ kind: 'FEAT' as const, type: 'LIFECYCLE' as const, key: item.key, id: item.featureId, version: item.version, name: item.name, requester: FEATURE_USER.name, team: FEATURE_USER.team, date: '', isNew: !initialKeys.has(item.key) })),
   ]
   // NEW APPROVAL에는 실제로 승인 요청을 보낸 건만 보여 준다(PROPOSED라고 해서 승인 요청된 것은 아니다). 최근 요청이 앞.
-  const cards = requested.flatMap((entry) => allCards.filter((card) => card.kind === entry.kind && card.key === entry.key))
+  const lifecycleCards = requested.flatMap((entry) => allCards
+    .filter((card) => card.kind === entry.kind && card.key === entry.key)
+    .map((card) => ({ ...card, date: entry.date })))
+  // BOM 승인: 정의 승인은 끝났지만 BOM ID가 없는 Feature. 요청일은 정의 승인한 날(시연 전 데이터는 알 수 없어 '-').
+  const bomCards: ApprovalCard[] = bomPending.map((item) => ({
+    kind: 'FEAT', type: 'BOM', key: item.key, id: item.featureId, version: item.version, name: item.name,
+    requester: FEATURE_USER.name, team: FEATURE_USER.team, isNew: !initialKeys.has(item.key),
+    date: approvedInDemo.find((row) => row.kind === 'FEAT' && row.type === 'LIFECYCLE' && row.id === item.featureId && row.version === item.version)?.date ?? '-',
+  }))
+  const cards = [...lifecycleCards, ...bomCards]
+  const openCard = (card: ApprovalCard) => {
+    if (card.type === 'BOM') onOpenBom(card.key)
+    else if (card.kind === 'CAT') onOpenCatalog(card.key)
+    else onOpen(card.key)
+  }
   // 카드 순서가 바뀌면(방금 요청한 건이 맨 앞) 카드 줄을 처음 위치로 돌려 첫 카드가 보이게 한다.
   const cardsRef = useRef<HTMLDivElement>(null)
-  const firstCard = cards[0] ? `${cards[0].kind}-${cards[0].key}` : ''
+  const firstCard = cards[0] ? `${cards[0].type}-${cards[0].kind}-${cards[0].key}` : ''
   useLayoutEffect(() => { cardsRef.current?.scrollTo({ left: 0 }) }, [firstCard])
+  const dayShift = Math.max(0, daysBetween(APPROVAL_FIXTURE_DAY, todayText()))
   const fromData: RecentApproval[] = approvalHistoryKeys.flatMap((key): RecentApproval[] => {
+    const date = shiftDays(key.date, dayShift)
     if (key.kind === 'CAT') {
       const catalog = catalogs.find((entry) => entry.id === key.id)
-      return catalog ? [{ id: catalog.id, name: catalog.name, version: catalog.version, baselineId: '-', owner: catalog.owner, date: key.date, status: catalog.lifecycle }] : []
+      return catalog ? [{ kind: 'CAT', type: 'LIFECYCLE', id: catalog.id, name: catalog.name, version: catalog.version, baselineId: '-', owner: catalog.owner, date, status: catalog.lifecycle }] : []
     }
     const item = bomItems.find((entry) => entry.featureId === key.id && entry.version === key.version)
-    return item ? [{ id: item.featureId, name: item.featureName, version: item.version, baselineId: item.baselineId, owner: item.owner, date: key.date, status: item.lifecycle }] : []
+    return item ? [{ kind: 'FEAT', type: 'LIFECYCLE', id: item.featureId, name: item.featureName, version: item.version, baselineId: item.baselineId, owner: item.owner, date, status: item.lifecycle }] : []
   })
   const recent = [...approvedInDemo, ...fromData].slice(0, 6)
   const approvedFeatures = approvedInDemo.filter((row) => row.kind === 'FEAT').length
@@ -74,39 +103,24 @@ export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs
       {cards.length ? (
         <div className="ma-cards" role="list" aria-label="승인 대기 요청" ref={cardsRef}>
           {cards.map((card) => (
-            <button type="button" className="ma-card" role="listitem" key={`${card.kind}-${card.key}`} onClick={() => (card.kind === 'CAT' ? onOpenCatalog(card.key) : onOpen(card.key))} aria-label={`${card.id} ${card.name} 승인하기`}>
+            <button type="button" className={`ma-card ${card.type === 'BOM' ? 'bom' : 'lifecycle'}`} role="listitem" key={`${card.type}-${card.kind}-${card.key}`} onClick={() => openCard(card)} aria-label={`${card.id} ${card.name} ${TYPE_LABEL[card.type].label}`}>
               <span className="ma-card-top">
                 <span className="ma-card-id">{card.id}<span className="ma-ver">v {card.version}</span></span>
-                {card.isNew && <span className="ma-new">New</span>}
+                <span className="ma-card-badges">
+                  {card.isNew && <span className="ma-new">New</span>}
+                  <span className={`ma-kind ${card.kind.toLowerCase()}`}>{KIND_LABEL[card.kind]}</span>
+                </span>
               </span>
               <span className="ma-card-name">{card.name}</span>
-              <span className="ma-card-label">요청자</span>
-              <span className="ma-card-requester">{card.requester}<span>{card.team}</span></span>
-              <span className="ma-transition"><b>PROPOSED</b><span className="chev" aria-hidden="true">›</span>APPROVED</span>
+              <span className={`ma-type ${card.type.toLowerCase()}`}><span>{TYPE_LABEL[card.type].label}</span><b>{TYPE_LABEL[card.type].target}</b></span>
+              <span className="ma-card-meta">
+                <span className="ma-card-label">요청자</span><span className="ma-card-requester">{card.requester}<span>{card.team}</span></span>
+                <span className="ma-card-label">요청일</span><span className="ma-card-date">{card.date}</span>
+              </span>
             </button>
           ))}
         </div>
       ) : <div className="fp-card"><div className="fp-empty">받은 승인 요청이 없습니다. Registry 또는 Catalog 상세에서 `승인 요청`을 보내면 여기에 나타납니다.</div></div>}
-
-      {bomPending.length > 0 && (
-        <>
-          <h2 className="ma-title ma-bom-title">BOM APPROVAL <span className="ma-count">{bomPending.length}건</span></h2>
-          <div className="ma-cards" role="list" aria-label="BOM 등록 대기 Feature">
-            {bomPending.map((item) => (
-              <button type="button" className="ma-card" role="listitem" key={item.key} onClick={() => onOpenBom(item.key)} aria-label={`${item.featureId} ${item.name} BOM 등록`}>
-                <span className="ma-card-top">
-                  <span className="ma-card-id">{item.featureId}<span className="ma-ver">v {item.version}</span></span>
-                  <span className="ma-bom-pending">BOM ID 미발급</span>
-                </span>
-                <span className="ma-card-name">{item.name}</span>
-                <span className="ma-card-label">Owner</span>
-                <span className="ma-card-requester">{FEATURE_USER.team}</span>
-                <span className="ma-transition"><b>{item.lifecycle}</b><span className="chev" aria-hidden="true">›</span>BOM 등록</span>
-              </button>
-            ))}
-          </div>
-        </>
-      )}
 
       <div className="ma-bottom">
         <section>
@@ -114,20 +128,35 @@ export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs
           <div className="ma-recent">
             <div className="ma-recent-head"><button type="button" className="ma-all" disabled title="전체 목록 화면은 아직 없습니다.">전체보기</button></div>
             <table className="ma-recent-table">
+              <thead>
+                <tr><th colSpan={2}>승인 항목</th><th>버전</th><th>BOM ID</th><th>승인 종류</th><th>Status</th><th>승인일</th><th>결과</th></tr>
+              </thead>
               <tbody>
-                {recent.map((row) => (
-                  <tr key={`${row.id}-${row.version}`}>
-                    <td><b>{row.id}</b><span>{row.name}</span></td>
+                {recent.map((row, index) => (
+                  <tr key={`${row.type}-${row.id}-${row.version}-${index}`}>
+                    <td className="ma-recent-id"><span className={`ma-kind ${row.kind.toLowerCase()}`}>{KIND_LABEL[row.kind]}</span><b>{row.id}</b></td>
+                    <td className="ma-recent-name">{row.name}</td>
                     <td><span className="ma-ver lg">v {row.version}</span></td>
-                    <td>{row.baselineId.startsWith('BL-') ? <BomLink baselineId={row.baselineId}>{row.baselineId}</BomLink> : row.baselineId}</td><td>{row.owner}</td><td>{row.date}</td>
+                    <td>{row.baselineId.startsWith('BL-') ? <BomLink baselineId={row.baselineId}>{row.baselineId}</BomLink> : '-'}</td>
+                    <td><span className={`ma-step ${row.type.toLowerCase()}`}>{TYPE_LABEL[row.type].short}</span></td>
                     <td className="ma-status">{row.status}</td>
+                    <td>{row.date}</td>
+                    <td className="ma-result">승인</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         </section>
-        <section>
+        <section className="ma-side">
+          <div className="ma-pending" aria-label="승인 대기 현황">
+            <h3>승인 대기 현황</h3>
+            <dl>
+              <div><dt>전체</dt><dd>{cards.length}</dd></div>
+              <div><dt>Lifecycle 승인</dt><dd>{lifecycleCards.length}</dd></div>
+              <div><dt>BOM 승인</dt><dd>{bomCards.length}</dd></div>
+            </dl>
+          </div>
           <h2 className="ma-title">WEEKLY APPROVAL</h2>
           <WeeklyChart weeks={weekly} />
         </section>

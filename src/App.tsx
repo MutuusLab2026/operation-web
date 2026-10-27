@@ -554,7 +554,7 @@ function App() {
       registryItems: registryItems.map((entry) => (entry.key === key ? updated : entry)),
       liveBom: [toBomItem(updated), ...liveBom],
       catalogs,
-      approvedInDemo,
+      approvedInDemo: [{ kind: 'FEAT', key, date: todayText(), type: 'BOM' }, ...approvedInDemo],
     })
     setNotice(`${target.name}(${target.featureId})에 ${nextApprovalBaselineId} BOM ID를 발급하고 BOM 목록에 반영했습니다. Lifecycle은 ${target.lifecycle}로 유지됩니다.`)
   }
@@ -568,13 +568,13 @@ function App() {
   const approvalPersona = requested[0]?.kind === 'CAT' ? DEFAULT_APPROVER : REGISTRY_APPROVER
   // 데이터가 준비되고 최소 노출 시간이 지나기 전까지 승인 창 진입 화면을 보여 준다.
   const showApprovalLoading = approvalWindowOpened && (syncing || !approvalMinElapsed)
-  const recentApprovedInDemo: (RecentApproval & { kind: 'FEAT' | 'CAT' })[] = approvedInDemo.flatMap(({ kind, key, date }): (RecentApproval & { kind: 'FEAT' | 'CAT' })[] => {
+  const recentApprovedInDemo: RecentApproval[] = approvedInDemo.flatMap(({ kind, key, date, type = 'LIFECYCLE' }): RecentApproval[] => {
     if (kind === 'CAT') {
       const catalog = catalogs.find((entry) => entry.id === key)
-      return catalog ? [{ kind, id: catalog.id, name: catalog.name, version: catalog.version, baselineId: '-', owner: catalog.owner, date, status: catalog.lifecycle }] : []
+      return catalog ? [{ kind, type, id: catalog.id, name: catalog.name, version: catalog.version, baselineId: '-', owner: catalog.owner, date, status: catalog.lifecycle }] : []
     }
     const item = registryItems.find((entry) => entry.key === key)
-    return item ? [{ kind, id: item.featureId, name: item.name, version: item.version, baselineId: item.baselineId, owner: item.owner, date, status: item.lifecycle }] : []
+    return item ? [{ kind, type, id: item.featureId, name: item.name, version: item.version, baselineId: item.baselineId, owner: item.owner, date, status: type === 'BOM' ? 'BOM 등록' : item.lifecycle }] : []
   })
 
   const submitCatalog = () => {
