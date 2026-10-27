@@ -977,6 +977,9 @@ function GateDetail({ bucket, feature, run, mode, onOpenEvidence, onEditFeature,
   const gate = bucket.latest
   const sections = gateSectionsFor(feature, gate)
   const attributeGate = isAttributeGate(gate.gateId)
+  // 판정 근거 등록은 그 Gate의 `판정 근거 확인 책임` 역할만 할 수 있다(Registry 화면의 사용자는 Feature 작성자).
+  const canSubmitEvidence = Boolean(FEATURE_USER.role) && gate.judgeRole === FEATURE_USER.role
+  const evidenceBlockedReason = `판정 근거 등록은 판정 근거 확인 책임(${gate.judgeRole || '-'})만 할 수 있습니다. 현재 사용자: ${FEATURE_USER.name}(${FEATURE_USER.role ?? '-'})`
 
   return (
     <section className="lgw-detail">
@@ -992,7 +995,7 @@ function GateDetail({ bucket, feature, run, mode, onOpenEvidence, onEditFeature,
         ) : attributeGate ? (
           onEditFeature ? <button type="button" className="fp-btn ghost sm" onClick={onEditFeature}>Registry에서 수정</button> : null
         ) : (
-          <button type="button" className="fp-btn ghost sm" disabled={run?.status === 'running'} onClick={onOpenEvidence}>
+          <button type="button" className="fp-btn ghost sm" disabled={run?.status === 'running' || !canSubmitEvidence} title={canSubmitEvidence ? undefined : evidenceBlockedReason} onClick={onOpenEvidence}>
             {run?.status === 'running' ? '검증 중' : gate.result === 'PASS' ? '추가 증거 등록' : '판정 근거 등록'}
           </button>
         )}
