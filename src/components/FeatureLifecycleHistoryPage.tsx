@@ -5,10 +5,10 @@ import {
   GATE_STAGE_LABELS,
   buildLifecycleHistory,
   formatGateDate,
-  type GateView,
 } from '../mocks/gateRecordFixtures'
 import type { GateFeature } from './GateRecordPanel'
 import { ApprovalSummary } from './ApprovalSummary'
+import { LifecycleGateConditions } from './LifecycleGateConditions'
 import { FeatureProperties, type WorkspaceFeature } from './LifecycleGateWorkspace'
 import '../styles/featureApprovalReview.css'
 import '../styles/featureLifecycleHistory.css'
@@ -23,21 +23,6 @@ const CRITERION_LABELS: Record<string, string> = {
 
 const criterionLabel = (criterion: string) => CRITERION_LABELS[criterion] ?? criterion
 
-const NEXT_LIFECYCLE_STATE: Record<string, string> = {
-  PROPOSED: 'APPROVED',
-  APPROVED: 'DEVELOPING',
-  DEVELOPING: 'VERIFIED',
-  VERIFIED: 'RELEASED',
-  RELEASED: '최종 상태',
-}
-
-// Gate 판정 결과는 승인 마스터와 같이 통과·미통과·예정 세 가지로만 표기한다.
-const gateConditionStatus = (gate: GateView) => {
-  if (gate.result === 'PASS') return { label: '통과', tone: 'far-status--pass' }
-  if (gate.result === '예정') return { label: '예정', tone: 'far-status--muted' }
-  return { label: '미통과', tone: 'far-status--warning' }
-}
-
 export function FeatureLifecycleHistoryPage({ feature, requestedAt, origin = 'registry', backLabel, onBack, onOpenList, onOpenDetail, onOpenGateDetail }: {
   feature: GateFeature
   requestedAt?: string
@@ -49,6 +34,7 @@ export function FeatureLifecycleHistoryPage({ feature, requestedAt, origin = 're
   onOpenGateDetail?: (gateId: string) => void
 }) {
   const [propsOpen, setPropsOpen] = useState(false)
+  const [viewStage, setViewStage] = useState<string | null>(null)
   const lifecycle = feature.lifecycle ?? 'PROPOSED'
   const detailLabel = backLabel ?? (origin === 'bom' ? 'Feature 상세' : 'Registry 상세')
 
@@ -69,25 +55,22 @@ export function FeatureLifecycleHistoryPage({ feature, requestedAt, origin = 're
     hwVcs: feature.hwVcs,
   })
 
-  // 승인 마스터처럼 현재 Lifecycle 전이에 해당하는 Gate만 펼친다.
-  // 이전 단계의 판정 기록은 Gate 상세의 단계 탐색에서 확인한다.
-  const stageGroup =
-    groups.find((group) => group.state === lifecycle && group.gates.length > 0) ??
-    [...groups].reverse().find((group) => group.gates.length > 0 && group.reached)
-  const gates = stageGroup?.gates ?? []
-  const stageState = stageGroup?.state ?? lifecycle
-  const nextState = NEXT_LIFECYCLE_STATE[stageState] ?? '최종 상태'
+  // 기본은 현재 단계에 진입할 때 확인한 이력을 보여 준다.
+  // PROPOSED처럼 진입 Gate가 없는 단계는 다음 진입 Gate가 있는 단계(APPROVED)를 기본으로 연다.
+  const currentGroup = groups.find((group) => group.state === lifecycle)
+  const nextGateGroup = groups.find((group) => group.from === lifecycle && group.gates.length > 0)
+  const defaultGroup =
+    currentGroup && (currentGroup.gates.length > 0 || currentGroup.autoCondition)
+      ? currentGroup
+      : nextGateGroup ?? currentGroup ?? groups.find((group) => group.gates.length > 0)
+  const selectedGroup = viewStage ? groups.find((group) => group.state === viewStage) : defaultGroup
+  const gates = selectedGroup?.gates ?? []
+  const stageState = selectedGroup?.state ?? viewStage ?? lifecycle
+  const transitionLabel = selectedGroup?.from ? `${selectedGroup.from} → ${stageState}` : stageState
   const gateNumbers = gates.map((gate) => Number(gate.gateId.slice(1)))
   const gateRange = gateNumbers.length
     ? `Gate ${Math.min(...gateNumbers)}~Gate ${Math.max(...gateNumbers)}`
     : 'Gate'
-  const earlierGateStages = groups.filter(
-    (group) => group.reached && group.gates.length > 0 && group.state !== stageState,
-  ).length
-
-  const passCount = gates.filter((gate) => gate.result === 'PASS').length
-  const pendingCount = gates.filter((gate) => gate.result === '예정').length
-  const failCount = gates.length - passCount - pendingCount
 
   const workspaceFeature: WorkspaceFeature = {
     ...feature,
@@ -113,10 +96,15 @@ export function FeatureLifecycleHistoryPage({ feature, requestedAt, origin = 're
           description={feature.description ?? ''}
           requesterName={FEATURE_USER.name}
           requesterTeam={FEATURE_USER.team}
+          requesterLabel="등록자"
+          requestedLabel="등록일"
+          requestedValue={feature.registeredAt ? formatGateDate(feature.registeredAt) : '-'}
           owner={feature.owner ?? '-'}
           status={lifecycle}
           requestedAt={requestedAt}
           current={lifecycle}
+          selectedStage={stageState}
+          onSelectStage={setViewStage}
         >
           <FeatureProperties feature={workspaceFeature} open={propsOpen} onToggle={() => setPropsOpen((open) => !open)} />
         </ApprovalSummary>
@@ -127,8 +115,10 @@ export function FeatureLifecycleHistoryPage({ feature, requestedAt, origin = 're
               <h2 id="flh-history-title">Gate 이력</h2>
               <p>
                 {gates.length
-                  ? `${stageState} → ${nextState} 전이를 위한 ${gateRange} 판정 결과입니다.`
-                  : '표시할 Gate 판정 기록이 없습니다.'}
+                  ? `${transitionLabel} 전이를 위한 ${gateRange} 판정 결과입니다.${selectedGroup?.state === 'APPROVED' ? ' 승인 요청 후 승인까지 완료되어야 전이됩니다.' : ''}`
+                  : selectedGroup?.autoCondition
+                    ? `${transitionLabel} 전이는 Gate 없이, ${selectedGroup.autoCondition}되면 자동으로 진행됩니다.`
+                    : selectedGroup?.description ?? `${stageState} 단계는 Gate 판정 대상이 아닙니다.`}
               </p>
             </header>
 
@@ -137,12 +127,14 @@ export function FeatureLifecycleHistoryPage({ feature, requestedAt, origin = 're
                 const judgedAt = formatGateDate(gate.judgedAt || requestedAt || '')
                 const basisItems = gate.basisItems ?? []
                 const pending = gate.result === '예정'
+                const stageLabel = GATE_STAGE_LABELS[gate.gateId]
+                const metaText = [judgedAt === '-' ? '' : judgedAt, gate.judgeRole, stageLabel ? `${stageLabel} 단계` : ''].filter(Boolean).join(' · ')
 
                 return (
                   <article className={`far-gate${pending ? ' flh-gate--pending' : ''}`} key={`${stageState}:${gate.gateId}`}>
                     <header className="far-gate__head">
                       <h3>Gate {gate.gateId.slice(1)} : {gate.gateName}</h3>
-                      <p className="far-gate__meta">{judgedAt}_{gate.judgeRole} · {GATE_STAGE_LABELS[gate.gateId] ?? '-'} 단계</p>
+                      <p className="far-gate__meta">{metaText}</p>
                     </header>
 
                     {basisItems.length > 0 ? (
@@ -180,61 +172,23 @@ export function FeatureLifecycleHistoryPage({ feature, requestedAt, origin = 're
                 )
               })}
 
-              {!gates.length && <p className="far-empty">표시할 Gate 판정 기록이 없습니다.</p>}
+              {!gates.length && <p className="far-empty">이 단계에서 확인할 Gate 기록이 없습니다.</p>}
             </div>
 
-            {earlierGateStages > 0 && onOpenGateDetail && (
-              <p className="flh-note">이전 단계의 Gate 기록은 Gate 상세에서 단계별로 확인할 수 있습니다.</p>
-            )}
           </section>
 
           <aside className="far-side">
             <section className="far-card far-conditions" aria-labelledby="flh-conditions-title">
               <h2 id="flh-conditions-title">Lifecycle 전이 조건</h2>
-              <div className="far-conditions__list">
-                <div className="far-condition">
-                  <span>{stageState}</span>
-                  <span className="far-status far-status--muted">→ {nextState}</span>
-                </div>
-                {gates.map((gate) => {
-                  const status = gateConditionStatus(gate)
-                  return (
-                    <div className="far-condition" key={`condition:${gate.gateId}`}>
-                      <span>GATE {gate.gateId.slice(1)}</span>
-                      <span className={`far-status ${status.tone}`}>{status.label}</span>
-                    </div>
-                  )
-                })}
-                {!gates.length && <p className="far-empty">Gate 정보가 없습니다.</p>}
-              </div>
-            </section>
-
-            <section className="far-card" aria-labelledby="flh-summary-title">
-              <h2 id="flh-summary-title">판정 현황</h2>
-              <div className="far-conditions__list">
-                <div className="far-condition">
-                  <span>통과</span>
-                  <span className="far-status far-status--pass">{passCount}</span>
-                </div>
-                <div className="far-condition">
-                  <span>미통과</span>
-                  <span className="far-status far-status--warning">{failCount}</span>
-                </div>
-                <div className="far-condition">
-                  <span>예정</span>
-                  <span className="far-status far-status--muted">{pendingCount}</span>
-                </div>
-              </div>
-              <div className="flh-side-meta">
-                <div className="flh-meta-row">
-                  <span>Feature 등록일</span>
-                  <span>{formatGateDate(feature.registeredAt ?? '')}</span>
-                </div>
-                <div className="flh-meta-row">
-                  <span>최초 요청일</span>
-                  <span>{formatGateDate(requestedAt ?? '')}</span>
-                </div>
-              </div>
+              <LifecycleGateConditions
+                from={selectedGroup?.from}
+                state={stageState}
+                gates={gates}
+                description={selectedGroup?.description}
+                autoCondition={selectedGroup?.autoCondition}
+                approvalRequired={stageState === 'APPROVED'}
+                empty={selectedGroup ? '별도 Gate 판정이 없습니다.' : 'Gate 판정 대상이 아닙니다.'}
+              />
             </section>
           </aside>
         </section>

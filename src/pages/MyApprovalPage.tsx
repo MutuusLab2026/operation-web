@@ -235,7 +235,7 @@ const BomCheckIcon = () => (
   </svg>
 )
 
-function BomLifecycleProgress({ current }: { current: string }) {
+function BomLifecycleProgress({ current, selected, onSelect }: { current: string; selected?: string; onSelect?: (state: string) => void }) {
   const currentIndex = Math.max(0, BOM_LIFECYCLE_STEPS.findIndex((state) => state === current))
   const progress = currentIndex / (BOM_LIFECYCLE_STEPS.length - 1)
   return (
@@ -246,9 +246,18 @@ function BomLifecycleProgress({ current }: { current: string }) {
           {BOM_LIFECYCLE_STEPS.map((state, index) => {
             const reached = index <= currentIndex
             const active = state === current
+            const isSelected = state === selected
             return (
-              <li key={state} className={`lgw-life-step${reached ? ' reached' : ''}${active ? ' active' : ''}`}>
-                <span className="lgw-life-node">{reached ? <BomCheckIcon /> : index + 1}</span>
+              <li key={state} className={`lgw-life-step${reached ? ' reached' : ''}${active ? ' active' : ''}${isSelected ? ' selected' : ''}${onSelect ? ' selectable' : ''}`}>
+                <button
+                  type="button"
+                  className="lgw-life-node"
+                  onClick={() => onSelect?.(state)}
+                  aria-label={`${state} 단계`}
+                  aria-pressed={isSelected}
+                >
+                  {reached ? <BomCheckIcon /> : index + 1}
+                </button>
                 <span className="lgw-life-copy"><span className="lgw-life-title">{state}</span></span>
               </li>
             )
@@ -272,6 +281,7 @@ export function BomApprovalView({ item, requestedAt, nextBaselineId, notice, onC
 }) {
   const [propsOpen, setPropsOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  const [viewStage, setViewStage] = useState<string | null>(null)
   const hasBaseline = item.baselineId.startsWith('BL-')
   const feature = approvalFeatureOf(item)
   const gates = approvalGateItems(item.featureId, item.version, requestedAt, {
@@ -285,7 +295,7 @@ export function BomApprovalView({ item, requestedAt, nextBaselineId, notice, onC
     requirementId: item.requirementId,
     hwVcs: item.hwVcs,
   })
-  const lifecycleHistory = buildLifecycleHistory({
+  const lifecycleGroups = buildLifecycleHistory({
     featureId: item.featureId,
     version: item.version,
     lifecycle: item.lifecycle,
@@ -300,7 +310,22 @@ export function BomApprovalView({ item, requestedAt, nextBaselineId, notice, onC
     trim: item.trim,
     requirementId: item.requirementId,
     hwVcs: item.hwVcs,
-  }).filter((group) => group.reached && group.state !== 'PROPOSED')
+  })
+  const lifecycleHistory = lifecycleGroups.filter((group) => group.reached && group.state !== 'PROPOSED')
+  const currentGroup = lifecycleGroups.find((group) => group.state === item.lifecycle)
+  const nextGateGroup = lifecycleGroups.find((group) => group.from === item.lifecycle && group.gates.length > 0)
+  const defaultGroup =
+    currentGroup && (currentGroup.gates.length > 0 || currentGroup.autoCondition)
+      ? currentGroup
+      : nextGateGroup ?? currentGroup ?? lifecycleGroups.find((group) => group.gates.length > 0)
+  const viewGroup = viewStage ? lifecycleGroups.find((group) => group.state === viewStage) : defaultGroup
+  const shownGates = viewGroup?.gates ?? gates
+  const shownState = viewGroup?.state ?? item.lifecycle
+  const transitionLabel = viewGroup?.from ? `${viewGroup.from} → ${shownState}` : shownState
+  const gateNumbers = shownGates.map((gate) => Number(gate.gateId.slice(1)))
+  const gateRange = gateNumbers.length
+    ? `Gate ${Math.min(...gateNumbers)}~Gate ${Math.max(...gateNumbers)}`
+    : 'Gate'
 
   return (
     <main className="fp-main narrow lgw-main ma-bom-main">
@@ -325,7 +350,7 @@ export function BomApprovalView({ item, requestedAt, nextBaselineId, notice, onC
               <div><dt>Status</dt><dd><span className={`lgw-life-badge ${item.lifecycle}`}>{item.lifecycle}</span></dd></div>
             </dl>
           </div>
-          <BomLifecycleProgress current={item.lifecycle} />
+          <BomLifecycleProgress current={item.lifecycle} selected={shownState} onSelect={setViewStage} />
         </header>
         <FeatureProperties feature={feature} open={propsOpen} onToggle={() => setPropsOpen((current) => !current)} />
       </section>
@@ -334,8 +359,15 @@ export function BomApprovalView({ item, requestedAt, nextBaselineId, notice, onC
         <div className="ma-bom-content">
           <section className="ma-bom-section">
             <h2>Gate 이력</h2>
+            <p className="ma-bom-gate-note">
+              {shownGates.length
+                ? `${transitionLabel} 전이를 위한 ${gateRange} 판정 결과입니다.${shownState === 'APPROVED' ? ' 승인 요청 후 승인까지 완료되어야 전이됩니다.' : ''}`
+                : viewGroup?.autoCondition
+                  ? `${transitionLabel} 전이는 Gate 없이, ${viewGroup.autoCondition}되면 자동으로 진행됩니다.`
+                  : viewGroup?.description ?? `${shownState} 단계는 Gate 판정 대상이 아닙니다.`}
+            </p>
             <div className="ma-bom-gates">
-              {gates.map((gate) => {
+              {shownGates.map((gate) => {
                 const gateNo = Number(gate.gateId.slice(1))
                 return (
                   <article className="ma-bom-gate" key={gate.gateId}>
@@ -356,6 +388,7 @@ export function BomApprovalView({ item, requestedAt, nextBaselineId, notice, onC
                   </article>
                 )
               })}
+              {!shownGates.length && <div className="ma-bom-gate-empty">이 단계에서 확인할 Gate 기록이 없습니다.</div>}
             </div>
           </section>
 
@@ -372,6 +405,9 @@ export function BomApprovalView({ item, requestedAt, nextBaselineId, notice, onC
                     <span className="label">변경</span>
                     <span className="value">{group.state}</span>
                   </div>
+                  {(group.state === 'DEVELOPING' || group.state === 'DEPRECATED' || group.state === 'RETIRED') && (
+                    <p className="ma-bom-life-note">{group.description}</p>
+                  )}
                 </article>
               ))}
               {!lifecycleHistory.length && <div className="ma-bom-gate-empty">아직 Lifecycle 이력이 없습니다.</div>}

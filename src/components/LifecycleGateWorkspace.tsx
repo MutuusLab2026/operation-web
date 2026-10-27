@@ -1087,11 +1087,14 @@ function GateReviewPanel({ bucket, feature }: { bucket: GateBucket; feature: Wor
   )
 }
 
-export function LifecycleGateWorkspace({ feature, requestedAt, initialGateId, mode = 'registry', onBack, onOpenList, onOpenDetail, onEditFeature }: {
+export function LifecycleGateWorkspace({ feature, requestedAt, initialGateId, mode = 'registry', listLabel = 'Registry', detailLabel, backLabel = 'Lifecycle · Gate', onBack, onOpenList, onOpenDetail, onEditFeature }: {
   feature: WorkspaceFeature
   requestedAt?: string
   initialGateId?: string
   mode?: 'registry' | 'approval'
+  listLabel?: string
+  detailLabel?: string
+  backLabel?: string
   onBack: () => void
   onOpenList: () => void
   onOpenDetail: () => void
@@ -1194,9 +1197,9 @@ export function LifecycleGateWorkspace({ feature, requestedAt, initialGateId, mo
         { label: '판정 근거 등록' },
       ]
       : [
-        { label: 'Registry', onClick: onOpenList },
-        { label: 'Registry 상세', onClick: onOpenDetail },
-        { label: 'Lifecycle · Gate', onClick: onBack },
+        { label: listLabel, onClick: onOpenList },
+        { label: detailLabel ?? `${listLabel} 상세`, onClick: onOpenDetail },
+        { label: backLabel, onClick: onBack },
         { label: `Gate ${gateNo} 상세`, onClick: () => setEvidenceGateId(null) },
         { label: '판정 근거 등록' },
       ]
@@ -1215,7 +1218,7 @@ export function LifecycleGateWorkspace({ feature, requestedAt, initialGateId, mo
 
   const crumbs = mode === 'approval'
     ? [{ label: 'MY APPROVAL', onClick: onOpenList }, { label: '승인 상세', onClick: onOpenDetail }, { label: `Gate ${selected.gateId.slice(1)} 상세` }]
-    : [{ label: 'Registry', onClick: onOpenList }, { label: 'Registry 상세', onClick: onOpenDetail }, { label: 'Lifecycle · Gate', onClick: onBack }, { label: `Gate ${selected.gateId.slice(1)} 상세` }]
+    : [{ label: listLabel, onClick: onOpenList }, { label: detailLabel ?? `${listLabel} 상세`, onClick: onOpenDetail }, { label: backLabel, onClick: onBack }, { label: `Gate ${selected.gateId.slice(1)} 상세` }]
 
   return (
     <main className="fp-main narrow lgw-main">
@@ -1237,10 +1240,17 @@ export function LifecycleGateWorkspace({ feature, requestedAt, initialGateId, mo
           </div>
           <dl className="lgw-hero-meta">
             <div>
-              <dt>요청자</dt>
+              <dt>{mode === 'approval' ? '요청자' : '등록자'}</dt>
               <dd>{feature.registrant || '-'}{feature.registrantTeam ? <span>{feature.registrantTeam}</span> : null}</dd>
             </div>
-            <div><dt>요청일</dt><dd>{requestedAt || '미요청'}</dd></div>
+            <div>
+              <dt>{mode === 'approval' ? '요청일' : '등록일'}</dt>
+              <dd>
+                {mode === 'approval'
+                  ? requestedAt || '미요청'
+                  : feature.registeredAt ? formatGateDate(feature.registeredAt) : '-'}
+              </dd>
+            </div>
             <div><dt>Owner</dt><dd>{feature.owner || '-'}</dd></div>
             <div><dt>Status</dt><dd><span className={`lgw-life-badge ${current}`}>{current}</span></dd></div>
           </dl>

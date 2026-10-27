@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { Modal } from '../components/ui'
 import type { RegistryItem } from '../domain/registry'
 import { FEATURE_USER } from '../mocks/userFixtures'
-import { formatGateDate, type GateView } from '../mocks/gateRecordFixtures'
+import { buildLifecycleHistory, formatGateDate, type GateView } from '../mocks/gateRecordFixtures'
 import { ApprovalSummary } from './ApprovalSummary'
+import { LifecycleGateConditions } from './LifecycleGateConditions'
 import { approvalFeatureOf } from './approvalFeature'
 import { FeatureProperties } from './LifecycleGateWorkspace'
 import '../styles/featureApprovalReview.css'
@@ -28,6 +29,39 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
   const [confirming, setConfirming] = useState(false)
   const [propsOpen, setPropsOpen] = useState(false)
   const proposed = item.lifecycle === 'PROPOSED'
+  const [viewStage, setViewStage] = useState<string | null>(null)
+
+  // 승인 대상 Gate는 기본으로 보여 주고, Lifecycle 단계를 누르면 그 단계의 진입 이력으로 바꾼다.
+  const groups = buildLifecycleHistory({
+    featureId: item.featureId,
+    version: item.version,
+    lifecycle: item.lifecycle,
+    owner: item.owner,
+    registeredAt: item.registeredAt,
+    requestedAt,
+    name: item.name,
+    description: item.description,
+    asil: item.asil,
+    country: item.country,
+    vehicleModel: item.vehicleModel,
+    trim: item.trim,
+    requirementId: item.requirementId,
+    hwVcs: item.hwVcs,
+  })
+  const currentGroup = groups.find((group) => group.state === item.lifecycle)
+  const nextGateGroup = groups.find((group) => group.from === item.lifecycle && group.gates.length > 0)
+  const defaultGroup =
+    currentGroup && (currentGroup.gates.length > 0 || currentGroup.autoCondition)
+      ? currentGroup
+      : nextGateGroup ?? currentGroup ?? groups.find((group) => group.gates.length > 0)
+  const viewGroup = viewStage ? groups.find((group) => group.state === viewStage) : defaultGroup
+  const shownGates = viewGroup?.gates ?? gates
+  const shownState = viewGroup?.state ?? 'PROPOSED'
+  const transitionLabel = viewGroup?.from ? `${viewGroup.from} → ${shownState}` : shownState
+  const gateNumbers = shownGates.map((gate) => Number(gate.gateId.slice(1)))
+  const gateRange = gateNumbers.length
+    ? `Gate ${Math.min(...gateNumbers)}~Gate ${Math.max(...gateNumbers)}`
+    : 'Gate'
 
   return (
     <div className="far-shell">
@@ -43,6 +77,8 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
         requestedAt={requestedAt}
         current={item.lifecycle}
         target={proposed ? 'APPROVED' : undefined}
+        selectedStage={shownState}
+        onSelectStage={setViewStage}
       >
         <FeatureProperties feature={approvalFeatureOf(item)} open={propsOpen} onToggle={() => setPropsOpen((open) => !open)} />
       </ApprovalSummary>
@@ -51,19 +87,26 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
         <section className="far-history" aria-labelledby="far-gate-history-title">
         <header className="far-history__head">
           <h2 id="far-gate-history-title">Gate 이력</h2>
-          <p>Gate 1, Gate 2, Gate 3을 확인 후 Lifecycle을 변경하세요</p>
+          <p>
+              {shownGates.length
+                ? `${transitionLabel} 전이를 위한 ${gateRange} 판정 결과입니다.${viewGroup?.state === 'APPROVED' ? ' 승인 요청 후 승인까지 완료되어야 전이됩니다.' : ''}`
+              : viewGroup?.autoCondition
+                ? `${transitionLabel} 전이는 Gate 없이, ${viewGroup.autoCondition}되면 자동으로 진행됩니다.`
+                : viewGroup?.description ?? `${shownState} 단계는 Gate 판정 대상이 아닙니다.`}
+          </p>
         </header>
 
         <div className="far-gates">
-          {gates.map((gate) => {
+          {shownGates.map((gate) => {
             const judgedAt = formatGateDate(gate.judgedAt || requestedAt || '')
             const basisItems = gate.basisItems ?? []
+            const metaText = [judgedAt === '-' ? '' : judgedAt, gate.judgeRole].filter(Boolean).join(' · ')
 
             return (
               <article className="far-gate" key={gate.gateId}>
                 <header className="far-gate__head">
                   <h3>Gate {gate.gateId.slice(1)} : {gate.gateName}</h3>
-                  <p className="far-gate__meta">{judgedAt}_{gate.judgeRole}</p>
+                  <p className="far-gate__meta">{metaText}</p>
                 </header>
 
                 {basisItems.length > 0 ? (
@@ -101,27 +144,22 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
             )
           })}
 
-          {!gates.length && <p className="far-empty">표시할 Gate 이력이 없습니다.</p>}
+          {!shownGates.length && <p className="far-empty">이 단계에서 확인할 Gate 기록이 없습니다.</p>}
         </div>
         </section>
 
         <aside className="far-side">
           <section className="far-card far-conditions" aria-labelledby="far-conditions-title">
-            <h2 id="far-conditions-title">Lifecycle 변경 조건</h2>
-            <div className="far-conditions__list">
-              {gates.map((gate) => {
-                const passed = gate.result === 'PASS'
-                return (
-                  <div className="far-condition" key={gate.gateId}>
-                    <span>GATE {gate.gateId.slice(1)}</span>
-                    <span className={`far-status ${passed ? 'far-status--pass' : 'far-status--warning'}`}>
-                      {passed ? '통과' : '미통과'}
-                    </span>
-                  </div>
-                )
-              })}
-              {!gates.length && <p className="far-empty">Gate 정보가 없습니다.</p>}
-            </div>
+            <h2 id="far-conditions-title">Lifecycle 전이 조건</h2>
+            <LifecycleGateConditions
+              from={viewGroup?.from}
+              state={shownState}
+              gates={shownGates}
+              description={viewGroup?.description}
+              autoCondition={viewGroup?.autoCondition}
+              approvalRequired={shownState === 'APPROVED'}
+              empty={viewGroup ? '별도 Gate 판정이 없습니다.' : 'Gate 판정 대상이 아닙니다.'}
+            />
           </section>
 
           <section className="far-card far-change" aria-labelledby="far-change-title">
