@@ -1,8 +1,12 @@
+import { daysBetween, nowText, shiftDays, todayText } from '../domain/demoClock'
 import type { KillItem, KillProgress, KillSwitchState } from '../domain/killSwitch'
 
 // Figma Demo > Kill Switch (2026-10-14 디자인)의 구성. 첫 줄(KS-1)은 시나리오 v0.81 Scene 4의 대상인 시연 Feature(FEAT-00022 전방 안전거리 3단계)이고,
 // 나머지 Feature ID·이름은 데이터셋(v0.81, BOM)의 Beginner Care Pass 구성 Feature를 쓴다.
 // 위험도·감지 시각·요청 날짜·진행률·VIN 수·위험도 분포·월 완료 건수는 데이터셋에 없어 Figma 값을 쓴다.
+// 날짜는 시연하는 날을 기준으로 옮긴다(운영자 요청, 2026-10-27): 아래 값은 Figma 기준일(FIXTURE_DAY) 기준이며,
+// 화면을 여는 날과의 차이만큼 날짜를 옮기고 시각은 그대로 둔다. KS-1(시연 Feature)의 감지 시각은 데모를 시작한 시각 10분 전이다.
+const FIXTURE_DAY = '2026-10-15'
 const CCS = 'CCS'
 const items: KillItem[] = [
   { key: 'KS-1', featureId: 'FEAT-00022', risk: '긴급', detectedAt: '2026-10-15 14:13', status: '이상 감지', approverDept: CCS },
@@ -16,13 +20,22 @@ const items: KillItem[] = [
   { key: 'KS-9', featureId: 'FEAT-00033', risk: '낮음', detectedAt: '2026-09-12 10:30', status: '배포 완료', approverDept: CCS, approver: '김철수 책임연구원', requestedAt: '2026-09-12 11:12' },
 ]
 
-export const createInitialKillSwitchState = (): KillSwitchState => ({ items: items.map((item) => ({ ...item })) })
+const shiftDateTime = (text: string, days: number) => `${shiftDays(text.slice(0, 10), days)}${text.slice(10)}`
+
+export const createInitialKillSwitchState = (now = new Date()): KillSwitchState => {
+  const days = daysBetween(FIXTURE_DAY, todayText(now))
+  return {
+    items: items.map((item) => (item.key === 'KS-1'
+      ? { ...item, detectedAt: nowText(new Date(now.getTime() - 10 * 60 * 1000)) }
+      : { ...item, detectedAt: shiftDateTime(item.detectedAt, days), ...(item.requestedAt ? { requestedAt: shiftDateTime(item.requestedAt, days) } : {}) })),
+  }
+}
 
 export const KILL_APPROVER_OPTIONS = ['김철수 책임연구원']
 export const KILL_APPROVER_DEPT_LABEL = 'CCS 팀'
 
-// 메인 상단 카드: 이번 달 Kill Switch 완료 건수와 전월 대비 문구
-export const KILL_SWITCH_MONTH_LABEL = '10월'
+// 메인 상단 카드: 이번 달 Kill Switch 완료 건수와 전월 대비 문구(달은 시연하는 달)
+export const killSwitchMonthLabel = (now = new Date()) => `${now.getMonth() + 1}월`
 export const KILL_SWITCH_MONTH_DONE = 3
 export const KILL_SWITCH_MONTH_DIFF = { direction: '감소', count: 1 }
 
@@ -31,7 +44,17 @@ export const killProgress: KillProgress[] = [
   { featureId: 'FEAT-00028', percent: 27, done: 1724, total: 16455 },
   { featureId: 'FEAT-00031', percent: 89, done: 1899, total: 2331 },
 ]
-export const KILL_PROGRESS_TIME = '2026-10-02 14:40:22'
+// `배포 중` 진행률을 마지막으로 받은 시각: 화면을 그린 시각
+export const killProgressTime = (now = new Date()) => `${nowText(now)}:${String(now.getSeconds()).padStart(2, '0')}`
+
+// 관측 기간: 최근 7일이 원칙이지만 Feature가 생기기 전은 관측할 수 없으므로 시작일은 Feature 등록일보다 앞서지 않는다.
+// featureFrom이 없으면(Feature 등록 전) 관측할 수 없어 '-'.
+export const killObservationPeriod = (featureFrom: string | undefined, now = new Date()) => {
+  if (!featureFrom) return '-'
+  const today = todayText(now)
+  const weekStart = shiftDays(today, -6)
+  return `${featureFrom > weekStart ? featureFrom : weekStart} ~ ${today}`
+}
 
 // Feature 이상 감지 상세. 데이터셋에 이상 감지 사유·차량 수가 없어 Figma 문구를 쓴다(시연 대상 FEAT-00022만 작성).
 export type KillDetail = {
@@ -48,7 +71,7 @@ export const killDetails: Record<string, KillDetail> = {
     reason: [
       '전방 안전거리 사전 안내가 표시되지 않는 현상이 반복 확인되었습니다.',
       '고속도로 주행 중 전방 차량과의 거리가 좁아져 사전 안내 조건을 충족했으나, 안전거리 유지 안내가 표시되지 않는 사례가 확인되었습니다.',
-      '최근 7일간 관측 차량 8,400대 중 126대에서 동일 현상이 확인되었습니다. 동일 버전 차량에 대해 기능 일시 중단을 검토하고, 사용자에게 기능 이상 및 정차 필요성을 안내하도록 담당 부서에 요청할 필요가 있습니다.',
+      '관측 기간 동안 관측 차량 8,400대 중 126대에서 동일 현상이 확인되었습니다. 동일 버전 차량에 대해 기능 일시 중단을 검토하고, 사용자에게 기능 이상 및 정차 필요성을 안내하도록 담당 부서에 요청할 필요가 있습니다.',
     ],
     facts: [
       ['정상 기대 동작', '일반적인 안내 시점보다 넓은 거리에서 안전 거리 유지 안내 제공'],
@@ -61,7 +84,7 @@ export const killDetails: Record<string, KillDetail> = {
     affectedVehicles: '126대',
     potentialVehicles: '동일 버전 적용 차량 12,112대',
     observation: [
-      ['관측 기간', '2026-10-07 ~ 2026-10-13'],
+      ['관측 기간', ''], // 화면에서 killObservationPeriod로 채운다
       ['관측 차량', '기간 내 해당 기능을 사용했고 관측 정보가 확보된 8,400대'],
       ['집계 수준', '이상 차량 수는 중복 제거, 사건 수는 반복 발생 포함'],
       ['조치 검토 상태', '검토 전'],

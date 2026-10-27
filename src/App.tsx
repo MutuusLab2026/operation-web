@@ -924,7 +924,7 @@ function App() {
         return <KillSwitchMainPage state={killState} featureOf={killFeatureOf} notice={notice} onCloseNotice={() => setNotice('')} onOpen={(anomalyKey) => go({ name: 'kill-detail', anomalyKey })} />
       case 'kill-detail': {
         const item = killState.items.find((row) => row.key === route.anomalyKey)
-        return item ? <KillSwitchDetailPage key={item.key} item={item} featureOf={killFeatureOf} featureApprover={registryItems.find((entry) => entry.featureId === item.featureId)?.approver ?? DEFAULT_APPROVER} catalogs={catalogs} notice={notice} onCloseNotice={() => setNotice('')} onBack={() => go({ name: 'kill-main' })} onSubmit={(approver) => submitKillRequest(route.anomalyKey, approver)} /> : null
+        return item ? <KillSwitchDetailPage key={item.key} item={item} featureOf={killFeatureOf} featureRegisteredAt={registryItems.find((entry) => entry.featureId === item.featureId)?.registeredAt.replace(/\./g, '-')} featureApprover={registryItems.find((entry) => entry.featureId === item.featureId)?.approver ?? DEFAULT_APPROVER} catalogs={catalogs} notice={notice} onCloseNotice={() => setNotice('')} onBack={() => go({ name: 'kill-main' })} onSubmit={(approver) => submitKillRequest(route.anomalyKey, approver)} /> : null
       }
       case 'ab-list':
         return <AbTestListPage featureName={featureName} notice={notice} onCloseNotice={() => setNotice('')} onOpen={(id) => go({ name: 'ab-detail', id })} onAdd={() => go({ name: 'ab-register' })} />

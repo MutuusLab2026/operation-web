@@ -8,6 +8,17 @@ export const todayText = (now = new Date()) => `${now.getFullYear()}-${pad(now.g
 export const nowText = (now = new Date()) => `${todayText(now)} ${pad(now.getHours())}:${pad(now.getMinutes())}`
 // Registry 표기(2026.10.19)
 export const toDotDate = (text: string) => text.replace(/-/g, '.')
+// YYYY-MM-DD에 일 수를 더한다(음수면 과거).
+export const shiftDays = (dateText: string, days: number) => {
+  const [year, month, day] = dateText.split('-').map(Number)
+  return todayText(new Date(year, month - 1, day + days))
+}
+// 두 YYYY-MM-DD 사이의 일 수(to - from)
+export const daysBetween = (from: string, to: string) => {
+  const [fy, fm, fd] = from.split('-').map(Number)
+  const [ty, tm, td] = to.split('-').map(Number)
+  return Math.round((new Date(ty, tm - 1, td).getTime() - new Date(fy, fm - 1, fd).getTime()) / 86400000)
+}
 
 // WEEKLY APPROVAL(저번주·이번주) 라벨: 창을 연 시점의 KST 날짜를 기준으로 월~일 범위를 만든다.
 const KST_OFFSET = 9 * 60 * 60 * 1000
