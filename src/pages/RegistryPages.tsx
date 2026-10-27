@@ -629,7 +629,7 @@ function RegistryFeatureForm({ mode, featureId, initialDraft, onBack, onSubmit }
                 <option value="REQUIRES">REQUIRES</option><option value="EXCLUDES">EXCLUDES</option>
               </select>
               <span className="fp-arrow">→</span>
-              <FeatureSearchSelect value={relation.targetFeatureId} features={relationTargets} excludeIds={draft.relations.filter((_, position) => position !== index).map((entry) => entry.targetFeatureId).filter(Boolean)} onChange={(featureId) => updateRelation(index, { targetFeatureId: featureId })} />
+              <FeatureSearchSelect value={relation.targetFeatureId} features={relationTargets} excludeIds={[...(featureId ? [featureId] : []), ...draft.relations.filter((_, position) => position !== index).map((entry) => entry.targetFeatureId).filter(Boolean)]} onChange={(featureId) => updateRelation(index, { targetFeatureId: featureId })} />
               <button type="button" className="fp-icon-btn" aria-label="관계 삭제" onClick={() => update('relations', draft.relations.filter((_, position) => position !== index))}>×</button>
             </div>
           </div>

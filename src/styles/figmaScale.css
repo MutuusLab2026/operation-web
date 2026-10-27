@@ -565,6 +565,8 @@
 .ma-bom-register .fp-btn { width: 100%; height: 46px; margin-top: 24px; font-size: 15px; font-weight: 700; }
 .ma-bom-issued { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 24px; padding: 13px 14px; border-radius: 4px; background: #e8f7ee; color: #1e9e57; font-size: 14px; font-weight: 600; }
 .ma-bom-issued .fp-kv-link { color: #1e9e57; }
+.ma-bom-gate-note { margin: 8px 0 0; color: #596780; font-size: 14px; line-height: 1.5; word-break: keep-all; }
+.ma-bom-life-note { margin: 10px 0 0; color: #667085; font-size: 13px; line-height: 1.55; word-break: keep-all; }
 
 @media (max-width: 1180px) {
   .ma-bom-layout { grid-template-columns: 1fr; }
@@ -677,6 +679,7 @@
 .lh-gate-detail-link button:focus-visible { outline: 2px solid #4c9aff; outline-offset: 2px; }
 
 @media (max-width: 1180px) {
+  .lh-page-card { overflow-x: auto; }
   .lh-table { min-width: 920px; }
 }
 
@@ -1133,3 +1136,11 @@
   .lgw-detail-card { padding: 32px 30px 34px; }
   .lgw-review-card { padding: 23px 24px 21px; }
 }
+
+/* BOM 승인: Lifecycle 단계도 Gate처럼 눌러서 그 단계의 판정 기록을 볼 수 있다 */
+.ma-bom-lifecycle .lgw-life-node { padding: 0; font-family: inherit; }
+.ma-bom-lifecycle .lgw-life-step.selectable .lgw-life-node { cursor: pointer; transition: border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease; }
+.ma-bom-lifecycle .lgw-life-step.selectable .lgw-life-node:hover { border-color: #2f6ed8; color: #2f6ed8; box-shadow: 0 0 0 3px rgba(47, 110, 216, 0.12); }
+.ma-bom-lifecycle .lgw-life-step.selectable .lgw-life-node:focus-visible { outline: 2px solid rgba(47, 110, 216, 0.45); outline-offset: 2px; }
+.ma-bom-lifecycle .lgw-life-step.selected .lgw-life-node { border-color: #2f6ed8; box-shadow: 0 0 0 4px rgba(47, 110, 216, 0.16); }
+.ma-bom-lifecycle .lgw-life-step.selected .lgw-life-title { color: #2f6ed8; font-weight: 700; }

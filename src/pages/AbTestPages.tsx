@@ -138,8 +138,8 @@ export function AbTestListPage({ featureName, notice, onCloseNotice, onOpen, onA
 }
 
 // ---------- 등록 ----------
-// 시나리오 v0.81 Scene 1: 정책명·대상 Feature·대상 그룹·조건 항목별 기준값·대상군별 배분 비율·적용 기간만 입력한다.
-// 조건 항목과 비교 기준, 대상군 이름·적용 내용은 고정해서 보여 주고, 정책은 비활성으로 등록한다(활성화는 상세 화면).
+// 시나리오 v0.81 Scene 1: 정책명·대상 Feature·대상 그룹·조건·대상군·배분 비율·적용 기간을 입력한다.
+// 정책은 비활성으로 등록하고, 등록 뒤 상세 화면에서 활성화한다.
 export function AbTestRegisterPage({ features, onBack, onCreated }: {
   features: AbFeatureOption[]
   onBack: () => void
@@ -296,6 +296,7 @@ export function AbTestDetailPage({ id, featureName, notice, onCloseNotice, onBac
 }) {
   const adapter = useAbAdapter()
   const [policy, setPolicy] = useState<AbPolicy | null | undefined>(undefined)
+  const [loadError, setLoadError] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [confirmingDelete, setConfirmingDelete] = useState(false)
@@ -304,7 +305,13 @@ export function AbTestDetailPage({ id, featureName, notice, onCloseNotice, onBac
   useEffect(() => {
     if (!adapter) return
     let alive = true
-    void adapter.get(id).then((found) => { if (alive) setPolicy(found) })
+    void adapter.get(id)
+      .then((found) => { if (alive) setPolicy(found) })
+      .catch((reason: unknown) => {
+        if (!alive) return
+        setPolicy(null)
+        setLoadError(reason instanceof Error ? reason.message : '정책을 불러오지 못했습니다.')
+      })
     return () => { alive = false }
   }, [adapter, id])
 
@@ -342,8 +349,9 @@ export function AbTestDetailPage({ id, featureName, notice, onCloseNotice, onBac
     <main className="fp-main narrow">
       <Breadcrumb onBack={onBack} items={[{ label: 'A/B Test', onClick: onBack }, { label: 'A/B 정책 목록', onClick: onBack }, { label: '정책 상세' }]} />
       <Notice message={notice} onClose={onCloseNotice} />
-      {policy === undefined && <div className="fp-card"><div className="fp-empty">정책을 불러오는 중…</div></div>}
-      {policy === null && <div className="fp-card"><div className="fp-empty">정책을 찾을 수 없습니다. 목록에서 다시 선택하세요.</div></div>}
+      {loadError && <div className="fp-card"><div className="fp-empty" role="alert">{loadError}</div></div>}
+      {!loadError && policy === undefined && <div className="fp-card"><div className="fp-empty">정책을 불러오는 중…</div></div>}
+      {!loadError && policy === null && <div className="fp-card"><div className="fp-empty">정책을 찾을 수 없습니다. 목록에서 다시 선택하세요.</div></div>}
       {policy && adapter && (
         <div className="fp-detail-box">
           <div className="fp-detail-head">
@@ -386,8 +394,8 @@ export function AbTestDetailPage({ id, featureName, notice, onCloseNotice, onBac
                 <table className="fp-table compact pol-seg">
                   <thead><tr><th>조건 항목</th><th>비교 기준</th><th>기준값</th></tr></thead>
                   <tbody>
-                    {policy.conditions.map((condition) => (
-                      <tr key={conditionText(condition)}><td>{fieldLabel(condition.field)}</td><td className="op">{operatorLabel(condition.operator)}</td><td><span className="pol-value">{condition.value}</span></td></tr>
+                    {policy.conditions.map((condition, index) => (
+                      <tr key={`${conditionText(condition)}-${index}`}><td>{fieldLabel(condition.field)}</td><td className="op">{operatorLabel(condition.operator)}</td><td><span className="pol-value">{condition.value}</span></td></tr>
                     ))}
                   </tbody>
                 </table>

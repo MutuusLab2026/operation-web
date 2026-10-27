@@ -272,7 +272,6 @@ export const availableFeatures: Feature[] = [
       "entertainment"
     ],
     "controlPoints": [
-      "Flag",
       "Flag"
     ],
     "relations": []
@@ -738,7 +737,6 @@ export const availableFeatures: Feature[] = [
       "entertainment"
     ],
     "controlPoints": [
-      "Flag",
       "Flag"
     ],
     "relations": []
@@ -879,7 +877,6 @@ export const availableFeatures: Feature[] = [
       "entertainment"
     ],
     "controlPoints": [
-      "Flag",
       "Flag"
     ],
     "relations": []
@@ -900,7 +897,6 @@ export const availableFeatures: Feature[] = [
       "entertainment"
     ],
     "controlPoints": [
-      "Flag",
       "Flag"
     ],
     "relations": []
@@ -1508,7 +1504,6 @@ export const initialCatalogs: Catalog[] = [
           "entertainment"
         ],
         "controlPoints": [
-          "Flag",
           "Flag"
         ],
         "relations": []
@@ -2197,7 +2192,6 @@ export const initialCatalogs: Catalog[] = [
           "entertainment"
         ],
         "controlPoints": [
-          "Flag",
           "Flag"
         ],
         "relations": []
@@ -2301,7 +2295,6 @@ export const initialCatalogs: Catalog[] = [
           "entertainment"
         ],
         "controlPoints": [
-          "Flag",
           "Flag"
         ],
         "relations": []
@@ -2384,7 +2377,6 @@ export const initialCatalogs: Catalog[] = [
           "entertainment"
         ],
         "controlPoints": [
-          "Flag",
           "Flag"
         ],
         "relations": []

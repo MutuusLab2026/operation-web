@@ -205,6 +205,48 @@
   line-height: 1.45;
 }
 
+.far-condition--transition {
+  margin-bottom: 4px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid #edf0f5;
+  color: var(--far-text);
+  font-weight: 600;
+}
+
+.far-condition--transition .far-status {
+  color: var(--far-primary);
+}
+
+.far-condition--auto {
+  align-items: flex-start;
+  padding: 10px 0;
+  border-top: 1px solid #edf0f5;
+}
+
+/* 전이 행 바로 아래에 오는 자동 판정/승인 행은 전이 행의 구분선과 겹치므로 위쪽 선을 지운다. */
+.far-condition--transition + .far-condition--auto {
+  border-top: 0;
+  padding-top: 6px;
+}
+
+.far-condition__value {
+  max-width: 210px;
+  color: var(--far-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: right;
+  word-break: keep-all;
+}
+
+.far-condition__note {
+  margin: 10px 0 0;
+  color: #667085;
+  font-size: 13px;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+
 .far-status {
   font-size: 13px;
   font-weight: 600;

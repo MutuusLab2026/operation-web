@@ -37,7 +37,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00001 · 2.1.0 (중복 0건) / Owner 지정: Parking기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00001 · 2.1.0 (중복 0건) / Owner 지정: Parking기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -51,8 +51,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000001-FEATURE-DEFINE",
@@ -327,7 +327,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00001 · 2.2.0 (중복 0건) / Owner 지정: Parking기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00001 · 2.2.0 (중복 0건) / Owner 지정: Parking기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -341,8 +341,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000010-FEATURE-DEFINE",
@@ -617,7 +617,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00002 · 1.5.0 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00002 · 1.5.0 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -631,8 +631,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000019-FEATURE-DEFINE",
@@ -911,7 +911,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00002 · 1.6.0 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00002 · 1.6.0 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -925,8 +925,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000028-FEATURE-DEFINE",
@@ -1205,7 +1205,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00003 · 3.2.0 (중복 0건) / Owner 지정: UX기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00003 · 3.2.0 (중복 0건) / Owner 지정: UX기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -1219,8 +1219,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000037-FEATURE-DEFINE",
@@ -1440,7 +1440,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00003 · 3.3.0 (중복 0건) / Owner 지정: UX기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00003 · 3.3.0 (중복 0건) / Owner 지정: UX기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -1454,8 +1454,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000044-FEATURE-DEFINE",
@@ -1675,7 +1675,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00004 · 4.0.1 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00004 · 4.0.1 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -1689,8 +1689,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000051-FEATURE-DEFINE",
@@ -1969,7 +1969,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00004 · 4.1.0 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00004 · 4.1.0 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -1983,8 +1983,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000060-FEATURE-DEFINE",
@@ -2263,7 +2263,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00005 · 5.4.2 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00005 · 5.4.2 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -2277,8 +2277,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000069-FEATURE-DEFINE",
@@ -2557,7 +2557,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00005 · 5.5.0 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00005 · 5.5.0 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -2571,8 +2571,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000078-FEATURE-DEFINE",
@@ -2851,7 +2851,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00008 · 3.0.0 (중복 0건) / Owner 지정: EV기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00008 · 3.0.0 (중복 0건) / Owner 지정: EV기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -2865,8 +2865,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000112-FEATURE-DEFINE",
@@ -2940,7 +2940,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00010 · 2.0.0 (중복 0건) / Owner 지정: Cabin안전기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00010 · 2.0.0 (중복 0건) / Owner 지정: Cabin안전기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -2954,8 +2954,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000124-FEATURE-DEFINE",
@@ -3154,7 +3154,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00011 · 1.3.0 (중복 0건) / Owner 지정: Digital Key기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00011 · 1.3.0 (중복 0건) / Owner 지정: Digital Key기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -3168,8 +3168,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000131-FEATURE-DEFINE",
@@ -3243,7 +3243,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00012 · 1.1.0 (중복 0건) / Owner 지정: Driving성능팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00012 · 1.1.0 (중복 0건) / Owner 지정: Driving성능팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -3257,8 +3257,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000134-FEATURE-DEFINE",
@@ -3332,7 +3332,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00014 · 1.0.0 (중복 0건) / Owner 지정: UX기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00014 · 1.0.0 (중복 0건) / Owner 지정: UX기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -3346,8 +3346,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000137-FEATURE-DEFINE",
@@ -3421,7 +3421,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00015 · 1.2.0 (중복 0건) / Owner 지정: Regulation기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00015 · 1.2.0 (중복 0건) / Owner 지정: Regulation기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -3435,8 +3435,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000140-FEATURE-DEFINE",
@@ -3635,7 +3635,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00017 · 2.5.0 (중복 0건) / Owner 지정: Infotainment상품팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00017 · 2.5.0 (중복 0건) / Owner 지정: Infotainment상품팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -3649,8 +3649,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000156-FEATURE-DEFINE",
@@ -3929,7 +3929,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00018 · 1.8.4 (중복 0건) / Owner 지정: Legacy Service팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00018 · 1.8.4 (중복 0건) / Owner 지정: Legacy Service팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -3943,8 +3943,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000165-FEATURE-DEFINE",
@@ -4223,7 +4223,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00022 · 1.0.0 (중복 0건) / Owner 지정: ADAS상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00022 · 1.0.0 (중복 0건) / Owner 지정: ADAS상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -4237,8 +4237,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000186-FEATURE-DEFINE",
@@ -4517,7 +4517,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00023 · 1.0.0 (중복 0건) / Owner 지정: 차량제어상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00023 · 1.0.0 (중복 0건) / Owner 지정: 차량제어상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -4531,8 +4531,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000195-FEATURE-DEFINE",
@@ -4811,7 +4811,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00024 · 1.0.0 (중복 0건) / Owner 지정: IVI상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00024 · 1.0.0 (중복 0건) / Owner 지정: IVI상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -4825,8 +4825,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000204-FEATURE-DEFINE",
@@ -5105,7 +5105,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00025 · 1.0.0 (중복 0건) / Owner 지정: ADAS상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00025 · 1.0.0 (중복 0건) / Owner 지정: ADAS상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -5119,8 +5119,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000213-FEATURE-DEFINE",
@@ -5399,7 +5399,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00026 · 1.0.0 (중복 0건) / Owner 지정: 차량제어상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00026 · 1.0.0 (중복 0건) / Owner 지정: 차량제어상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -5413,8 +5413,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000222-FEATURE-DEFINE",
@@ -5693,7 +5693,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00027 · 1.0.0 (중복 0건) / Owner 지정: IVI상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00027 · 1.0.0 (중복 0건) / Owner 지정: IVI상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -5707,8 +5707,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000231-FEATURE-DEFINE",
@@ -5987,7 +5987,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00028 · 1.0.0 (중복 0건) / Owner 지정: ADAS상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00028 · 1.0.0 (중복 0건) / Owner 지정: ADAS상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -6001,8 +6001,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000240-FEATURE-DEFINE",
@@ -6281,7 +6281,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00029 · 1.0.0 (중복 0건) / Owner 지정: 차량제어상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00029 · 1.0.0 (중복 0건) / Owner 지정: 차량제어상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -6295,8 +6295,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000249-FEATURE-DEFINE",
@@ -6575,7 +6575,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00030 · 1.0.0 (중복 0건) / Owner 지정: IVI상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00030 · 1.0.0 (중복 0건) / Owner 지정: IVI상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -6589,8 +6589,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000258-FEATURE-DEFINE",
@@ -6869,7 +6869,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00031 · 1.0.0 (중복 0건) / Owner 지정: ADAS상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00031 · 1.0.0 (중복 0건) / Owner 지정: ADAS상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -6883,8 +6883,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000267-FEATURE-DEFINE",
@@ -7163,7 +7163,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00032 · 1.0.0 (중복 0건) / Owner 지정: 차량제어상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00032 · 1.0.0 (중복 0건) / Owner 지정: 차량제어상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -7177,8 +7177,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000276-FEATURE-DEFINE",
@@ -7457,7 +7457,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00033 · 1.0.0 (중복 0건) / Owner 지정: IVI상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00033 · 1.0.0 (중복 0건) / Owner 지정: IVI상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -7471,8 +7471,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000285-FEATURE-DEFINE",
@@ -7751,7 +7751,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00060 · 2.0.0 (중복 0건) / Owner 지정: Cabin안전기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00060 · 2.0.0 (중복 0건) / Owner 지정: Cabin안전기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -7765,8 +7765,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000610-FEATURE-DEFINE",
@@ -7965,7 +7965,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00061 · 2.0.0 (중복 0건) / Owner 지정: Cabin안전기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00061 · 2.0.0 (중복 0건) / Owner 지정: Cabin안전기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -7979,8 +7979,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000617-FEATURE-DEFINE",
@@ -8179,7 +8179,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00062 · 2.0.0 (중복 0건) / Owner 지정: Cabin안전기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00062 · 2.0.0 (중복 0건) / Owner 지정: Cabin안전기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -8193,8 +8193,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000624-FEATURE-DEFINE",
@@ -8393,7 +8393,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00064 · 1.3.0 (중복 0건) / Owner 지정: Digital Key기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00064 · 1.3.0 (중복 0건) / Owner 지정: Digital Key기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -8407,8 +8407,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000638-FEATURE-DEFINE",
@@ -8482,7 +8482,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00065 · 1.2.0 (중복 0건) / Owner 지정: Regulation기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00065 · 1.2.0 (중복 0건) / Owner 지정: Regulation기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -8496,8 +8496,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000641-FEATURE-DEFINE",
@@ -8696,7 +8696,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00066 · 1.2.0 (중복 0건) / Owner 지정: Regulation기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00066 · 1.2.0 (중복 0건) / Owner 지정: Regulation기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -8710,8 +8710,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000648-FEATURE-DEFINE",
@@ -8910,7 +8910,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00067 · 1.2.0 (중복 0건) / Owner 지정: Regulation기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00067 · 1.2.0 (중복 0건) / Owner 지정: Regulation기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -8924,8 +8924,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000655-FEATURE-DEFINE",
@@ -9124,7 +9124,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00081 · 2.5.0 (중복 0건) / Owner 지정: Infotainment상품팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00081 · 2.5.0 (중복 0건) / Owner 지정: Infotainment상품팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -9138,8 +9138,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000777-FEATURE-DEFINE",
@@ -9418,7 +9418,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00082 · 1.8.4 (중복 0건) / Owner 지정: Legacy Service팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00082 · 1.8.4 (중복 0건) / Owner 지정: Legacy Service팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -9432,8 +9432,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000786-FEATURE-DEFINE",
@@ -9712,7 +9712,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00084 · 5.4.2 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00084 · 5.4.2 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -9726,8 +9726,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000795-FEATURE-DEFINE",
@@ -10006,7 +10006,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00084 · 5.5.0 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00084 · 5.5.0 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -10020,8 +10020,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000804-FEATURE-DEFINE",
@@ -10300,7 +10300,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00097 · 1.1.0 (중복 0건) / Owner 지정: Driving성능팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00097 · 1.1.0 (중복 0건) / Owner 지정: Driving성능팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -10314,8 +10314,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000813-FEATURE-DEFINE",
@@ -10389,7 +10389,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00098 · 1.0.0 (중복 0건) / Owner 지정: UX기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00098 · 1.0.0 (중복 0건) / Owner 지정: UX기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -10403,8 +10403,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000816-FEATURE-DEFINE",
@@ -10478,7 +10478,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00099 · 1.3.0 (중복 0건) / Owner 지정: Digital Key기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00099 · 1.3.0 (중복 0건) / Owner 지정: Digital Key기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -10492,8 +10492,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000819-FEATURE-DEFINE",
@@ -10567,7 +10567,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00100 · 1.0.0 (중복 0건) / Owner 지정: UX기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00100 · 1.0.0 (중복 0건) / Owner 지정: UX기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -10581,8 +10581,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000822-FEATURE-DEFINE",
@@ -10656,7 +10656,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00136 · 2.5.0 (중복 0건) / Owner 지정: Infotainment상품팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00136 · 2.5.0 (중복 0건) / Owner 지정: Infotainment상품팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -10670,8 +10670,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000894-FEATURE-DEFINE",
@@ -10950,7 +10950,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00137 · 2.5.0 (중복 0건) / Owner 지정: Infotainment상품팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00137 · 2.5.0 (중복 0건) / Owner 지정: Infotainment상품팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -10964,8 +10964,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000903-FEATURE-DEFINE",
@@ -11244,7 +11244,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00144 · 3.2.0 (중복 0건) / Owner 지정: UX기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00144 · 3.2.0 (중복 0건) / Owner 지정: UX기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -11258,8 +11258,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000958-FEATURE-DEFINE",
@@ -11479,7 +11479,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00144 · 3.3.0 (중복 0건) / Owner 지정: UX기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00144 · 3.3.0 (중복 0건) / Owner 지정: UX기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -11493,8 +11493,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000965-FEATURE-DEFINE",
@@ -11714,7 +11714,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00145 · 5.4.2 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00145 · 5.4.2 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -11728,8 +11728,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000972-FEATURE-DEFINE",
@@ -12008,7 +12008,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00145 · 5.5.0 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00145 · 5.5.0 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -12022,8 +12022,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-000981-FEATURE-DEFINE",
@@ -12302,7 +12302,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00150 · 5.4.2 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00150 · 5.4.2 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -12316,8 +12316,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-001058-FEATURE-DEFINE",
@@ -12596,7 +12596,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00150 · 5.5.0 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00150 · 5.5.0 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -12610,8 +12610,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-001067-FEATURE-DEFINE",
@@ -12890,7 +12890,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00163 · 3.7.0 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00163 · 3.7.0 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -12904,8 +12904,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-001276-FEATURE-DEFINE",
@@ -13184,7 +13184,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00163 · 3.8.0 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00163 · 3.8.0 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -13198,8 +13198,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-001285-FEATURE-DEFINE",
@@ -13478,7 +13478,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00175 · 1.0.0 (중복 0건) / Owner 지정: UX기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00175 · 1.0.0 (중복 0건) / Owner 지정: UX기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -13492,8 +13492,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-001386-FEATURE-DEFINE",
@@ -13567,7 +13567,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00176 · 1.0.0 (중복 0건) / Owner 지정: UX기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00176 · 1.0.0 (중복 0건) / Owner 지정: UX기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -13581,8 +13581,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-001389-FEATURE-DEFINE",
@@ -13656,7 +13656,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00177 · 1.0.0 (중복 0건) / Owner 지정: UX기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00177 · 1.0.0 (중복 0건) / Owner 지정: UX기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -13670,8 +13670,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-001392-FEATURE-DEFINE",
@@ -13745,7 +13745,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00178 · 1.0.0 (중복 0건) / Owner 지정: UX기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00178 · 1.0.0 (중복 0건) / Owner 지정: UX기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -13759,8 +13759,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-001395-FEATURE-DEFINE",
@@ -13834,7 +13834,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00181 · 1.1.0 (중복 0건) / Owner 지정: Driving성능팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00181 · 1.1.0 (중복 0건) / Owner 지정: Driving성능팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -13848,8 +13848,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-001401-FEATURE-DEFINE",
@@ -13923,7 +13923,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00182 · 1.1.0 (중복 0건) / Owner 지정: Driving성능팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00182 · 1.1.0 (중복 0건) / Owner 지정: Driving성능팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -13937,8 +13937,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-001404-FEATURE-DEFINE",
@@ -14012,7 +14012,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00183 · 5.4.2 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00183 · 5.4.2 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -14026,8 +14026,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-001407-FEATURE-DEFINE",
@@ -14306,7 +14306,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00183 · 5.5.0 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00183 · 5.5.0 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -14320,8 +14320,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-001416-FEATURE-DEFINE",
@@ -14600,7 +14600,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00184 · 1.1.0 (중복 0건) / Owner 지정: Driving성능팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00184 · 1.1.0 (중복 0건) / Owner 지정: Driving성능팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -14614,8 +14614,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-001425-FEATURE-DEFINE",
@@ -14689,7 +14689,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00185 · 5.4.2 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00185 · 5.4.2 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -14703,8 +14703,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-001428-FEATURE-DEFINE",
@@ -14983,7 +14983,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00185 · 5.5.0 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00185 · 5.5.0 (중복 0건) / Owner 지정: ADAS기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -14997,8 +14997,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-001437-FEATURE-DEFINE",
@@ -15277,7 +15277,7 @@ export const gateRecordRows: GateRecord[] = [
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00186 · 1.1.0 (중복 0건) / Owner 지정: Driving성능팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·Owner·ASIL (8/8건)",
+    "basis": "Feature ID + Version 유일: FEAT-00186 · 1.1.0 (중복 0건) / Owner 지정: Driving성능팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
@@ -15291,8 +15291,8 @@ export const gateRecordRows: GateRecord[] = [
       },
       {
         "criterion": "필수 속성 입력 완료",
-        "value": "명칭·설명·Requirement·국가·차종·트림·Owner·ASIL",
-        "pass": "8/8건"
+        "value": "명칭·설명·Requirement·국가·차종·트림·ASIL",
+        "pass": "7/7건"
       }
     ],
     "evidenceRef": "SAMPLE-EV-001446-FEATURE-DEFINE",

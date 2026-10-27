@@ -31,7 +31,12 @@ const formatRequestedAt = (value?: string) => {
   return `${match[1]}.${match[2]}.${match[3]}${match[4] ? ` ${match[4]}:${match[5]}` : ''}`
 }
 
-function ApprovalLifecycleProgress({ current, target }: { current: string; target?: string }) {
+function ApprovalLifecycleProgress({ current, target, selected, onSelect }: {
+  current: string
+  target?: string
+  selected?: string
+  onSelect?: (state: string) => void
+}) {
   const currentIndex = Math.max(0, APPROVAL_LIFECYCLE_STEPS.findIndex((state) => state === current))
   const targetIndex = target
     ? Math.max(currentIndex, APPROVAL_LIFECYCLE_STEPS.findIndex((state) => state === target))
@@ -46,11 +51,28 @@ function ApprovalLifecycleProgress({ current, target }: { current: string; targe
           {APPROVAL_LIFECYCLE_STEPS.map((state, index) => {
             const reached = index <= currentIndex
             const active = index === targetIndex && targetIndex > currentIndex
+            const isSelected = state === selected
+            const node = reached && !active ? <CheckIcon /> : active ? <span className="lgw-life-current-dot" /> : index + 1
+
             return (
-              <li key={state} className={`lgw-life-step${reached ? ' reached' : ''}${active ? ' active' : ''}`}>
-                <span className="lgw-life-node">
-                  {reached && !active ? <CheckIcon /> : active ? <span className="lgw-life-current-dot" /> : index + 1}
-                </span>
+              <li
+                key={state}
+                className={`lgw-life-step${reached ? ' reached' : ''}${active ? ' active' : ''}${isSelected ? ' selected' : ''}${onSelect ? ' selectable' : ''}`}
+              >
+                {onSelect ? (
+                  <button
+                    type="button"
+                    className="lgw-life-node"
+                    onClick={() => onSelect(state)}
+                    aria-label={`${state} 단계`}
+                    aria-pressed={isSelected}
+                    aria-current={isSelected ? 'step' : undefined}
+                  >
+                    {node}
+                  </button>
+                ) : (
+                  <span className="lgw-life-node">{node}</span>
+                )}
                 <span className="lgw-life-copy"><span className="lgw-life-title">{state}</span></span>
               </li>
             )
@@ -61,18 +83,23 @@ function ApprovalLifecycleProgress({ current, target }: { current: string; targe
   )
 }
 
-export function ApprovalSummary({ id, version, name, description, requesterName, requesterTeam, owner, status, requestedAt, current, target, children }: {
+export function ApprovalSummary({ id, version, name, description, requesterName, requesterTeam, requesterLabel = '요청자', requestedLabel = '요청일', requestedValue, owner, status, requestedAt, current, target, selectedStage, onSelectStage, children }: {
   id: string
   version: string
   name: string
   description: string
   requesterName: string
   requesterTeam: string
+  requesterLabel?: string
+  requestedLabel?: string
+  requestedValue?: string
   owner: string
   status: string
   requestedAt?: string
   current: string
   target?: string
+  selectedStage?: string
+  onSelectStage?: (state: string) => void
   children: ReactNode
 }) {
   return (
@@ -88,13 +115,13 @@ export function ApprovalSummary({ id, version, name, description, requesterName,
             <p>{description || '설명이 없습니다.'}</p>
           </div>
           <dl className="lgw-hero-meta aps-meta">
-            <div><dt>요청자</dt><dd>{requesterName}<span>{requesterTeam}</span></dd></div>
-            <div><dt>요청일</dt><dd>{formatRequestedAt(requestedAt)}</dd></div>
+            <div><dt>{requesterLabel}</dt><dd>{requesterName}<span>{requesterTeam}</span></dd></div>
+            <div><dt>{requestedLabel}</dt><dd>{requestedValue ?? formatRequestedAt(requestedAt)}</dd></div>
             <div><dt>Owner</dt><dd>{owner}</dd></div>
             <div><dt>Status</dt><dd><span className={`lgw-life-badge ${status}`}>{status}</span></dd></div>
           </dl>
         </div>
-        <ApprovalLifecycleProgress current={current} target={target} />
+        <ApprovalLifecycleProgress current={current} target={target} selected={selectedStage} onSelect={onSelectStage} />
       </header>
       {children}
     </section>

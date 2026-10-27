@@ -1,0 +1,23 @@
+/* Feature Lifecycle history: 승인 마스터와 같은 카드 안에서 현재 전이 단계의 Gate만 보여 준다. */
+
+/* 아직 판정 전인 Gate는 숨기지 않고 회색 카드로 낮춰 보여 준다. */
+.far-gate.flh-gate--pending {
+  border-color: #e4e7ec;
+  background: #f4f5f7;
+}
+
+.flh-gate--pending .far-gate__head h3,
+.flh-gate--pending .far-gate__meta,
+.flh-gate--pending .far-gate__empty {
+  color: #98a2b3;
+}
+
+.flh-gate--pending .far-gate__label {
+  background: #f0f2f5;
+  color: #8a94a6;
+}
+
+.flh-gate--pending .far-gate__value {
+  color: #8a94a6;
+}
+

@@ -50,6 +50,7 @@ export type Catalog = {
   catalogType: CatalogType
   validFrom: string
   validTo: string
+  registeredAt?: string // 등록일(시연 중 등록 시 기록, 데이터셋 상품은 없음)
   releasedAt?: string // 고객 출시 승인일(시연 중 출시 전환 시 기록)
   features: Feature[]
 }

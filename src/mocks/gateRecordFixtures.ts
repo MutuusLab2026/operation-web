@@ -1,4 +1,5 @@
 import { gateRecordRows, type GateBasisItem, type GateRecord } from './gateRecordDataset'
+import { requiredPropertyLabels, requiredPropertyRows } from '../domain/gateProperties'
 import { DEMO_FEATURE_ID } from './registryFixtures'
 
 export const APPROVAL_GATE_IDS = ['G1', 'G2', 'G3'] as const
@@ -114,8 +115,9 @@ export type GateBasisContext = {
 const requirementsFrom = (context: GateBasisContext) =>
   (context.requirementId ?? '').split(',').map((id) => id.trim()).filter(Boolean)
 
-const requiredFeatureFields = (context: GateBasisContext) =>
-  [context.name, context.description, context.requirementId, context.country, context.vehicleModel, context.trim, context.owner, context.asil].filter(Boolean)
+// G1 판정 기준과 Gate 상세의 속성 표가 같은 목록을 쓰도록 domain/gateProperties에서 계산한다.
+const filledRequiredProperties = (context: GateBasisContext) =>
+  requiredPropertyRows(context).filter((row) => row.filled)
 
 const vehicleSpecComplete = (context: GateBasisContext) =>
   Boolean(context.country && context.vehicleModel && context.trim)
@@ -123,7 +125,7 @@ const vehicleSpecComplete = (context: GateBasisContext) =>
 // 승인 요청 후 G1~G3는 요청 시점의 Registry 입력값으로 판정한다.
 // UPG-VC처럼 승인 근거가 없으면 PASS가 아니라 FAIL이 된다.
 const attributeGatePasses = (gateId: string, context: GateBasisContext) => {
-  if (gateId === 'G1') return requiredFeatureFields(context).length === 8
+  if (gateId === 'G1') return Boolean(context.owner) && filledRequiredProperties(context).length === requiredPropertyRows(context).length
   if (gateId === 'G2') return requirementsFrom(context).length > 0
   if (gateId === 'G3') return vehicleSpecComplete(context) && (context.hwVcs ?? []).some((row) => Boolean(row.upgVc))
   return false
@@ -132,11 +134,13 @@ const attributeGatePasses = (gateId: string, context: GateBasisContext) => {
 // 판정 근거는 Gate 기준 문구와 1:1로 맞춰, 이 Feature의 실제 입력값을 보여 준다.
 export const basisItemsFor = (featureId: string, version: string, gateId: string, context: GateBasisContext): GateBasisItem[] => {
   if (gateId === 'G1') {
-    const filled = requiredFeatureFields(context).length
+    const rows = requiredPropertyRows(context)
+    const filled = rows.filter((row) => row.filled).length
+    const required = `${filled}/${rows.length}건`
     return [
       { criterion: 'Feature ID + Version 유일', value: `${featureId} · ${version}`, pass: '중복 0건' },
       { criterion: 'Owner 지정', value: context.owner || '-', ...(context.owner ? { pass: '지정 완료' } : { warning: '미지정' }) },
-      { criterion: '필수 속성 입력 완료', value: '명칭·설명·Requirement·국가·차종·트림·Owner·ASIL', ...(filled === 8 ? { pass: '8/8건' } : { warning: `${filled}/8건` }) },
+      { criterion: '필수 속성 입력 완료', value: requiredPropertyLabels, ...(filled === rows.length ? { pass: required } : { warning: required }) },
     ]
   }
   if (gateId === 'G2') {
@@ -333,25 +337,94 @@ const gateViewsByGate = (featureId: string, version: string, requestedAt: string
   return result
 }
 
-export type LifecycleHistoryState = 'PROPOSED' | 'APPROVED' | 'DEVELOPING' | 'VERIFIED' | 'RELEASED'
+export type LifecycleHistoryState = 'PROPOSED' | 'APPROVED' | 'DEVELOPING' | 'VERIFIED' | 'RELEASED' | 'DEPRECATED' | 'RETIRED'
 
 export type LifecycleHistoryGroup = {
   state: LifecycleHistoryState
+  from: LifecycleHistoryState | null
   input: string
   criterion: string
   owner: string
   date: string
   reached: boolean
   gates: GateView[]
+  description: string
+  autoCondition?: string
 }
 
-const LIFECYCLE_ORDER: LifecycleHistoryState[] = ['PROPOSED', 'APPROVED', 'DEVELOPING', 'VERIFIED', 'RELEASED']
+const LIFECYCLE_ORDER: LifecycleHistoryState[] = ['PROPOSED', 'APPROVED', 'DEVELOPING', 'VERIFIED', 'RELEASED', 'DEPRECATED', 'RETIRED']
+const LIFECYCLE_PREVIOUS: Record<LifecycleHistoryState, LifecycleHistoryState | null> = {
+  PROPOSED: null,
+  APPROVED: 'PROPOSED',
+  DEVELOPING: 'APPROVED',
+  VERIFIED: 'DEVELOPING',
+  RELEASED: 'VERIFIED',
+  DEPRECATED: 'RELEASED',
+  RETIRED: 'DEPRECATED',
+}
+
+// Gate는 "판정을 수행한 단계"가 아니라 "그 상태로 진입할 때 확인하는 조건"으로 묶는다.
+// 예: G1~G3은 PROPOSED에서 판정되지만, 이력 화면에서는 APPROVED 진입 근거로 보여 준다.
 const LIFECYCLE_GATES: Record<LifecycleHistoryState, string[]> = {
-  PROPOSED: ['G1', 'G2', 'G3'],
-  APPROVED: [],
-  DEVELOPING: ['G4', 'G5', 'G6', 'G7'],
-  VERIFIED: ['G8', 'G9'],
-  RELEASED: [],
+  PROPOSED: [],
+  APPROVED: ['G1', 'G2', 'G3'],
+  DEVELOPING: [],
+  VERIFIED: ['G4', 'G5', 'G6', 'G7'],
+  RELEASED: ['G8', 'G9'],
+  DEPRECATED: [],
+  RETIRED: [],
+}
+
+const LIFECYCLE_META: Record<LifecycleHistoryState, {
+  input: string
+  criterion: string
+  owner: string
+  description: string
+  autoCondition?: string
+}> = {
+  PROPOSED: {
+    input: 'Feature 필수 속성',
+    criterion: '초기 등록',
+    owner: '-',
+    description: 'Feature ID와 필수 속성을 등록한 초안 상태입니다.',
+  },
+  APPROVED: {
+    input: '정의 승인 요청',
+    criterion: 'G1~G3 PASS',
+    owner: 'Feature 승인자',
+    description: '정의 승인이 완료된 상태입니다.',
+  },
+  DEVELOPING: {
+    input: 'Control Point 1건 이상',
+    criterion: 'Gate 없음 · Registry 자동 판정',
+    owner: '시스템(Registry)',
+    description: 'Control Point와 정책을 연결하고 구현·검증을 진행하는 단계입니다.',
+    autoCondition: 'Control Point 1건 이상 연결',
+  },
+  VERIFIED: {
+    input: '개발·검증 완료',
+    criterion: 'G4~G7 PASS',
+    owner: '시스템(Registry)',
+    description: '개발·검증이 완료된 상태입니다.',
+  },
+  RELEASED: {
+    input: '출시 준비 완료',
+    criterion: 'G8~G9 PASS',
+    owner: 'Feature 출시 담당자',
+    description: '고객 출시가 완료된 상태입니다.',
+  },
+  DEPRECATED: {
+    input: '운영 종료 결정',
+    criterion: 'Gate 없음 · 신규 구성 중단',
+    owner: 'Feature 출시 담당자',
+    description: '신규 구성·선택을 중단하고 기존 적용 이력은 유지하는 단계입니다.',
+  },
+  RETIRED: {
+    input: '유효 종료일 경과',
+    criterion: 'Gate 없음 · 이력 보존',
+    owner: '시스템 / Feature 출시 담당자',
+    description: '유효 종료일 경과·제공 종료 후 이력만 보존하는 최종 단계입니다.',
+  },
 }
 
 // 사양서 표 3의 전이: PROPOSED -(G1~G3)-> APPROVED -(개발 진입)-> DEVELOPING -(G4~G7)-> VERIFIED -(G8~G9)-> RELEASED.
@@ -401,31 +474,27 @@ export const buildLifecycleHistory = ({
   }
 
   const dateOf = (state: LifecycleHistoryState): string => {
-    if (state === 'PROPOSED') return registeredAt ? formatGateDate(registeredAt) : latest(['G1', 'G2', 'G3'])
+    if (state === 'PROPOSED') return registeredAt ? formatGateDate(registeredAt) : '-'
     if (state === 'APPROVED' || state === 'DEVELOPING') return latest(['G1', 'G2', 'G3'])
     if (state === 'VERIFIED') return latest(['G4', 'G5', 'G6', 'G7'])
-    return latest(['G8', 'G9'])
+    if (state === 'RELEASED') return latest(['G8', 'G9'])
+    return '-'
   }
 
   return LIFECYCLE_ORDER.map((state, index) => {
     const reached = currentRank >= index
+    const meta = LIFECYCLE_META[state]
     return {
       state,
-      input: state === 'PROPOSED' ? 'Feature 필수 속성' : state === 'DEVELOPING' ? 'Control Point 1건 이상' : '-',
-      criterion:
-        state === 'PROPOSED' ? '필수 속성 입력'
-          : state === 'APPROVED' ? 'Gate 1~Gate 3 통과'
-            : state === 'DEVELOPING' ? '정의 승인 후 개발 진입'
-              : state === 'VERIFIED' ? 'Gate 4~Gate 7 통과'
-                : 'Gate 8~Gate 9 통과 · 고객 출시 승인',
-      owner:
-        state === 'PROPOSED' ? (owner || '-')
-          : state === 'APPROVED' ? 'Feature 승인자'
-            : state === 'DEVELOPING' || state === 'VERIFIED' ? '시스템(Registry)'
-              : 'Feature 출시 담당자',
+      from: LIFECYCLE_PREVIOUS[state],
+      input: meta.input,
+      criterion: meta.criterion,
+      owner: state === 'PROPOSED' ? (owner || '-') : meta.owner,
       date: reached ? dateOf(state) : '-',
       reached,
       gates: LIFECYCLE_GATES[state].flatMap((gateId) => gates.get(gateId) ?? []),
+      description: meta.description,
+      autoCondition: meta.autoCondition,
     }
   })
 }

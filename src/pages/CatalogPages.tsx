@@ -4,12 +4,9 @@ import { BomLink, Breadcrumb, KeyValue, Modal, Notice, SearchGlyph, StatusPill, 
 import { useBomNav } from '../bomNav'
 import { catalogLifecycleLimiters, effectiveCatalogLifecycle, trialPeriodLabel, type Catalog, type Feature } from '../domain/catalog'
 import type { Policy } from '../domain/policy'
-import { bomItems } from '../mocks/bomFixtures'
 import { DEFAULT_APPROVER } from '../mocks/figmaFixtures'
 
 const uniqueSorted = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b))
-const findBaselineId = (feature: Feature) =>
-  bomItems.find((item) => item.featureId === feature.id && item.version === feature.version)?.baselineId ?? '-'
 
 // ---------- 상세 (재사용 조각) ----------
 export function CatalogInfoCards({ catalog, policies, onOpenPolicy, onOpenLifecycle }: {
@@ -122,7 +119,7 @@ export function CatalogFeatureCards({ features, title }: { features: Feature[]; 
       <h2 className="fp-card-title lg">{title}</h2>
       <div style={{ marginTop: 20 }}>
         {features.length ? features.map((feature) => {
-          const baselineId = nav?.baselineOf(feature.id, feature.version) ?? findBaselineId(feature)
+          const baselineId = nav?.baselineOf(feature.id, feature.version) ?? '-'
           const linkable = baselineId !== '-' ? baselineId : undefined
           return (
             <div className="fp-feature-card" key={feature.id}>
@@ -163,7 +160,7 @@ function CatalogLookupPanel({ catalogs, activeId, onSelect, onAddProduct }: { ca
   const [open, setOpen] = useState<string[]>([])
   const nav = useBomNav()
   const countries = useMemo(() => uniqueSorted(catalogs.map((catalog) => catalog.country)), [catalogs])
-  const models = useMemo(() => uniqueSorted(catalogs.map((catalog) => catalog.vehicleModel)), [catalogs])
+  const models = useMemo(() => uniqueSorted(catalogs.filter((catalog) => !filters.country || catalog.country === filters.country).map((catalog) => catalog.vehicleModel)), [catalogs, filters.country])
   const tagOptions = useMemo(() => uniqueSorted(catalogs.flatMap((catalog) => catalog.tags)), [catalogs])
   const lifecycles = useMemo(() => uniqueSorted(catalogs.map((catalog) => effectiveCatalogLifecycle(catalog))), [catalogs])
   const owners = useMemo(() => uniqueSorted(catalogs.map((catalog) => catalog.owner)), [catalogs])
@@ -186,7 +183,7 @@ function CatalogLookupPanel({ catalogs, activeId, onSelect, onAddProduct }: { ca
         <button type="button" className="cr-add-top" onClick={onAddProduct}>상품 등록</button>
       </div>
       <div className="cr-filter-row">
-        <select className="cr-select" aria-label="국가 선택" value={filters.country} onChange={(event) => set('country', event.target.value)}><option value="">국가 선택</option>{countries.map((value) => <option key={value}>{value}</option>)}</select>
+        <select className="cr-select" aria-label="국가 선택" value={filters.country} onChange={(event) => setFilters((current) => ({ ...current, country: event.target.value, model: '' }))}><option value="">국가 선택</option>{countries.map((value) => <option key={value}>{value}</option>)}</select>
         <select className="cr-select" aria-label="차종 선택" value={filters.model} onChange={(event) => set('model', event.target.value)}><option value="">차종 선택</option>{models.map((value) => <option key={value}>{value}</option>)}</select>
       </div>
       <div className="cr-filter-row three">

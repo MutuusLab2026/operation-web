@@ -10,6 +10,7 @@ export type Route =
   | { name: 'bom-list' }
   | { name: 'bom-detail'; baselineId: string }
   | { name: 'bom-lifecycle'; baselineId: string }
+  | { name: 'bom-gate'; baselineId: string; gateId: string }
   | { name: 'catalog-list' }
   | { name: 'catalog-detail'; id: string }
   | { name: 'catalog-lifecycle'; id: string; from?: 'approval' }
@@ -30,6 +31,10 @@ export type Route =
 
 export const DEFAULT_ROUTE: Route = { name: 'registry-list' }
 
+const decodeSegment = (segment: string) => {
+  try { return decodeURIComponent(segment) } catch { return segment }
+}
+
 export const toPath = (route: Route): string => {
   switch (route.name) {
     case 'registry-list': return '/registry'
@@ -41,6 +46,7 @@ export const toPath = (route: Route): string => {
     case 'bom-list': return '/bom'
     case 'bom-detail': return `/bom/${encodeURIComponent(route.baselineId)}`
     case 'bom-lifecycle': return `/bom/${encodeURIComponent(route.baselineId)}/lifecycle`
+    case 'bom-gate': return `/bom/${encodeURIComponent(route.baselineId)}/lifecycle/${encodeURIComponent(route.gateId)}`
     case 'catalog-list': return '/catalog'
     case 'catalog-detail': return `/catalog/${encodeURIComponent(route.id)}`
     case 'catalog-lifecycle': return route.from === 'approval'
@@ -64,7 +70,7 @@ export const toPath = (route: Route): string => {
 }
 
 export const fromPath = (pathname: string): Route => {
-  const [menu, rest, third, fourth] = pathname.split('/').filter(Boolean).map(decodeURIComponent)
+  const [menu, rest, third, fourth] = pathname.split('/').filter(Boolean).map(decodeSegment)
   switch (menu) {
     case 'registry':
       if (!rest) return { name: 'registry-list' }
@@ -76,7 +82,7 @@ export const fromPath = (pathname: string): Route => {
       return { name: 'registry-detail', key: rest }
     case 'bom':
       if (!rest) return { name: 'bom-list' }
-      if (third === 'lifecycle') return { name: 'bom-lifecycle', baselineId: rest }
+      if (third === 'lifecycle') return fourth ? { name: 'bom-gate', baselineId: rest, gateId: fourth } : { name: 'bom-lifecycle', baselineId: rest }
       return { name: 'bom-detail', baselineId: rest }
     case 'catalog':
       if (!rest) return { name: 'catalog-list' }

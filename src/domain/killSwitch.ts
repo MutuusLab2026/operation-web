@@ -24,14 +24,12 @@ export type KillProgress = { featureId: string; percent: number; done: number; t
 
 export const isKillRequested = (item: KillItem) => item.status !== '이상 감지'
 
-// 시연용 배포 진행: 요청 이후 담당자 검토 → 배포 준비 → 배포 중 → 배포 완료를 차례로 진행한다(데모 시각효과).
-
 // 승인 대기 중인 요청(메인 `승인 요청` 카드): 요청 후 배포 준비가 끝나기 전까지
 export const isKillAwaitingApproval = (item: KillItem) =>
   item.status === 'Kill Switch 요청' || item.status === '담당자 검토' || item.status === 'Kill Switch 배포 준비'
 
-// 진행 현황 표시: 끝난 단계 수와 지금 진행 중인 단계. `이상 감지`는 첫 단계가 진행 중,
-// 요청 이후에는 현재 상태까지 끝난 것으로 보고 다음 단계가 진행 중이다(배포 완료는 모두 끝남).
+// 진행 현황 표시: 이상 감지는 첫 단계가 진행 중이고, 요청 이후에는 현재 상태까지 끝난 것으로 보고
+// 다음 단계를 진행 중으로 표시한다. 배포 완료는 모든 단계가 끝난 상태다.
 export const killStepProgress = (status: KillStatus) => {
   const index = KILL_STEPS.indexOf(status)
   if (status === '이상 감지') return { done: 0, current: 0 }

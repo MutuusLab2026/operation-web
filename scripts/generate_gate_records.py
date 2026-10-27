@@ -190,7 +190,6 @@ REQUIRED_FIELDS = [
     ('국가', '국가'),
     ('차종', '차종'),
     ('트림', '트림'),
-    ('Owner', 'Owner'),
     ('ASIL', 'ASIL'),
 ]
 

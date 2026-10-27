@@ -160,7 +160,7 @@ A/B Test 화면은 Unleash(로컬 Docker, `unleash/docker-compose.yml`, Unleash 
 | 적용 기간 | 전략 조건 `currentTime` `DATE_AFTER`(시작일 0시, 한국 시간)·`DATE_BEFORE`(종료일 다음 날 0시) |
 | 활성화 / 비활성화 | `production` 환경 켜기 / 끄기 |
 
-- Unleash가 응답하지 않으면 같은 동작을 하는 Mock으로 진행하고 화면에 `시연용 데이터(Unleash 미연결)`를 표시한다. Mock은 데모 초기화로 비워진다.
+- Unleash가 응답하지 않으면 같은 동작을 하는 Mock으로 진행한다. 미연결 안내 배지는 표시하지 않으며 Mock은 데모 초기화로 비워진다.
 - 정책을 활성화하면(등록과 함께 또는 상세의 `정책 활성화`) RC카에는 이벤트를 보내지 않고 IVI dispatcher(`4176`)로 `ab` + ratio를 보낸다. dispatcher가 9대에 A/B를 배정해 동시에 출발시키고, 구버전은 `a`/`b` entry로 fallback한다.
 - 차량(IVI)이 Unleash에서 Variant를 받아 화면을 바꾸는 연동(SDK·Frontend API, 클라이언트 토큰)은 이 저장소 범위가 아니며 정하지 않았다.
 

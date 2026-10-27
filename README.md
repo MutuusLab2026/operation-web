@@ -12,7 +12,7 @@ npm run build   # 타입 검사 + 빌드
 
 fixture를 다시 만들려면 `python scripts/generate_mock_fixtures.py "<데이터셋 xlsx 경로>"`를 실행합니다. (openpyxl 필요)
 
-화면 이동은 브라우저 주소와 연결되어 있어 뒤로가기·앞으로가기, 주소 직접 입력이 됩니다. (`/registry`, `/registry/<key>`, `/bom/<Baseline ID>`, `/catalog/<Catalog ID>`, `/policy`, `/kill-switch/<key>` 등) 시연 데이터는 메모리에만 있어 새로고침하면 처음 상태가 되고, 없는 항목의 주소는 해당 메뉴의 목록 화면으로 돌아갑니다.
+화면 이동은 브라우저 주소와 연결되어 있어 뒤로가기·앞으로가기, 주소 직접 입력이 됩니다. (`/registry`, `/registry/<key>`, `/bom/<BOM ID>`, `/catalog/<Catalog ID>`, `/policy`, `/kill-switch/<key>` 등) 시연 데이터는 메모리에만 있어 새로고침하면 처음 상태가 되고, 없는 항목의 주소는 해당 메뉴의 목록 화면으로 돌아갑니다.
 
 상단 사용자 메뉴의 `설정`에서 `데모 초기화`를 누르면 모든 Mock 상태가 처음으로 돌아갑니다.
 
@@ -20,7 +20,7 @@ fixture를 다시 만들려면 `python scripts/generate_mock_fixtures.py "<데�
 
 | 메뉴 | 화면 |
 | --- | --- |
-| Registry | 목록(이전 UI 포맷: 왼쪽 Search·Owner·Lifecycle·Tag·초기화, 오른쪽 표, 데이터셋의 모든 Feature), 상세, Feature 등록(VC·SW 연결 팝업) → `등록하기` → 상세 화면의 `승인 요청` → 승인자(박지원) 시점의 `승인하기` 화면(Gate 통과 여부 확인 → `승인하기` → 확인 창, 이후 Baseline 확정·BOM 반영은 `시연 Feature Baseline 확정`(사용자 메뉴의 시연용 백도어)) |
+| Registry | 목록(이전 UI 포맷: 왼쪽 Search·Owner·Lifecycle·Tag·초기화, 오른쪽 표, 데이터셋의 모든 Feature), 상세, Feature 등록(VC·SW 연결 팝업) → `등록하기` → 상세 화면의 `승인 요청` → 승인자(박승인) 시점의 `승인하기` 화면(Gate 통과 여부 확인 → `승인하기` → 확인 창, 이후 BOM ID 확정·BOM 반영은 `시연 Feature BOM ID 확정`(사용자 메뉴의 시연용 백도어)) |
 | BOM | Feature BOM 목록(Owner·Lifecycle·Tag 필터), Feature 상세(SW/HW 탭) |
 | Catalog | 조회는 이전 UI 포맷의 한 화면(왼쪽 Catalog 패널의 필터·검색·트리, 상품 선택 시 오른쪽에 상세), 하단 `상품 등록`을 누르면 Figma 상품 등록 화면(기본 정보·적용 정보·판매 유형·Feature 연결, `관계 검증` 열) → `Feature 불러오기`의 매핑 관계 검증 팝업(상품 유형·의존관계 확인 팝업 포함) → `등록하기` → 조회 화면의 `승인 요청` → 확인 팝업 → MY APPROVAL 대시보드 새 창(요청한 상품이 첫 카드) → 카드를 눌러 `승인하기`(구성 Feature 상태 확인) → `승인하기` → `APPROVED`(구성 승인) |
 | Policy | 정책 목록(Search·Owner·상태·Tag 필터) → 정책 상세(Policy·구성 Feature 탭, 정책 유형 카드 없음) → `정책 배포 승인 요청` → `배포완료`. Catalog 정보는 대상 상품이 등록되면 그 상품의 현재 값을 보여 준다 |
@@ -48,7 +48,7 @@ fixture를 다시 만들려면 `python scripts/generate_mock_fixtures.py "<데�
 - 시연 중 처음 등록하는 Feature는 시나리오의 `FEAT-00022`, 처음 등록하는 상품은 `CAT-00019`를 받는다(이름과 관계없음). 두 번째부터는 가장 큰 번호 다음 값을 받는다. 리허설로 먼저 등록했다면 데모 초기화 후 시연한다.
 - Feature 등록은 Requirement ID를 1개 이상 연결해야 한다. `ALM에서 Requirement ID 불러오기`는 ALM 조회처럼 보이게 꾸민 화면이며, 웹 안의 시연용 데이터(`src/mocks/requirementFixtures.ts`)에서 APPROVED 상태의 요구를 고른다(실제 ALM 연동 없음).
 - 신규 Feature는 버전 `1.0.0`, `PROPOSED`로, 신규 상품은 Catalog 버전 `1.0.0`, `PROPOSED`로 만들어진다.
-- Owner는 `src/mocks/teamFixtures.ts`의 임시 팀 목록에서 고른다.
+- Registry와 Catalog의 Owner는 각 화면의 로그인 사용자 팀으로 고정한다(Registry: `ADAS상품기획팀`, Catalog: `선행상품기획팀`).
 - 상품 등록은 Catalog 화면 오른쪽에 열리며, 상품명·Owner·설명·국가·차종·트림·Type·유효기간(시작일 ≤ 종료일)·상품 유형(구매 / 구독+결제 주기 / 체험+기간)과 구성 Feature 1개 이상이 있어야 한다. 상품 Tag는 따로 입력하지 않고 구성 Feature의 Tag를 모아 넣는다. 구성 Feature의 `EXCLUDES` 충돌은 등록을 막고, `REQUIRES` 대상이 빠지면 경고만 한다. Type은 구성 Feature 수(1개 단일, 2개 이상 패키지)에 맞춰 바뀐다.
 - 상품 구성 승인은 구성 Feature가 모두 APPROVED~RELEASED일 때만 할 수 있다.
 
@@ -94,7 +94,7 @@ cd unleash && docker compose --env-file ../.env up -d
 - 화면: `/ab-test`(목록), `/ab-test/new`(등록, 시나리오 Scene 1 예시 값이 채워져 있음), `/ab-test/<Policy ID>`(상세, 활성화·비활성화, 삭제), `/ab-test/unleash`(Unleash 원본 관리 화면, 관리자 확인용. 상단 사용자 메뉴의 `설정`의 `Unleash 관리 화면`으로 연다).
 - 등록 화면은 정책명·대상 Feature·대상 그룹·조건(조건 항목·비교 기준·기준값, 추가·삭제 가능)·대상군(이름·적용 내용·배분 비율)·적용 기간을 입력한다. 시나리오 v0.81 Scene 1 예시 값(20대 초보 운전자, A 표준 대조군 2D 내비게이션, B 비기너 맞춤형 실험군 3D 내비게이션 등)이 기본값으로 채워져 있고, 제공 비율 100%·고객 ID 기준 배정으로 비활성 등록한다.
 - 활성화는 상세 화면의 `정책 활성화`로 따로 한다(Scene 2). 이때 A/B 정책의 `variants[].weight`를 dispatcher 제어 포트(기본 `http://127.0.0.1:4176/mock/trigger`)로 `{"event":"ab","ratio":{"a":70,"b":30}}`로 보낸다. IVI dispatcher가 9대에 A/B를 배정하고 A는 2D, B는 3D로 동시에 출발시킨다. 이미 주행 중이면 먼저 reset한다. 구버전 IVI는 A(2D) `4174`/B(3D) `4175`의 `a`/`b`로 fallback한다. 서버 주소는 `RC카 연결 설정`의 `IVI A(2D) 서버 주소`와 `IVI B(3D) 서버 포트`에서 바꾼다(`docs/integration-contract.md`). 활성화해도 RC카에는 이벤트를 보내지 않고, 디스플레이 화면에 `A/B Test 정책` 수신 흐름을 보여 준다.
-- Unleash가 꺼져 있으면 같은 동작의 시연용 데이터(Mock)로 진행하며 화면에 `시연용 데이터(Unleash 미연결)`가 표시된다. 데모 초기화로 비워진다.
+- Unleash가 꺼져 있으면 같은 동작의 시연용 데이터(Mock)로 진행한다. 미연결 안내 배지는 표시하지 않으며 데모 초기화로 비워진다.
 - Unleash 원본 관리 화면의 처음 로그인은 `admin` / `unleash4all`(Unleash 기본값)이다. Unleash가 꺼져 있으면 원본 관리 화면에 실행 방법과 `다시 연결` 버튼이 나온다.
 - 정책 상세의 `정책 삭제`는 Unleash에서 플래그를 보관(archive)한 뒤 완전히 삭제하고 대상 그룹 Segment(`seg.<Policy ID>`)도 지운다. 되돌릴 수 없다.
 - 상단 메뉴 `데모 초기화`는 Unleash의 `AB.`로 시작하는 정책(보관함 포함)과 그 Segment를 모두 지운다. Unleash에 닿지 않으면 나머지는 초기화하고 안내 문구로 알린다.
@@ -103,10 +103,10 @@ cd unleash && docker compose --env-file ../.env up -d
 
 ## 시연용 백도어 (사용자 메뉴)
 
-- `시연 Feature Baseline 확정`: 시연 중 등록해 정의 승인(APPROVED)까지 받은 Feature에 Baseline ID를 채번해 BOM에 반영한다(처음 1건은 데이터셋의 `BL-00028`, 그다음은 가장 큰 번호 다음 값). BOM 승인자의 Baseline 확정 승인(정의 승인과 별도)을 거친 것으로 가정하며 Lifecycle은 바꾸지 않는다. 대상이 없으면 안내만 띄운다.
+- `시연 Feature BOM ID 확정`: 시연 중 등록해 정의 승인(APPROVED)까지 받은 Feature에 BOM ID를 채번해 BOM에 반영한다(처음 1건은 데이터셋의 `BL-00028`, 그다음은 가장 큰 번호 다음 값). BOM 승인자의 BOM ID 확정 승인(정의 승인과 별도)을 거친 것으로 가정하며 Lifecycle은 바꾸지 않는다. 대상이 없으면 안내만 띄운다.
 - `시연 상품 출시 전환`: 구성 승인(APPROVED)까지 받은 시연 상품(CAT-00019)과 그 구성 Feature 중 시연 중 등록한 Feature(FEAT-00022 등)를 함께 RELEASED로 바꾼다. 사양서상 필요한 Feature 출시·상품 출시 승인은 거친 것으로 가정한다. 상품이 APPROVED가 아니면 바꾸지 않고 안내만 띄운다.
 - 두 메뉴의 결과는 열린 다른 창(승인 창)에도 함께 반영된다.
 
 ## MY APPROVAL (임시)
 
-2026-10-16 전달 이미지의 `MY APPROVAL` 화면(`/my-approval`)을 화면만 먼저 추가했다. 헤더 메뉴에는 아직 넣지 않았고 상단 사용자 메뉴의 `승인 마스터 바로가기`로 연다. `NEW APPROVAL` 카드는 실제로 `승인 요청`을 보낸 건만(최근 요청이 앞, 시연 중 등록한 건은 `New`) 보여 주고(PROPOSED라고 해서 승인 요청된 것은 아님, 운영자 요청 2026-10-16), Registry 상세의 `승인 요청`은 이 대시보드를 새 창으로 열고 방금 요청한 건을 첫 카드로 둔다. 카드를 누르면 승인자 시점의 `승인하기` 화면(`/my-approval/<키>`, Registry 상세 위에 승인 패널)이 열린다. G1 Feature·G2 Requirement·G3 Variant Gate 통과 여부를 확인하고 `승인하기` → 확인 창(Feature 명칭·현재 상태·Gate 통과 요약, "승인 시 PROPOSED → APPROVED로 상태가 변경됩니다")에서 `확인`을 누르면 Lifecycle이 APPROVED로 바뀌고, Baseline 확정·BOM 반영은 `시연 Feature Baseline 확정`(사용자 메뉴의 시연용 백도어)으로 한다(Lifecycle은 그대로). 승인한 건은 `RECENT APPROVAL` 맨 앞에 남는다(데모 초기화로 되돌림). `RECENT APPROVAL`(데이터셋의 RELEASED Catalog·Feature, 날짜는 시연용)과 `WEEKLY APPROVAL`(이미지 값, 이번주 Feature에 시연 중 승인 건수를 더함), Gate 통과일(이미지 값)은 `src/mocks/approvalFixtures.ts`에 있다. `전체보기`는 목록 화면이 없어 비활성이다.
+2026-10-16 전달 이미지의 `MY APPROVAL` 화면(`/my-approval`)을 화면만 먼저 추가했다. 헤더 메뉴에는 아직 넣지 않았고 상단 사용자 메뉴의 `승인 마스터 바로가기`로 연다. `NEW APPROVAL` 카드는 실제로 `승인 요청`을 보낸 건만(최근 요청이 앞, 시연 중 등록한 건은 `New`) 보여 주고(PROPOSED라고 해서 승인 요청된 것은 아님, 운영자 요청 2026-10-16), Registry 상세의 `승인 요청`은 이 대시보드를 새 창으로 열고 방금 요청한 건을 첫 카드로 둔다. 카드를 누르면 승인자 시점의 `승인하기` 화면(`/my-approval/<키>`, Registry 상세 위에 승인 패널)이 열린다. G1 Feature·G2 Requirement·G3 Variant Gate 통과 여부를 확인하고 `승인하기` → 확인 창(Feature 명칭·현재 상태·Gate 통과 요약, "승인 시 PROPOSED → APPROVED로 상태가 변경됩니다")에서 `확인`을 누르면 Lifecycle이 APPROVED로 바뀌고, BOM ID 확정·BOM 반영은 `시연 Feature BOM ID 확정`(사용자 메뉴의 시연용 백도어)으로 한다(Lifecycle은 그대로). 승인한 건은 `RECENT APPROVAL` 맨 앞에 남는다(데모 초기화로 되돌림). `RECENT APPROVAL`(데이터셋의 RELEASED Catalog·Feature, 날짜는 시연용)과 `WEEKLY APPROVAL`(이미지 값, 이번주 Feature에 시연 중 승인 건수를 더함), Gate 통과일(이미지 값)은 `src/mocks/approvalFixtures.ts`에 있다. `전체보기`는 목록 화면이 없어 비활성이다.

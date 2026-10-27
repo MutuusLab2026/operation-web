@@ -9,7 +9,7 @@ import { initialCatalogs } from './catalogFixtures'
 // 상태(`미배포`/`배포완료`)는 Catalog Lifecycle이 RELEASED이면 `배포완료`로 둔다.
 
 const DEMO_POLICY_ID = 'PL-00025'
-// 정책 배포 승인자(데이터셋에 없어 시연용 값, Feature 승인자와 같은 사람으로 둔다. 운영자 요청 2026-10-19)
+// 정책 배포 승인자(데이터셋에 없어 별도 시연용 값으로 둔다. 운영자 요청 2026-10-19)
 export const POLICY_APPROVER = '박지원 책임연구원'
 
 const salesTypeLabel = (catalog: Catalog) => (catalog.salesType === '구독' ? '구독권' : catalog.salesType === '체험' ? '체험권' : '구매')
