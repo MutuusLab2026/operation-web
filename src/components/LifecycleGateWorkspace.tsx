@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { nowText } from '../domain/demoClock'
 import { cacheGateEvidenceRun, cachedEvidenceRunsFor, type EvidenceDraft, type EvidenceRun } from '../domain/gateEvidence'
+import { requiredPropertyRows } from '../domain/gateProperties'
 import { RequirementLinkSummary } from './RequirementLinkPicker'
 import { Breadcrumb, TagChips } from './ui'
 import type { RequirementLink } from '../domain/requirement'
@@ -16,6 +17,7 @@ import {
   type GateView,
   type LifecycleHistoryGroup,
 } from '../mocks/gateRecordFixtures'
+import type { GateBasisItem } from '../mocks/gateRecordDataset'
 import type { GateFeature } from './GateRecordPanel'
 
 // 이 화면은 Gate 판정 정보뿐 아니라 Feature 속성 원문도 함께 보여 준다.
@@ -69,10 +71,10 @@ const GATE_EVIDENCE_META: Record<string, EvidenceMeta> = {
     hint: 'SBOM과 Function ID·SW 형상 매핑 자료를 등록합니다.',
   },
   G7: {
-    types: ['안전·보안 검토서', '안전 시험 결과'],
+    types: ['안전·보안 검토서', '안전 시험 결과', '안전 요구 추적표', '실패 시 동작 검증 결과'],
     sources: ['안전관리', '보안관리'],
     accept: '.pdf,.xlsx,.csv',
-    hint: 'ASIL 등급과 안전·보안 검토 결과를 확인할 수 있는 증거를 등록합니다.',
+    hint: 'ASIL 등급, 안전 요구 추적, 안전 시험, 실패 시 동작 검증, 안전·보안 검토 결과를 확인할 수 있는 증거를 등록합니다.',
   },
   G8: {
     types: ['OTA 패키지·서명 검증서', 'Rollback 계획'],
@@ -101,25 +103,25 @@ const GATE_SUBTITLES: Record<string, string> = {
 }
 
 const GATE_PASS_CONDITIONS: Record<string, string[]> = {
-  G1: ['Feature ID + Version 유일', 'Owner 지정', '필수 속성 입력 확인'],
+  G1: ['Feature ID + Version 유일', 'Owner 지정', '필수 속성 입력 완료'],
   G2: ['유효한 상위 요구사항 최소 1건 연결'],
   G3: ['차량 사양이 UPG-VC 적용 범위에 포함'],
-  G4: ['모든 Control Point 등록', '안전 기본값·차단·복구 수단 준비'],
+  G4: ['모든 Control Point에 안전 기본값과 차단·복구 수단 준비'],
   G5: ['시험 증거 최소 1건', '필수 Test Case 누락 없음', 'HW/SW 형상 일치'],
   G6: ['SBOM 제출', 'Function ID 매핑 100%'],
   G7: ['등급별 필수 검증 완료', '안전·보안 검토 근거 확인'],
-  G8: ['대상 적합', '무결성 확인', '복구 수단 확인'],
-  G9: ['감사 기록 완결성', '운영 대응 준비 확인'],
+  G8: ['대상 적합', '무결성 확인', '복구 확인'],
+  G9: ['감사 기록 완결성', '운영 대응 준비'],
 }
 
 const GATE_FAIL_CONDITIONS: Record<string, string[]> = {
   G1: ['중복 ID', 'Owner 미지정', '필수값 누락'],
-  G2: ['유효한 상위 요구사항 없음', '요구사항 상태 부적합'],
-  G3: ['적용 불가 차량·트림', 'UPG-VC 미확인'],
-  G4: ['Control Point 미등록', '안전 기본값 누락', '복구 수단 미비'],
+  G2: ['상위 요구사항 연결 누락'],
+  G3: ['적용 불가 차량·트림', '관계 충돌'],
+  G4: ['안전 기본값 누락', '복구 수단 미비', '차단 설정 누락'],
   G5: ['시험 증거 누락', '필수 Test Case 미수행', 'HW/SW 형상 불일치'],
   G6: ['SBOM 미제출', 'Function ID 매핑 누락'],
-  G7: ['필수 검증 미완료', '안전·보안 근거 미확인'],
+  G7: ['필수 검증 미완료', '안전 요구 추적 단절', '안전·보안 근거 미확인'],
   G8: ['OTA 대상 부적합', '무결성 확인 실패', '복구 수단 미비'],
   G9: ['감사 기록 누락', '운영 대응 준비 미비'],
 }
@@ -129,13 +131,16 @@ const GATE_FAIL_CONDITIONS: Record<string, string[]> = {
 const ATTRIBUTE_GATE_IDS = new Set(['G1', 'G2', 'G3'])
 const isAttributeGate = (gateId: string) => ATTRIBUTE_GATE_IDS.has(gateId)
 
-const propertyRowsFor = (feature: GateFeature) => [
-  { key: 'id', label: 'Feature ID', value: feature.id || '-', verdict: '중복 없음', ok: true },
-  { key: 'owner', label: 'Owner', value: feature.owner || '-', verdict: feature.owner ? '지정 완료' : '미지정', ok: Boolean(feature.owner) },
-  { key: 'country', label: '국가', value: feature.country || '-', verdict: feature.country ? '입력 완료' : '미입력', ok: Boolean(feature.country) },
-  { key: 'vehicle', label: '차종', value: feature.vehicleModel || '-', verdict: feature.vehicleModel ? '입력 완료' : '미입력', ok: Boolean(feature.vehicleModel) },
-  { key: 'trim', label: '트림', value: feature.trim || '-', verdict: feature.trim ? '입력 완료' : '미입력', ok: Boolean(feature.trim) },
-]
+// G1의 필수 속성 목록은 게이트 판정 근거(basisItemsFor)와 같은 정의를 쓴다.
+// Feature ID는 'Feature ID + Version 유일'에서 별도 확인하므로 이 표에서는 제외한다.
+const propertyRowsFor = (feature: GateFeature) =>
+  requiredPropertyRows(feature).map((row) => ({
+    key: row.key,
+    label: row.label,
+    value: row.value,
+    verdict: row.filled ? '입력 완료' : '미입력',
+    ok: row.filled,
+  }))
 
 const lifecycleStateOf = (value?: string) => {
   if (value === 'PROPOSED' || value === 'APPROVED' || value === 'DEVELOPING' || value === 'VERIFIED' || value === 'RELEASED' || value === 'DEPRECATED' || value === 'RETIRED') return value
@@ -595,41 +600,82 @@ const evidenceCellOf = (gate: GateView): GateCell => {
   return { text: refs.join(', ') }
 }
 
+// 데이터셋 Gate Record에는 여러 판정 항목을 한 문장으로 합쳐 적은 건이 있다.
+// 화면에서는 사양서의 항목 수대로 보여야 하므로 표시 단계에서 나눈다.
+const MERGED_CRITERIA: Record<string, string[]> = {
+  '무결성·복구 확인': ['무결성 확인', '복구 확인'],
+  '감사 기록 완결성과 운영 대응 준비': ['감사 기록 완결성', '운영 대응 준비'],
+}
+
+const expandBasisItems = (items: GateBasisItem[]): GateBasisItem[] =>
+  items.flatMap((item) => {
+    const split = MERGED_CRITERIA[item.criterion]
+    if (!split) return [item]
+    return split.map((criterion) => ({ ...item, criterion }))
+  })
+
 const criteriaProgressOf = (gate: GateView): string => {
-  const items = gate.basisItems ?? []
+  const items = expandBasisItems(gate.basisItems ?? [])
   if (!items.length) return gateVerdict(gate).text
   const confirmed = items.filter((item) => Boolean(item.pass)).length
   return `${confirmed}/${items.length} 확인`
 }
 
-// Gate마다 확인하는 대상이 다르므로, 상세 화면의 섹션도 Gate별 입력·판정 기준에 맞춘다.
+// Gate마다 확인하는 기준 수가 다르므로, 상세 섹션도 '판정 기준 1개 = 번호 섹션 1개'로 맞춘다.
+// 판정이 끝난 Gate는 실제 판정 근거(basisItems)의 기준을, 판정 전이면 사양서 기준을 쓴다.
 const gateSectionsFor = (feature: WorkspaceFeature, gate: GateView): GateSection[] => {
   const verdict = gateVerdict(gate)
   const pending = verdict.tone === 'muted'
   const requirements = requirementsOf(feature)
-  const requirementId = requirements[0]?.id ?? feature.requirementId ?? '-'
   const sw = feature.sw ?? []
   const controlPoints = feature.controlPoints ?? []
   const hwVcs = feature.hwVcs ?? []
   const spec = specTextOf(feature)
+  const criteria = gate.basisItems?.length
+    ? expandBasisItems(gate.basisItems).map((item) => item.criterion)
+    : GATE_PASS_CONDITIONS[gate.gateId] ?? [GATE_CRITERIA[gate.gateId] ?? '판정 기준']
+  const criterionAt = (index: number, fallback: string) => criteria[index] ?? fallback
 
   switch (gate.gateId) {
-    case 'G1':
-      return [{
-        kind: 'table',
-        title: '필수 속성 입력 현황',
-        columns: ['속성', '입력 항목', '판정'],
-        rows: propertyRowsFor(feature).map((row) => [
-          { text: row.label },
-          { text: row.value },
-          { text: row.verdict, tone: row.ok ? 'ok' : 'warn' },
-        ]),
-      }]
+    case 'G1': {
+      const rows = propertyRowsFor(feature)
+      const filled = rows.filter((row) => row.ok).length
+      const ownerCell: GateCell = feature.owner
+        ? { text: '지정 완료', tone: 'ok' }
+        : { text: '미지정', tone: 'warn' }
+      return [
+        {
+          kind: 'table',
+          title: criterionAt(0, 'Feature ID + Version 유일'),
+          count: '1건',
+          columns: ['확인 항목', '확인값', '판정'],
+          rows: [[{ text: 'Feature ID + Version' }, { text: (feature.id || '-') + ' · ' + (feature.version || '-') }, { text: '중복 없음', tone: 'ok' }]],
+        },
+        {
+          kind: 'table',
+          title: criterionAt(1, 'Owner 지정'),
+          count: '1건',
+          columns: ['확인 항목', '확인값', '판정'],
+          rows: [[{ text: 'Owner' }, { text: feature.owner || '-' }, ownerCell]],
+        },
+        {
+          kind: 'table',
+          title: criterionAt(2, '필수 속성 입력 완료'),
+          count: `${filled}/${rows.length}건`,
+          columns: ['속성', '입력 항목', '판정'],
+          rows: rows.map((row) => [
+            { text: row.label },
+            { text: row.value },
+            { text: row.verdict, tone: row.ok ? 'ok' : 'warn' },
+          ]),
+        },
+      ]
+    }
     case 'G2':
       return [
         {
           kind: 'table',
-          title: '연결 요구사항',
+          title: criterionAt(0, '유효한 상위 요구사항 최소 1건 연결'),
           count: `총 ${requirements.length}건`,
           columns: ['요구사항 ID', '요구사항 명', '출처', '판정'],
           rows: requirements.length
@@ -642,35 +688,26 @@ const gateSectionsFor = (feature: WorkspaceFeature, gate: GateView): GateSection
             : [[{ text: '-' }, { text: '연결된 상위 요구사항이 없습니다.' }, { text: '-' }, verdict]],
         },
       ]
-    case 'G3':
+    case 'G3': {
+      const rows: GateCell[][] = [
+        [{ text: '대상 차량 사양' }, { text: spec }, judgedCell(gate)],
+        ...hwVcs.map((row): GateCell[] => [
+          { text: 'UPG-VC' },
+          { text: `${row.upgVc} · ${upgPartName(row.upgVc)}` },
+          judgedCell(gate),
+        ]),
+      ]
+      if (!hwVcs.length) rows.push([{ text: 'UPG-VC' }, { text: '연결된 UPG-VC가 없습니다.' }, verdict])
       return [
         {
           kind: 'table',
-          title: '대상 차량 사양',
-          count: '1건',
-          columns: ['국가', '차종', '트림', '판정'],
-          rows: [[
-            { text: feature.country || '-' },
-            { text: feature.vehicleModel || '-' },
-            { text: feature.trim || '-' },
-            judgedCell(gate),
-          ]],
-        },
-        {
-          kind: 'table',
-          title: 'UPG-VC 적용 범위',
-          count: `총 ${hwVcs.length}건`,
-          columns: ['UPG-VC', '부품 명칭', '적용 차량 사양', '판정'],
-          rows: hwVcs.length
-            ? hwVcs.map((row) => [
-              { text: row.upgVc },
-              { text: upgPartName(row.upgVc) },
-              { text: spec },
-              judgedCell(gate),
-            ])
-            : [[{ text: '-' }, { text: '연결된 UPG-VC가 없습니다.' }, { text: spec }, verdict]],
+          title: criterionAt(0, '대상 차량 사양이 적용 가능한 사양 범위에 포함'),
+          count: `총 ${rows.length}건`,
+          columns: ['확인 항목', '확인값', '판정'],
+          rows,
         },
       ]
+    }
     case 'G4': {
       const configured: GateCell = pending
         ? { text: '구성 예정', tone: 'muted' }
@@ -680,15 +717,11 @@ const gateSectionsFor = (feature: WorkspaceFeature, gate: GateView): GateSection
       return [
         {
           kind: 'table',
-          title: 'Control Point 등록 현황',
+          title: criterionAt(0, '모든 Control Point에 안전 기본값과 차단·복구 수단 준비'),
           count: `총 ${controlPoints.length}건`,
           columns: ['Control Point 유형', 'Safe Default·차단·복구 구성', '판정'],
           rows: controlPoints.length
-            ? controlPoints.map((point) => [
-              { text: point },
-              configured,
-              judgedCell(gate),
-            ])
+            ? controlPoints.map((point) => [{ text: point }, configured, judgedCell(gate)])
             : [[{ text: '-' }, { text: '등록된 Control Point가 없습니다.' }, verdict]],
         },
       ]
@@ -703,7 +736,9 @@ const gateSectionsFor = (feature: WorkspaceFeature, gate: GateView): GateSection
           judgedCell(gate),
         ])
         : [[{ text: '-' }, { text: '연결된 요구사항이 없습니다.' }, { text: '-' }, evidenceSummaryCell(gate), verdict]]
-      const evidence: GateFileItem[] = pending ? [] : evidenceFilesOf(gate)
+      const evidenceRows: GateCell[][] = evidenceFilesOf(gate).length
+        ? evidenceFilesOf(gate).map((file) => [{ text: file.name }, { text: file.meta }, judgedCell(gate)])
+        : [[{ text: '-' }, { text: '시험 증거가 제출되지 않았습니다.' }, pending ? { text: '판정 전', tone: 'muted' } : verdict]]
       const controllers = Array.from(new Set(sw.map((row) => row.controllerPartNo).filter(Boolean)))
       const configRows: GateCell[][] = [
         ...controllers.map((partNo): GateCell[] => [
@@ -720,21 +755,24 @@ const gateSectionsFor = (feature: WorkspaceFeature, gate: GateView): GateSection
         ]),
       ]
       if (!configRows.length) configRows.push([{ text: 'SW' }, { text: 'SW ID' }, { text: '-' }, verdict])
-      const evidenceSections: GateSection[] = evidence.length
-        ? [{ kind: 'files', title: '시험 증거', count: `총 ${evidence.length}건`, layout: 'grid', items: evidence }]
-        : []
       return [
         {
           kind: 'table',
-          title: '시험 케이스',
+          title: criterionAt(0, '시험 증거 최소 1건'),
+          count: `총 ${evidenceFilesOf(gate).length}건`,
+          columns: ['시험 증거', '확인값', '판정'],
+          rows: evidenceRows,
+        },
+        {
+          kind: 'table',
+          title: criterionAt(1, '필수 Test Case 누락 없음'),
           count: `총 ${testRows.length}건`,
           columns: ['구분', '검증 대상', '요구사항 ID', '시험 증거', '판정'],
           rows: testRows,
         },
-        ...evidenceSections,
         {
           kind: 'table',
-          title: 'HW/SW 형상',
+          title: criterionAt(2, 'HW/SW 형상 일치'),
           count: `총 ${configRows.length}건`,
           columns: ['구분', '항목', '형상 정보', '판정'],
           rows: configRows,
@@ -742,6 +780,9 @@ const gateSectionsFor = (feature: WorkspaceFeature, gate: GateView): GateSection
       ]
     }
     case 'G6': {
+      const sbomRows: GateCell[][] = evidenceFilesOf(gate).length
+        ? evidenceFilesOf(gate).map((file) => [{ text: file.name }, { text: file.meta }, judgedCell(gate)])
+        : [[{ text: '-' }, { text: 'SBOM 제출 증적이 없습니다.' }, pending ? { text: '판정 전', tone: 'muted' } : verdict]]
       const mappingRows: GateCell[][] = sw.length
         ? sw.map((row) => [
           { text: row.functionId },
@@ -751,15 +792,17 @@ const gateSectionsFor = (feature: WorkspaceFeature, gate: GateView): GateSection
           judgedCell(gate),
         ])
         : [[{ text: '-' }, { text: '연결된 Function이 없습니다.' }, { text: '-' }, { text: '-' }, verdict]]
-      const sbomEvidence: GateFileItem[] = pending ? [] : evidenceFilesOf(gate)
-      const sbomSections: GateSection[] = sbomEvidence.length
-        ? [{ kind: 'files', title: 'SBOM 제출 증적', count: `총 ${sbomEvidence.length}건`, layout: 'grid', items: sbomEvidence }]
-        : []
       return [
-        ...sbomSections,
         {
           kind: 'table',
-          title: 'Function ID · SW 매핑',
+          title: criterionAt(0, 'SBOM 제출'),
+          count: `총 ${evidenceFilesOf(gate).length}건`,
+          columns: ['SBOM 증적', '확인값', '판정'],
+          rows: sbomRows,
+        },
+        {
+          kind: 'table',
+          title: criterionAt(1, 'Function ID 매핑 100%'),
           count: `총 ${sw.length}건`,
           columns: ['Function ID', 'Function 명', 'SW 형상', '제어기 P/NO', '판정'],
           rows: mappingRows,
@@ -767,46 +810,80 @@ const gateSectionsFor = (feature: WorkspaceFeature, gate: GateView): GateSection
       ]
     }
     case 'G7': {
+      const files = evidenceFilesOf(gate)
+      const fallbackEvidence = evidenceCellOf(gate).text
+      const fileNameOf = (keyword: string) => files.find((file) => file.name.includes(keyword))?.name ?? fallbackEvidence
+      const valueCell = (text: string): GateCell => (pending ? { text: '판정 전', tone: 'muted' } : { text })
+      const traceTarget = requirements.length
+        ? `${requirements.map((row) => row.id).join(', ')} → Safety Case`
+        : '연결된 요구사항 없음'
       return [
         {
           kind: 'table',
-          title: '안전·보안 검증 대상',
-          count: '3건',
+          title: criterionAt(0, '등급별 필수 검증 완료'),
+          count: '1건',
           columns: ['항목', '확인한 값', '판정'],
           rows: [
             [{ text: 'ASIL 등급' }, { text: feature.asil || '-' }, judgedCell(gate)],
-            [{ text: '상위 요구사항' }, { text: requirements.length ? requirements.map((row) => row.id).join(', ') : requirementId }, judgedCell(gate)],
-            [{ text: '안전·보안 검증 증적' }, evidenceCellOf(gate), judgedCell(gate)],
+          ],
+        },
+        {
+          kind: 'table',
+          title: criterionAt(1, '안전·보안 검토 근거'),
+          count: '4건',
+          columns: ['증적 항목', '확인한 값', '판정'],
+          rows: [
+            [{ text: '안전 요구 추적' }, valueCell(traceTarget), judgedCell(gate)],
+            [{ text: '안전 시험 결과' }, valueCell(fileNameOf('안전 시험')), judgedCell(gate)],
+            [{ text: '실패 시 동작 검증' }, valueCell('G4 Safe Default 강제 적용 · 안전 상태 수렴'), judgedCell(gate)],
+            [{ text: '안전·보안 검토서' }, valueCell(fileNameOf('검토서')), judgedCell(gate)],
           ],
         },
       ]
     }
     case 'G8': {
+      const targetRow: GateCell[] = [{ text: '대상 차량 사양' }, { text: spec }, judgedCell(gate)]
+      const evidenceRow: GateCell[] = [{ text: 'OTA 검증 증적' }, evidenceCellOf(gate), judgedCell(gate)]
       return [
         {
           kind: 'table',
-          title: '배포 대상·검증 증적',
-          count: '2건',
+          title: criterionAt(0, '대상 적합'),
+          count: '1건',
           columns: ['항목', '확인한 값', '판정'],
-          rows: [
-            [{ text: '대상 차량 사양' }, { text: spec }, judgedCell(gate)],
-            [{ text: 'OTA 검증 증적' }, evidenceCellOf(gate), judgedCell(gate)],
-          ],
+          rows: [targetRow],
+        },
+        {
+          kind: 'table',
+          title: criterionAt(1, '무결성 확인'),
+          count: '1건',
+          columns: ['항목', '확인한 값', '판정'],
+          rows: [evidenceRow],
+        },
+        {
+          kind: 'table',
+          title: criterionAt(2, '복구 확인'),
+          count: '1건',
+          columns: ['항목', '확인한 값', '판정'],
+          rows: [[{ text: 'Rollback 준비' }, evidenceCellOf(gate), judgedCell(gate)]],
         },
       ]
     }
     case 'G9': {
+      const evidenceRow: GateCell[] = [{ text: '운영·감사 증적' }, evidenceCellOf(gate), judgedCell(gate)]
       return [
         {
           kind: 'table',
-          title: '운영 준비 증적',
-          count: '3건',
+          title: criterionAt(0, '감사 기록 완결성'),
+          count: '1건',
           columns: ['항목', '확인한 값', '판정'],
-          rows: [
-            [{ text: '판정 역할' }, { text: gate.judgeRole || '-' }, judgedCell(gate)],
-            [{ text: '판정 시각' }, { text: formatGateDate(gate.judgedAt) }, judgedCell(gate)],
-            [{ text: '운영·감사 증적' }, evidenceCellOf(gate), judgedCell(gate)],
-          ],
+          rows: [evidenceRow],
+        },
+        {
+          kind: 'table',
+          title: criterionAt(1, '운영 대응 준비'),
+          count: '1건',
+          columns: ['항목', '확인한 값', '판정'],
+          rows: [[{ text: '운영 대응 준비' }, evidenceCellOf(gate), judgedCell(gate)]],
         },
       ]
     }
@@ -855,7 +932,7 @@ const summaryRowsFor = (feature: WorkspaceFeature, gate: GateView): { label: str
     case 'G5':
       return [
         { label: '연결 요구사항', value: `${requirements.length}건` },
-        { label: 'HW/SW Function', value: `${sw.length}건` },
+        { label: 'HW/SW 형상', value: `${new Set(sw.map((row) => row.controllerPartNo).filter(Boolean)).size + sw.length}건` },
         { label: '시험 증거', value: evidence },
         { label: '판정 기준 확인', value: criteria },
       ]
@@ -868,7 +945,6 @@ const summaryRowsFor = (feature: WorkspaceFeature, gate: GateView): { label: str
     case 'G7':
       return [
         { label: 'ASIL 등급', value: feature.asil || '-' },
-        { label: '연결 요구사항', value: `${requirements.length}건` },
         { label: '검증 증적', value: evidence },
         { label: '판정 기준 확인', value: criteria },
       ]
@@ -973,7 +1049,12 @@ function GateDetail({ bucket, feature, run, onOpenEvidence, onEditFeature }: {
 function GateReviewPanel({ bucket, feature }: { bucket: GateBucket; feature: WorkspaceFeature }) {
   const gate = bucket.latest
   const summary = summaryRowsFor(feature, gate)
-  const passConditions = GATE_PASS_CONDITIONS[gate.gateId] ?? [GATE_CRITERIA[gate.gateId] ?? '판정 기준 없음']
+  // 판정이 끝난 Gate는 실제 판정 근거(basisItems)와 같은 기준 목록을 보여 주고,
+  // 아직 판정 전이면 사양서 기준(GATE_PASS_CONDITIONS)을 보여 준다.
+  // 요약의 '판정 기준 확인 N/M'도 같은 목록에서 계산해 건수가 어긋나지 않게 한다.
+  const passConditions = gate.basisItems?.length
+    ? expandBasisItems(gate.basisItems).map((item) => item.criterion)
+    : GATE_PASS_CONDITIONS[gate.gateId] ?? [GATE_CRITERIA[gate.gateId] ?? '판정 기준 없음']
   const failConditions = GATE_FAIL_CONDITIONS[gate.gateId] ?? ['판정 기준 미충족', '증적 누락']
 
   return (

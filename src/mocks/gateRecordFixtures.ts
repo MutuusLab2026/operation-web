@@ -1,4 +1,5 @@
 import { gateRecordRows, type GateBasisItem, type GateRecord } from './gateRecordDataset'
+import { requiredPropertyLabels, requiredPropertyRows } from '../domain/gateProperties'
 import { DEMO_FEATURE_ID } from './registryFixtures'
 
 export const APPROVAL_GATE_IDS = ['G1', 'G2', 'G3'] as const
@@ -114,8 +115,9 @@ export type GateBasisContext = {
 const requirementsFrom = (context: GateBasisContext) =>
   (context.requirementId ?? '').split(',').map((id) => id.trim()).filter(Boolean)
 
-const requiredFeatureFields = (context: GateBasisContext) =>
-  [context.name, context.description, context.requirementId, context.country, context.vehicleModel, context.trim, context.owner, context.asil].filter(Boolean)
+// G1 판정 기준과 Gate 상세의 속성 표가 같은 목록을 쓰도록 domain/gateProperties에서 계산한다.
+const filledRequiredProperties = (context: GateBasisContext) =>
+  requiredPropertyRows(context).filter((row) => row.filled)
 
 const vehicleSpecComplete = (context: GateBasisContext) =>
   Boolean(context.country && context.vehicleModel && context.trim)
@@ -123,7 +125,7 @@ const vehicleSpecComplete = (context: GateBasisContext) =>
 // 승인 요청 후 G1~G3는 요청 시점의 Registry 입력값으로 판정한다.
 // UPG-VC처럼 승인 근거가 없으면 PASS가 아니라 FAIL이 된다.
 const attributeGatePasses = (gateId: string, context: GateBasisContext) => {
-  if (gateId === 'G1') return requiredFeatureFields(context).length === 8
+  if (gateId === 'G1') return Boolean(context.owner) && filledRequiredProperties(context).length === requiredPropertyRows(context).length
   if (gateId === 'G2') return requirementsFrom(context).length > 0
   if (gateId === 'G3') return vehicleSpecComplete(context) && (context.hwVcs ?? []).some((row) => Boolean(row.upgVc))
   return false
@@ -132,11 +134,13 @@ const attributeGatePasses = (gateId: string, context: GateBasisContext) => {
 // 판정 근거는 Gate 기준 문구와 1:1로 맞춰, 이 Feature의 실제 입력값을 보여 준다.
 export const basisItemsFor = (featureId: string, version: string, gateId: string, context: GateBasisContext): GateBasisItem[] => {
   if (gateId === 'G1') {
-    const filled = requiredFeatureFields(context).length
+    const rows = requiredPropertyRows(context)
+    const filled = rows.filter((row) => row.filled).length
+    const required = `${filled}/${rows.length}건`
     return [
       { criterion: 'Feature ID + Version 유일', value: `${featureId} · ${version}`, pass: '중복 0건' },
       { criterion: 'Owner 지정', value: context.owner || '-', ...(context.owner ? { pass: '지정 완료' } : { warning: '미지정' }) },
-      { criterion: '필수 속성 입력 완료', value: '명칭·설명·Requirement·국가·차종·트림·Owner·ASIL', ...(filled === 8 ? { pass: '8/8건' } : { warning: `${filled}/8건` }) },
+      { criterion: '필수 속성 입력 완료', value: requiredPropertyLabels, ...(filled === rows.length ? { pass: required } : { warning: required }) },
     ]
   }
   if (gateId === 'G2') {
