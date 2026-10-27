@@ -35,7 +35,7 @@
 .cl-table { table-layout: fixed; }
 .cl-col-step { width: 250px; }
 .cl-col-criterion { width: auto; }
-.cl-col-owner { width: 180px; }
+.cl-col-owner { width: 205px; }
 .cl-col-date { width: 110px; }
 .cl-col-status { width: 80px; }
 
@@ -45,6 +45,8 @@
 .cl-status-pill.is-developing { background: #e8f1ff; color: #1d5bbf; }
 .cl-status-pill.is-verified { background: #e9f7ef; color: #1e7a4a; }
 .cl-status-pill.is-released { background: #e8f7ee; color: #1e9e57; }
+.cl-status-pill.is-deprecated { background: #fff2dc; color: #b26a00; }
+.cl-status-pill.is-retired { background: #f2f4f7; color: #667085; }
 .cl-status-pill.is-default { background: #f2f4f7; color: #667085; }
 
 @media (max-width: 1180px) {
