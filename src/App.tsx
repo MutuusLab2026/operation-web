@@ -395,7 +395,8 @@ function App() {
     if (rawRoute.name === 'catalog-lifecycle' && !catalogs.some((entry) => entry.id === rawRoute.id)) {
       return rawRoute.from === 'approval' ? { name: 'my-approval' } : { name: 'catalog-list' }
     }
-    if ((rawRoute.name === 'bom-detail' || rawRoute.name === 'bom-lifecycle') && !allBom.some((entry) => entry.baselineId === rawRoute.baselineId)) return { name: 'bom-list' }
+    if ((rawRoute.name === 'bom-detail' || rawRoute.name === 'bom-lifecycle' || rawRoute.name === 'bom-gate') && !allBom.some((entry) => entry.baselineId === rawRoute.baselineId)) return { name: 'bom-list' }
+    if (rawRoute.name === 'bom-gate' && !ALL_GATE_IDS.includes(rawRoute.gateId as (typeof ALL_GATE_IDS)[number])) return { name: 'bom-lifecycle', baselineId: rawRoute.baselineId }
     if (rawRoute.name === 'policy-detail' && !policies.some((entry) => entry.id === rawRoute.id)) return { name: 'policy-list' }
     if (rawRoute.name === 'kill-detail' && !killState.items.some((entry) => entry.key === rawRoute.anomalyKey)) return { name: 'kill-main' }
     if (rawRoute.name === 'approval-detail' && !syncing && !registryItems.some((entry) => entry.key === rawRoute.key && entry.lifecycle === 'PROPOSED' && hasApprovalRequest('FEAT', rawRoute.key))) return { name: 'my-approval' }
@@ -790,6 +791,32 @@ function App() {
             onBack={back}
             onOpenList={() => go({ name: 'bom-list' })}
             onOpenDetail={back}
+            onOpenGateDetail={(gateId) => go({ name: 'bom-gate', baselineId: route.baselineId, gateId })}
+          />
+        ) : null
+      }
+      case 'bom-gate': {
+        const item = allBom.find((entry) => entry.baselineId === route.baselineId)
+        const registryItem = registryItems.find((entry) => entry.featureId === item?.featureId && entry.version === item?.version)
+        return item ? (
+          <LifecycleGateWorkspace
+            key={`${item.baselineId}:${route.gateId}`}
+            mode="registry"
+            initialGateId={route.gateId}
+            listLabel="BOM"
+            detailLabel="BOM 상세"
+            backLabel="Lifecycle history"
+            feature={{
+              ...toBomLifecycleFeature(item, registryItems),
+              baselineId: item.baselineId,
+              registrant: registryItem?.registrant,
+              registrantTeam: FEATURE_USER.team,
+              approver: registryItem?.approver,
+            }}
+            requestedAt={registryItem ? requestedOn('FEAT', registryItem.key) : undefined}
+            onBack={() => go({ name: 'bom-lifecycle', baselineId: item.baselineId })}
+            onOpenList={() => go({ name: 'bom-list' })}
+            onOpenDetail={() => go({ name: 'bom-detail', baselineId: item.baselineId })}
           />
         ) : null
       }
