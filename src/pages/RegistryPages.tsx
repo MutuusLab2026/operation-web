@@ -18,6 +18,7 @@ import { bomItems } from '../mocks/bomFixtures'
 import { swCandidates, upgPartName, vcCandidates } from '../mocks/figmaFixtures'
 import RequirementLinkPicker, { RequirementLinkSummary } from '../components/RequirementLinkPicker'
 import FeatureSearchSelect from '../components/FeatureSearchSelect'
+import InfoTooltip from '../components/InfoTooltip'
 import { registryRelationTargets, registryScopeById } from '../mocks/registryFixtures'
 
 const uniqueSorted = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b))
@@ -643,7 +644,7 @@ function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialD
           <div className="ctl"><input className="fp-input" disabled={!permissions.definition} value={draft.name} onChange={(event) => update('name', event.target.value)} placeholder="Feature 명을 입력해주세요" /></div>
           <div className="lab is-required">Owner</div>
           <div className="ctl"><input className="fp-input" disabled value={draft.owner} aria-label="Owner" /></div>
-          <div className="lab is-required">ASIL</div>
+          <div className="lab is-required has-info">ASIL 등급<InfoTooltip label="ASIL 등급">ASIL은 기능안전·보안 담당자와 협의 후 확정합니다.<br />최초 등록 시에는 협의를 위한 제안 등급을 선택하세요.</InfoTooltip></div>
           <div className="ctl"><select className="fp-select" disabled={!permissions.asil} value={draft.asil} onChange={(event) => update('asil', event.target.value)}><option value="">등급을 선택해주세요</option>{ASIL_OPTIONS.map((value) => <option key={value}>{value}</option>)}</select></div>
           <div className="lab is-required">설명</div>
           <div className="ctl span3"><input className="fp-input" disabled={!permissions.definition} value={draft.description} onChange={(event) => update('description', event.target.value)} placeholder="Feature에 대한 설명을 입력해주세요" /></div>
