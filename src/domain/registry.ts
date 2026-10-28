@@ -104,6 +104,41 @@ export const isRegistryDraftReady = (draft: RegistryDraft) =>
       && draft.trim,
   )
 
+// 의존 관계는 같은 적용 범위(국가·차종·트림)의 Feature끼리만 맺는다.
+export type RegistryScope = Pick<RegistryDraft, 'country' | 'vehicleModel' | 'trim'>
+
+export const registryScopeText = (scope: RegistryScope) =>
+  [scope.country, scope.vehicleModel, scope.trim].filter(Boolean).join(' · ')
+
+export const isFeatureInRegistryScope = (feature: RegistryScope, scope: RegistryScope) => Boolean(
+  scope.country
+  && scope.vehicleModel
+  && scope.trim
+  && feature.country === scope.country
+  && feature.vehicleModel === scope.vehicleModel
+  && feature.trim === scope.trim,
+)
+
+export type RegistryRelationScopeViolation = {
+  index: number
+  relation: RegistryRelation
+  targetScope: RegistryScope
+}
+
+// 저장 직전 재검증용. 대상 Feature의 적용 범위를 알 수 없으면 기존 데이터를 깨지 않도록 통과시킨다.
+export const findRegistryRelationScopeViolations = (
+  relations: RegistryRelation[],
+  scope: RegistryScope,
+  scopeOf: (featureId: string) => RegistryScope | undefined,
+) => {
+  const violations: RegistryRelationScopeViolation[] = []
+  relations.forEach((relation, index) => {
+    const targetScope = scopeOf(relation.targetFeatureId)
+    if (targetScope && !isFeatureInRegistryScope(targetScope, scope)) violations.push({ index, relation, targetScope })
+  })
+  return violations
+}
+
 // 새 Feature의 ID는 데이터셋과 등록된 항목의 가장 큰 번호 다음 값을 쓴다. (FEAT-{5자리 숫자})
 export const getNextFeatureId = (existingIds: string[]) => {
   const max = existingIds.reduce((current, id) => {

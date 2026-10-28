@@ -775,6 +775,11 @@
 .rg-relation-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .rg-relations-empty { color: #90a3bf; font-size: 14px; }
 .rg-relations .fp-add-relation { align-self: flex-start; margin-top: 0; padding-left: 16px; }
+.rg-relations-hint { color: #90a3bf; font-size: 14px; }
+/* 적용 범위(국가·차종·트림)가 달라진 의존 관계는 붉게 표시하고 저장을 막는다. */
+.rg-relation-row.is-invalid .fs-trigger { border-color: #e7b4b4; background: #fdf7f7; }
+.rg-relation-error { flex-basis: 100%; color: #c0504d; font-size: 13px; }
+.rg-form-blocker { margin: 18px 0 0; color: #c0504d; font-size: 13px; text-align: center; }
 .alm-picker { position: relative; }
 .alm-trigger { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 420px; max-width: 100%; height: 40px; padding: 0 14px; border: 1px solid var(--fp-line); border-radius: 6px; background: #fff; color: var(--fp-light); font-size: 14px; cursor: pointer; }
 .alm-trigger[aria-expanded="true"] { border-color: var(--fp-primary); }

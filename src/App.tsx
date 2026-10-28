@@ -16,7 +16,7 @@ import {
 } from './domain/catalog'
 import type { KillSwitchState } from './domain/killSwitch'
 import { policySegmentsForCatalog, type Policy } from './domain/policy'
-import { getNextFeatureId, registryEditPermissions, type RegistryDraft, type RegistryItem } from './domain/registry'
+import { findRegistryRelationScopeViolations, getNextFeatureId, registryEditPermissions, type RegistryDraft, type RegistryItem } from './domain/registry'
 import { HOME_MENU_BY_ROLE, canAccessMenu, menuOfRoute, roleForRoute, type MenuKey, type RoleKey } from './domain/navigation'
 import type { RecentApproval } from './domain/approvalHistory'
 import { bomItems } from './mocks/bomFixtures'
@@ -24,7 +24,7 @@ import { CATALOG_OWNER, DEMO_CATALOG_ID, createEmptyCatalog, initialCatalogs } f
 import { createInitialKillSwitchState } from './mocks/killSwitchFixtures'
 import { nowText, todayText, toDotDate } from './domain/demoClock'
 import { POLICY_APPROVER, createInitialPolicies } from './mocks/policyFixtures'
-import { DEMO_BASELINE_ID, DEMO_FEATURE_ID, DEMO_FEATURE_NAME, REGISTRANT, REGISTRY_APPROVER, createInitialRegistryItems, datasetFeatureIds, initialFeatureIds } from './mocks/registryFixtures'
+import { DEMO_BASELINE_ID, DEMO_FEATURE_ID, DEMO_FEATURE_NAME, REGISTRANT, REGISTRY_APPROVER, createInitialRegistryItems, datasetFeatureIds, initialFeatureIds, registryScopeById } from './mocks/registryFixtures'
 import { BomDetailPage, BomListPage } from './pages/BomPages'
 import { CatalogApprovalView, CatalogWorkspacePage } from './pages/CatalogPages'
 import { CatalogLifecycleHistoryPage } from './components/CatalogLifecycleHistory'
@@ -435,6 +435,12 @@ function App() {
   }, [routePath])
 
   const submitRegistry = (draft: RegistryDraft) => {
+    // 저장 시에도 적용 범위를 다시 확인한다(화면에서 한 번 막지만 저장 경로에서도 한 번 더 거른다).
+    const violations = findRegistryRelationScopeViolations(draft.relations, draft, (id) => registryScopeById.get(toFeatureId(id)))
+    if (violations.length) {
+      setNotice(`적용 범위가 다른 Feature와 연결된 의존 관계가 있어 저장하지 않았습니다. (${violations.length}건)`)
+      return
+    }
     const item: RegistryItem = {
       key: `REG-${String(registryItems.length + 1).padStart(3, '0')}`,
       // 처음 등록하는 1건은 시나리오의 ID, 그다음부터는 가장 큰 번호 다음 값
@@ -472,6 +478,12 @@ function App() {
   const submitRegistryEdit = (key: string, draft: RegistryDraft) => {
     const target = registryItems.find((entry) => entry.key === key)
     if (!target) return
+    // 저장 시에도 적용 범위를 다시 확인한다(화면에서 한 번 막지만 저장 경로에서도 한 번 더 거른다).
+    const violations = findRegistryRelationScopeViolations(draft.relations, draft, (id) => registryScopeById.get(toFeatureId(id)))
+    if (violations.length) {
+      setNotice(`적용 범위가 다른 Feature와 연결된 의존 관계가 있어 저장하지 않았습니다. (${violations.length}건)`)
+      return
+    }
     const permissions = registryEditPermissions(target.lifecycle)
     const updated: RegistryItem = {
       ...target,
@@ -719,7 +731,7 @@ function App() {
       }
       case 'registry-edit': {
         const item = registryItems.find((entry) => entry.key === route.key)
-        return item ? <RegistryEditPage key={item.key} item={item} onBack={() => go({ name: 'registry-detail', key: item.key })} onSubmit={(draft) => submitRegistryEdit(item.key, draft)} /> : null
+        return item ? <RegistryEditPage key={item.key} item={item} notice={notice} onCloseNotice={() => setNotice('')} onBack={() => go({ name: 'registry-detail', key: item.key })} onSubmit={(draft) => submitRegistryEdit(item.key, draft)} /> : null
       }
       case 'registry-lifecycle': {
         const item = registryItems.find((entry) => entry.key === route.key)
@@ -753,7 +765,7 @@ function App() {
         ) : null
       }
       case 'registry-register':
-        return <RegistryRegisterPage onBack={() => go({ name: 'registry-list' })} onSubmit={submitRegistry} />
+        return <RegistryRegisterPage notice={notice} onCloseNotice={() => setNotice('')} onBack={() => go({ name: 'registry-list' })} onSubmit={submitRegistry} />
       case 'bom-list':
         return <BomListPage items={allBom} teams={registryItems.map((item) => item.owner)} filters={bomFilters} onFiltersChange={setBomFilters} onOpen={(baselineId) => go({ name: 'bom-detail', baselineId })} />
       case 'bom-detail': {

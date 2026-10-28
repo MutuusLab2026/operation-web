@@ -4,18 +4,19 @@ import { SearchGlyph, TagChips } from './ui'
 
 // Feature 하나를 검색해 고르는 칸(Registry 등록의 의존 관계 대상 등).
 // Catalog `Feature 불러오기` 팝업과 같은 기준(Feature ID·명칭·Tag)으로 찾고, 행을 누르면 그 Feature ID가 선택된다.
-export default function FeatureSearchSelect({ value, features, onChange, placeholder = '대상 Feature를 검색해 선택해주세요', excludeIds = [], disabled = false }: {
+export default function FeatureSearchSelect({ value, features, onChange, placeholder = '대상 Feature를 검색해 선택해주세요', excludeIds = [], disabled = false, selectedFeature }: {
   value: string // 선택한 Feature ID(없으면 '')
   features: Feature[]
   onChange: (featureId: string) => void
   placeholder?: string
   excludeIds?: string[] // 고를 수 없게 뺄 Feature(예: 이미 다른 행에서 고른 대상)
   disabled?: boolean
+  selectedFeature?: Feature // 후보 목록에 없더라도 이미 선택된 Feature를 보여 준다(적용 범위가 달라 후보에서 빠진 경우)
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const wrapRef = useRef<HTMLDivElement>(null)
-  const selected = features.find((feature) => feature.id === value)
+  const selected = features.find((feature) => feature.id === value) ?? (selectedFeature?.id === value ? selectedFeature : undefined)
 
   useEffect(() => {
     if (!open) return
