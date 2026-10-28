@@ -127,7 +127,7 @@
 }
 
 .car-status-warn {
-  color: #b7791f;
+  color: #c0504d;
 }
 
 .car-status-pass {
@@ -201,7 +201,7 @@
 .car-relation-note {
   display: block;
   margin-top: 3px;
-  color: #b7791f;
+  color: #8a94a6;
   font-size: 12px;
   font-weight: 500;
   line-height: 1.45;
@@ -320,10 +320,9 @@
 
 .car-approval-warning {
   margin: 0;
-  padding: 11px 12px;
-  border-radius: 8px;
-  background: #fff8e8;
-  color: #b7791f;
+  padding-top: 14px;
+  border-top: 1px solid #e6e9ef;
+  color: #c0504d;
   font-size: 13px;
   line-height: 1.55;
   word-break: keep-all;

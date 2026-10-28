@@ -119,7 +119,7 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
                       const statusTone = basis.pass
                         ? 'far-status--pass'
                         : basis.warning
-                          ? 'far-status--warning'
+                          ? 'far-status--fail'
                           : 'far-status--muted'
 
                       return (
@@ -172,7 +172,8 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
                 <ul className="far-change__blockers-list">
                   {approvalBlockers.map(({ gate, reason }) => (
                     <li key={gate.gateId}>
-                      Gate {Number(gate.gateId.slice(1))} {gate.gateName} · {reason}
+                      <span>Gate {Number(gate.gateId.slice(1))} {gate.gateName}</span>
+                      <b>{reason}</b>
                     </li>
                   ))}
                 </ul>
