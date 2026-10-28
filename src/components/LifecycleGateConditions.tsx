@@ -11,9 +11,9 @@ type Props = {
 }
 
 const conditionStatus = (gate: GateView) => {
-  if (gate.result === 'PASS') return { label: '통과', tone: 'far-status--pass' }
+  if (gate.result === 'PASS') return { label: 'PASS', tone: 'far-status--pass' }
   if (gate.result === '예정') return { label: '예정', tone: 'far-status--muted' }
-  return { label: '미통과', tone: 'far-status--fail' }
+  return { label: 'FAIL', tone: 'far-status--fail' }
 }
 
 // 승인 마스터와 Registry/BOM 이력 화면이 같은 전이 조건 카드를 쓰도록 맞춘다.

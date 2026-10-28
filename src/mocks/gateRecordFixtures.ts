@@ -1,6 +1,7 @@
 import { gateRecordRows, type GateBasisItem, type GateRecord } from './gateRecordDataset'
 import { requiredPropertyLabels, requiredPropertyRows } from '../domain/gateProperties'
 import { DEMO_FEATURE_ID } from './registryFixtures'
+import { upgVcScopeStatus } from './upgVcScopeFixtures'
 
 export const APPROVAL_GATE_IDS = ['G1', 'G2', 'G3'] as const
 export const ALL_GATE_IDS = ['G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8', 'G9'] as const
@@ -143,7 +144,10 @@ const vehicleSpecComplete = (context: GateBasisContext) =>
 const attributeGatePasses = (gateId: string, context: GateBasisContext) => {
   if (gateId === 'G1') return Boolean(context.owner) && filledRequiredProperties(context).length === requiredPropertyRows(context).length
   if (gateId === 'G2') return requirementsFrom(context).length > 0
-  if (gateId === 'G3') return vehicleSpecComplete(context) && (context.hwVcs ?? []).some((row) => Boolean(row.upgVc))
+  if (gateId === 'G3') {
+    const vcs = (context.hwVcs ?? []).filter((row) => Boolean(row.upgVc))
+    return vehicleSpecComplete(context) && vcs.length > 0 && vcs.every((row) => upgVcScopeStatus(row.upgVc, context) === '포함')
+  }
   return false
 }
 
@@ -170,7 +174,13 @@ export const basisItemsFor = (featureId: string, version: string, gateId: string
   }
   const spec = [context.country, context.vehicleModel, context.trim].filter(Boolean).join(' · ')
   const vcs = (context.hwVcs ?? []).map((row) => row.upgVc).filter(Boolean)
-  const missing = !vehicleSpecComplete(context) ? '차량 사양 미입력' : !vcs.length ? 'UPG-VC 미연결' : ''
+  const statuses = vcs.map((vc) => upgVcScopeStatus(vc, context))
+  const excluded = statuses.filter((status) => status === '미포함').length
+  const unknown = statuses.filter((status) => status === '확인 불가').length
+  const missing = !vehicleSpecComplete(context) ? '차량 사양 미입력'
+    : !vcs.length ? 'UPG-VC 미연결'
+      : excluded ? `UPG-VC ${excluded}건 범위 미포함`
+        : unknown ? `UPG-VC ${unknown}건 범위 확인 불가` : ''
   return [{
     criterion: '대상 차량 사양이 적용 가능한 사양 범위에 포함',
     kind: 'chip',
@@ -202,7 +212,7 @@ const demoTransitionNote = (gateId: string, passed: boolean) => {
   if (!passed) {
     if (gateId === 'G1') return 'G1 FAIL. Feature 필수 속성을 보완해야 합니다.'
     if (gateId === 'G2') return 'G2 FAIL. 상위 요구사항을 연결해야 합니다.'
-    return 'G3 FAIL. 적용 가능한 UPG-VC를 연결해야 합니다.'
+    return 'G3 FAIL. 차량 사양이 적용 범위에 포함되는 UPG-VC를 연결해야 합니다.'
   }
   if (gateId === 'G1') return 'G1 PASS. G2·G3 PASS 후 APPROVED 전이 가능.'
   if (gateId === 'G2') return 'G2 PASS. G3 PASS 후 APPROVED 전이 가능.'
