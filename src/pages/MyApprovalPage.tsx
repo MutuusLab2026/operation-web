@@ -448,7 +448,7 @@ export function BomApprovalView({ item, requestedAt, nextBaselineId, notice, onC
               <div><dt>Lifecycle</dt><dd>{item.lifecycle}</dd></div>
               <div><dt>BOM ID</dt><dd>{item.baselineId} → <b>{nextBaselineId}</b></dd></div>
             </dl>
-            <p>BOM ID를 발급하고 BOM 목록에 반영합니다. Feature Lifecycle은 변경되지 않습니다.</p>
+            <p>BOM ID를 발급하고 BOM 목록에 반영합니다. Feature Lifecycle은 변경되지 않습니다. 이 승인은 취소할 수 없습니다.</p>
           </div>
           <div className="fp-modal-actions">
             <button type="button" className="fp-btn light" onClick={() => setConfirming(false)}>취소</button>

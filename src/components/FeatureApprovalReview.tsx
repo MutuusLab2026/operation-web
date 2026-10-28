@@ -74,7 +74,7 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
         description={item.description}
         requesterName={FEATURE_USER.name}
         requesterTeam={FEATURE_USER.team}
-        owner={FEATURE_USER.team}
+        owner={item.owner}
         status={item.lifecycle}
         requestedAt={requestedAt}
         current={item.lifecycle}
@@ -100,7 +100,9 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
 
         <div className="far-gates">
           {shownGates.map((gate) => {
-            const judgedAt = formatGateDate(gate.judgedAt || requestedAt || '')
+            // 판정 전 Gate는 요청일을 판정일처럼 보여 주지 않고 `미판정`으로 표시한다.
+            const unjudged = gate.result === '예정'
+            const judgedAt = unjudged ? '미판정' : formatGateDate(gate.judgedAt || requestedAt || '')
             const basisItems = gate.basisItems ?? []
             const metaText = [judgedAt === '-' ? '' : judgedAt, gate.judgeRole].filter(Boolean).join(' · ')
 
@@ -202,9 +204,14 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
       {confirming && (
         <Modal title="Lifecycle 변경" small onClose={() => setConfirming(false)}>
           <div className="far-confirm">
+            <dl className="far-confirm__list">
+              <div><dt>Feature</dt><dd>{item.featureId} {item.name} <span>v {item.version}</span></dd></div>
+              <div><dt>현재 상태</dt><dd>{item.lifecycle}</dd></div>
+              <div><dt>Gate 결과</dt><dd>{gates.filter((gate) => ['G1', 'G2', 'G3'].includes(gate.gateId)).map((gate) => `${gate.gateId} ${gate.result === 'PASS' ? 'PASS' : 'FAIL'}`).join(' · ')}</dd></div>
+            </dl>
             <p className="far-confirm__body">
-              PROPOSED에서 APPROVED로 변경하시겠습니까?<br />
-              확인 후 변경은 불가능합니다.
+              승인 시 PROPOSED → APPROVED로 상태가 변경됩니다.<br />
+              이 승인은 취소할 수 없습니다.
             </p>
             <button
               type="button"

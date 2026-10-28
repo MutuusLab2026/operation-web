@@ -239,7 +239,12 @@ export function CatalogApprovalReview({ catalog, requestedAt, features, onOpenDe
       {confirming && (
         <Modal title="Lifecycle 변경" small onClose={() => setConfirming(false)}>
           <div className="car-modal-body">
-            <p className="car-modal-copy">PROPOSED에서 APPROVED로 변경하시겠습니까? 확인 후 변경은 불가능합니다.</p>
+            <dl className="car-modal-list">
+              <div><dt>상품</dt><dd>{catalog.id} {catalog.name} <span>v {catalog.version}</span></dd></div>
+              <div><dt>현재 상태</dt><dd>{catalog.lifecycle}</dd></div>
+              <div><dt>검증 결과</dt><dd>구성 Feature {features.length}건 · 의존관계 {relationOk ? '통과' : '확인 필요'}</dd></div>
+            </dl>
+            <p className="car-modal-copy">승인 시 PROPOSED → APPROVED로 상태가 변경됩니다.<br />이 승인은 취소할 수 없습니다.</p>
             <button
               type="button"
               className="car-modal-confirm"

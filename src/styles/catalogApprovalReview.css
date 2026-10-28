@@ -360,6 +360,36 @@
   padding: 4px 2px 0;
 }
 
+.car-modal-list {
+  margin: 4px 0 16px;
+  border-top: 1px solid #edf0f5;
+}
+
+.car-modal-list div {
+  display: flex;
+  gap: 16px;
+  padding: 11px 4px;
+  border-bottom: 1px solid #edf0f5;
+  font-size: 14px;
+}
+
+.car-modal-list dt {
+  width: 80px;
+  flex: none;
+  color: #596780;
+}
+
+.car-modal-list dd {
+  margin: 0;
+  color: #0f172a;
+}
+
+.car-modal-list dd span {
+  margin-left: 4px;
+  color: #8a94a6;
+  font-size: 12px;
+}
+
 .car-modal-copy {
   margin: 8px 0 28px;
   color: #0f172a;
