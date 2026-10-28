@@ -20,7 +20,7 @@ import RequirementLinkPicker, { RequirementLinkSummary } from '../components/Req
 import FeatureSearchSelect from '../components/FeatureSearchSelect'
 import { FEATURE_USER } from '../mocks/userFixtures'
 import InfoTooltip from '../components/InfoTooltip'
-import { registryRelationTargets, registryScopeById } from '../mocks/registryFixtures'
+import { REGISTRY_APPROVER, registryRelationTargets, registryScopeById } from '../mocks/registryFixtures'
 
 const uniqueSorted = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b))
 const ASIL_OPTIONS = ['QM', 'A', 'B', 'C', 'D']
@@ -135,11 +135,13 @@ export function RegistryListPage({ items, notice, onCloseNotice, onOpen, onRegis
 
 // ---------- 상세 ----------
 // MY APPROVAL의 승인하기는 같은 상세 화면 위에 승인 패널(`topPanel`)을 붙이고 경로 표시만 바꿔 쓴다.
-export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequestApproval, onEdit, onOpenLifecycle, crumbs, topPanel, approvalOnly = false }: {
+export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequestApproval, onRequestBom, bomRequested = false, onEdit, onOpenLifecycle, crumbs, topPanel, approvalOnly = false }: {
   item: RegistryItem
   notice: string
   onCloseNotice: () => void
   onBack: () => void
+  onRequestBom?: () => void // 정의 승인(APPROVED) 뒤 BOM ID가 없을 때의 `BOM 요청`: 승인자(박승인)에게 BOM 승인을 요청한다
+  bomRequested?: boolean // 이미 BOM 요청을 보냈으면 버튼을 비활성(`BOM 요청됨`)으로 둔다
   onRequestApproval?: () => void // PROPOSED의 `승인 요청`: 승인자 시점의 승인하기 화면으로 넘어간다. 없으면 버튼을 보이지 않는다
   onEdit?: () => void // Registry 수정 화면으로 넘어간다. 수정 가능 범위는 Lifecycle에 따라 달라진다.
   onOpenLifecycle?: () => void // Lifecycle history 확인 링크. 승인 화면(MY APPROVAL)에서는 감춘다
@@ -173,10 +175,11 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
           <p className="fp-detail-name">{item.name}</p>
           <p className="fp-detail-desc">{item.description}</p>
         </div>
-        {(onEdit || (onRequestApproval && item.lifecycle === 'PROPOSED')) && (
+        {(onEdit || (onRequestApproval && item.lifecycle === 'PROPOSED') || onRequestBom) && (
           <div className="fp-detail-actions">
             {onEdit && <button type="button" className="fp-btn light" onClick={onEdit}>Feature 정보 수정</button>}
             {onRequestApproval && item.lifecycle === 'PROPOSED' && <button type="button" className="fp-btn primary" onClick={() => setConfirmingRequest(true)}>승인 요청</button>}
+            {onRequestBom && <button type="button" className="fp-btn primary" disabled={bomRequested} onClick={() => setConfirmingRequest(true)}>{bomRequested ? 'BOM 요청됨' : 'BOM 요청'}</button>}
           </div>
         )}
       </div>
@@ -259,12 +262,12 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
           </table>
         )}
       </section>
-      {confirmingRequest && onRequestApproval && (
-        <Modal title="승인 요청" small onClose={() => setConfirmingRequest(false)}>
-          <p className="rg-request-text"><b>{item.approver}</b>님에게 <b>{item.name}</b>({item.featureId}) 승인 요청을 보내시겠습니까?</p>
+      {confirmingRequest && (onRequestApproval || onRequestBom) && (
+        <Modal title={item.lifecycle === 'PROPOSED' ? '승인 요청' : 'BOM 요청'} small onClose={() => setConfirmingRequest(false)}>
+          <p className="rg-request-text"><b>{item.lifecycle === 'PROPOSED' ? item.approver : REGISTRY_APPROVER}</b>님에게 <b>{item.name}</b>({item.featureId}) {item.lifecycle === 'PROPOSED' ? '승인' : 'BOM 승인'} 요청을 보내시겠습니까?</p>
           <div className="fp-modal-actions">
             <button type="button" className="fp-btn light" onClick={() => setConfirmingRequest(false)}>취소</button>
-            <button type="button" className="fp-btn primary" onClick={() => { setConfirmingRequest(false); onRequestApproval() }}>확인</button>
+            <button type="button" className="fp-btn primary" onClick={() => { setConfirmingRequest(false); if (item.lifecycle === 'PROPOSED') onRequestApproval?.(); else onRequestBom?.() }}>확인</button>
           </div>
         </Modal>
       )}

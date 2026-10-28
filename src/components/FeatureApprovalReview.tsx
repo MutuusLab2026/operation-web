@@ -21,9 +21,10 @@ const criterionLabel = (criterion: string) => CRITERION_LABELS[criterion] ?? cri
 
 // variant 'bom': 정의 승인 뒤 BOM ID를 발급하는 BOM 승인. Lifecycle 승인과 같은 구성이고,
 // 오른쪽 카드가 `BOM 등록`이며 Gate 이력 아래에 Lifecycle 이력이 더 있고 확인 창이 BOM ID 발급 내용을 보인다.
-export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDetail, onApprove, variant = 'lifecycle', nextBaselineId = '' }: {
+export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDetail, onApprove, variant = 'lifecycle', nextBaselineId = '', summaryRequestedAt }: {
   item: RegistryItem
   requestedAt?: string
+  summaryRequestedAt?: string // 요약 헤더의 요청일(BOM 승인은 BOM 요청일)
   gates: GateView[]
   onOpenGateDetail?: (gateId: string) => void
   onApprove: () => void
@@ -83,7 +84,7 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
         requesterTeam={FEATURE_USER.team}
         owner={item.owner}
         status={item.lifecycle}
-        requestedAt={bom ? requestedAt ?? item.registeredAt : requestedAt}
+        requestedAt={bom ? summaryRequestedAt ?? requestedAt ?? item.registeredAt : requestedAt}
         current={item.lifecycle}
         target={proposed ? 'APPROVED' : undefined}
         selectedStage={shownState}
