@@ -743,6 +743,18 @@
 .fp-user-menu .fp-submenu-trigger.on { background: var(--fp-bg); }
 .fp-user-menu.fp-submenu { top: -7px; right: 100%; }
 
+/* 계정 변경: 프로필 색과 이름·팀을 함께 보여 주는 목록 */
+.fp-user-menu.fp-accounts { min-width: 252px; }
+.fp-accounts button { display: flex; align-items: center; gap: 10px; padding: 8px 10px; }
+.fp-accounts .fp-avatar { width: 28px; height: 28px; flex: none; font-size: 12px; }
+.fp-account-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+.fp-account-text b { font-size: 13px; font-weight: 600; color: var(--fp-text); white-space: nowrap; }
+.fp-account-text > span { font-size: 11px; color: var(--fp-muted); white-space: nowrap; }
+.fp-accounts button:hover { background: var(--fp-bg); }
+.fp-accounts button.current, .fp-accounts button.current:hover { background: var(--fp-primary-soft); }
+.fp-accounts button.current b { color: var(--fp-primary); }
+.fp-accounts button.current::after { content: '✓'; margin-left: auto; color: var(--fp-primary); font-weight: 700; }
+
 /* 승인하기 Gate 이름(G1 Feature Gate 등)이 들어가도록 첫 칸을 넓힌다 */
 .ma-gates:not(.wide) li { grid-template-columns: 190px 110px 22px; }
 
@@ -1168,3 +1180,11 @@
 .ma-bom-lifecycle .lgw-life-step.selectable .lgw-life-node:focus-visible { outline: 2px solid rgba(47, 110, 216, 0.45); outline-offset: 2px; }
 .ma-bom-lifecycle .lgw-life-step.selected .lgw-life-node { border-color: #2f6ed8; box-shadow: 0 0 0 4px rgba(47, 110, 216, 0.16); }
 .ma-bom-lifecycle .lgw-life-step.selected .lgw-life-title { color: #2f6ed8; font-weight: 700; }
+
+/* History & Audit: 요약 카운터와 이력 표 */
+.audit-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 22px; }
+.audit-head .fp-detail-desc { margin: 8px 0 0; }
+.audit-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+.audit-summary > div { display: flex; flex-direction: column; gap: 6px; padding: 16px 22px; background: #fff; border: 1px solid var(--fp-card-border); border-radius: 4px; }
+.audit-summary span { font-size: 13px; color: var(--fp-muted); }
+.audit-summary b { font-size: 22px; line-height: 1.2; color: var(--fp-text); }

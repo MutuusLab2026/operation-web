@@ -23,6 +23,7 @@ export type Route =
   | { name: 'ab-detail'; id: string }
   | { name: 'ab-register' }
   | { name: 'ab-console' }
+  | { name: 'audit-history' }
   | { name: 'my-approval' }
   | { name: 'approval-detail'; key: string }
   | { name: 'approval-gate'; key: string; gateId: string }
@@ -61,6 +62,7 @@ export const toPath = (route: Route): string => {
     case 'ab-detail': return `/ab-test/${encodeURIComponent(route.id)}`
     case 'ab-register': return '/ab-test/new'
     case 'ab-console': return '/ab-test/unleash'
+    case 'audit-history': return '/audit'
     case 'my-approval': return '/my-approval'
     case 'approval-detail': return `/my-approval/${encodeURIComponent(route.key)}`
     case 'approval-gate': return `/my-approval/${encodeURIComponent(route.key)}/lifecycle/${encodeURIComponent(route.gateId)}`
@@ -97,6 +99,8 @@ export const fromPath = (pathname: string): Route => {
       if (!rest) return { name: 'ab-list' }
       if (rest === 'new') return { name: 'ab-register' }
       return rest === 'unleash' ? { name: 'ab-console' } : { name: 'ab-detail', id: rest }
+    case 'audit':
+      return { name: 'audit-history' }
     case 'my-approval':
       if (rest === 'catalog' && third && fourth === 'lifecycle') return { name: 'catalog-lifecycle', id: third, from: 'approval' }
       if (rest === 'catalog' && third) return { name: 'catalog-approval', id: third }

@@ -1,83 +1,115 @@
 import { useEffect, useRef, useState } from 'react'
-import { AB_USER, FEATURE_USER, KILL_USER, POLICY_USER, PRODUCT_USER, type UserPersona } from '../mocks/userFixtures'
+import {
+  NAV_GROUPS,
+  ROLE_MENUS,
+  groupOfMenu,
+  type MenuKey,
+  type NavGroupKey,
+  type RoleKey,
+} from '../domain/navigation'
+import { USER_ACCOUNTS, type UserPersona } from '../mocks/userFixtures'
 
-export type MenuKey = 'registry' | 'bom' | 'catalog' | 'policy' | 'kill' | 'ab'
-
-const MENUS: { key: MenuKey; label: string; disabled?: boolean }[] = [
-  { key: 'registry', label: 'Registry' },
-  { key: 'bom', label: 'BOM' },
-  { key: 'catalog', label: 'Catalog' },
-  { key: 'policy', label: 'Policy' },
-  { key: 'kill', label: 'Kill Switch' },
-  { key: 'ab', label: 'A/B Test' },
-]
-
-// 화면(메뉴)별 로그인 사용자. 아바타 색으로 현재 계정이 바뀐 것을 바로 알아볼 수 있게 한다.
-const PERSONAS: Record<MenuKey, UserPersona> = {
-  registry: FEATURE_USER,
-  bom: FEATURE_USER,
-  catalog: PRODUCT_USER,
-  policy: POLICY_USER,
-  kill: KILL_USER,
-  ab: AB_USER,
-}
-
-export default function AppHeader({ active, onSelect, onResetDemo, onOpenRcSettings, onOpenUnleash, onOpenApproval, onReleaseDemoCatalog, onConfirmDemoBaseline, userLabel }: {
-  active: MenuKey | null
+export default function AppHeader({ active, role, persona, onSelect, onResetDemo, onOpenRcSettings, onOpenUnleash, onSwitchAccount }: {
+  active: MenuKey
+  role: RoleKey
+  persona: UserPersona
   onSelect: (key: MenuKey) => void
   onResetDemo: () => void
   onOpenRcSettings: () => void
   onOpenUnleash: () => void // A/B Test 정책을 저장하는 Unleash의 원본 관리 화면
-  onOpenApproval: () => void // MY APPROVAL 화면(헤더 메뉴에 넣기 전 임시 연결)
-  onConfirmDemoBaseline: () => void // 시연용 백도어: 시연 중 정의 승인한 Feature의 Baseline 확정(BOM 반영)
-  onReleaseDemoCatalog: () => void // 시연용 백도어: 시연 상품(Beginner Care Pass 1회 체험)을 APPROVED → RELEASED로 전환
-  userLabel?: string // 상단에 보이는 사용자(이름과 직급). 승인 화면에서는 그 Feature의 승인자로 바꿔 보여 준다
+  onSwitchAccount: (role: RoleKey) => void // 계정을 바꾸고 그 역할의 대표 화면으로 이동
 }) {
-  const persona = active ? PERSONAS[active] : PERSONAS.registry
-  const displayName = userLabel ?? persona.name
-  // 승인 화면은 이름만 승인자로 바꿔 보여 주므로 기존 팀 표기와 아바타 색을 유지한다.
-  const displayTeam = userLabel ? '상품 기획팀' : persona.team
-  const avatarColor = userLabel ? '#1a202c' : persona.color
+  const accessibleMenus = ROLE_MENUS[role]
+  const activeGroup = groupOfMenu(active)
+  const [openGroup, setOpenGroup] = useState<NavGroupKey | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   // 사용자 메뉴의 `설정`에 마우스를 올리면(또는 누르면) 하위 항목을 펼친다.
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const wrapRef = useRef<HTMLDivElement>(null)
+  const [accountOpen, setAccountOpen] = useState(false)
+  const navRef = useRef<HTMLElement>(null)
+  const userRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (!menuOpen) return
     const onDown = (event: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) { setMenuOpen(false); setSettingsOpen(false) }
+      const target = event.target as Node
+      if (navRef.current && !navRef.current.contains(target)) setOpenGroup(null)
+      if (userRef.current && !userRef.current.contains(target)) { setMenuOpen(false); setSettingsOpen(false); setAccountOpen(false) }
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setOpenGroup(null)
+      setMenuOpen(false)
+      setSettingsOpen(false)
+      setAccountOpen(false)
     }
     window.addEventListener('mousedown', onDown)
-    return () => window.removeEventListener('mousedown', onDown)
-  }, [menuOpen])
-  const pick = (action: () => void) => { setMenuOpen(false); setSettingsOpen(false); action() }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('mousedown', onDown)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [])
+
+  const pickMenu = (key: MenuKey) => {
+    setOpenGroup(null)
+    onSelect(key)
+  }
+  const pickUserAction = (action: () => void) => {
+    setMenuOpen(false)
+    setSettingsOpen(false)
+    setAccountOpen(false)
+    action()
+  }
 
   return (
     <header className="fp-nav">
-      <button type="button" className="fp-logo" onClick={() => onSelect('registry')}>Feature Platform</button>
-      <nav className="fp-gnb" aria-label="주 메뉴">
-        {MENUS.map((menu) => (
-          <button
-            type="button"
-            key={menu.key}
-            className={menu.key === active ? 'on' : ''}
-            disabled={menu.disabled}
-            title={menu.disabled ? 'Figma 화면이 없어 아직 제공하지 않습니다.' : undefined}
-            onClick={() => onSelect(menu.key)}
-          >
-            {menu.label}
-          </button>
-        ))}
+      <button type="button" className="fp-logo" onClick={() => accessibleMenus[0] && onSelect(accessibleMenus[0])}>Feature Platform</button>
+      <nav className="fp-gnb" aria-label="주 메뉴" ref={navRef}>
+        {NAV_GROUPS.map((group) => {
+          const items = group.items.filter((item) => accessibleMenus.includes(item.key))
+          const isOpen = openGroup === group.key
+          return (
+            <div className={`fp-gnb-group${isOpen ? ' open' : ''}`} key={group.key}>
+              <button
+                type="button"
+                className={`fp-gnb-trigger${activeGroup === group.key ? ' on' : ''}`}
+                disabled={items.length === 0}
+                title={items.length === 0 ? '현재 계정으로 접근할 수 없는 메뉴입니다.' : undefined}
+                aria-haspopup="menu"
+                aria-expanded={isOpen}
+                onClick={() => setOpenGroup((current) => current === group.key ? null : group.key)}
+              >
+                {group.label}
+              </button>
+              {isOpen && items.length > 0 && (
+                <div className="fp-gnb-menu" role="menu" aria-label={group.label}>
+                  {items.map((item) => (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      key={item.key}
+                      className={item.key === active ? 'on' : ''}
+                      onClick={() => pickMenu(item.key)}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )
+        })}
       </nav>
-      <div ref={wrapRef} style={{ position: 'relative' }}>
-        <button type="button" className="fp-user" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => { setMenuOpen((current) => !current); setSettingsOpen(false) }}>
-          <span className="fp-avatar" style={{ background: avatarColor }} aria-hidden>{displayName.slice(0, 1)}</span>
+      <div ref={userRef} style={{ position: 'relative' }}>
+        <button type="button" className="fp-user" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => { setMenuOpen((current) => !current); setSettingsOpen(false); setAccountOpen(false) }}>
+          <span className="fp-avatar" style={{ background: persona.color }} aria-hidden>{persona.name.slice(0, 1)}</span>
           <span className="fp-user-text">
-            <span className="fp-user-name" style={{ display: 'block' }}>{displayName}</span>
-            <span className="fp-user-team" style={{ display: 'block' }}>{displayTeam}</span>
+            <span className="fp-user-name" style={{ display: 'block' }}>{persona.name}</span>
+            <span className="fp-user-team" style={{ display: 'block' }}>{persona.team}</span>
           </span>
-          <span aria-hidden>⌄</span>
+          <span className={`fp-user-caret${menuOpen ? ' open' : ''}`} aria-hidden>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
+          </span>
         </button>
         {menuOpen && (
           <div className="fp-user-menu" role="menu">
@@ -87,15 +119,37 @@ export default function AppHeader({ active, onSelect, onResetDemo, onOpenRcSetti
               </button>
               {settingsOpen && (
                 <div className="fp-user-menu fp-submenu" role="menu" aria-label="설정">
-                  <button type="button" role="menuitem" onClick={() => pick(onResetDemo)}>데모 초기화</button>
-                  <button type="button" role="menuitem" onClick={() => pick(onOpenRcSettings)}>RC카 연결 설정</button>
-                  <button type="button" role="menuitem" onClick={() => pick(onOpenUnleash)}>Unleash 관리 화면</button>
+                  <button type="button" role="menuitem" onClick={() => pickUserAction(onResetDemo)}>데모 초기화</button>
+                  <button type="button" role="menuitem" onClick={() => pickUserAction(onOpenRcSettings)}>RC카 연결 설정</button>
+                  <button type="button" role="menuitem" onClick={() => pickUserAction(onOpenUnleash)}>Unleash 관리 화면</button>
                 </div>
               )}
             </div>
-            <button type="button" role="menuitem" onClick={() => pick(onOpenApproval)}>승인 마스터 바로가기</button>
-            <button type="button" role="menuitem" onClick={() => pick(onConfirmDemoBaseline)}>시연 Feature BOM ID 확정</button>
-            <button type="button" role="menuitem" onClick={() => pick(onReleaseDemoCatalog)}>시연 상품 출시 전환</button>
+            <div className="fp-submenu-wrap" onMouseEnter={() => setAccountOpen(true)} onMouseLeave={() => setAccountOpen(false)}>
+              <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={accountOpen} className={`fp-submenu-trigger${accountOpen ? ' on' : ''}`} onClick={() => setAccountOpen((current) => !current)}>
+                <span>계정 변경</span><span aria-hidden>›</span>
+              </button>
+              {accountOpen && (
+                <div className="fp-user-menu fp-submenu fp-accounts" role="menu" aria-label="계정 변경">
+                  {USER_ACCOUNTS.map(({ role: accountRole, persona: account }) => (
+                    <button
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={accountRole === role}
+                      key={accountRole}
+                      className={accountRole === role ? 'current' : ''}
+                      onClick={() => pickUserAction(() => onSwitchAccount(accountRole))}
+                    >
+                      <span className="fp-avatar" style={{ background: account.color }} aria-hidden>{account.name.slice(0, 1)}</span>
+                      <span className="fp-account-text">
+                        <b>{account.name}</b>
+                        <span>{account.team}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
