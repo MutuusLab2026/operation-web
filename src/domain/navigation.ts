@@ -2,7 +2,7 @@ import type { Route } from '../routes'
 
 export type MenuKey = 'registry' | 'bom' | 'catalog' | 'policy' | 'kill' | 'ab' | 'approvals' | 'audit-history'
 export type NavGroupKey = 'management' | 'policy' | 'audit'
-export type RoleKey = 'feature' | 'product' | 'approver' | 'policy' | 'kill' | 'ab'
+export type RoleKey = 'feature' | 'product' | 'approver' | 'policy' | 'kill' | 'ab' | 'master'
 
 export type NavItem = { key: MenuKey; label: string; group: NavGroupKey }
 export type NavGroup = { key: NavGroupKey; label: string; items: NavItem[] }
@@ -46,6 +46,8 @@ export const ROLE_MENUS: Record<RoleKey, MenuKey[]> = {
   policy: ['registry', 'bom', 'catalog', 'policy', 'ab', 'audit-history'],
   kill: ['registry', 'bom', 'catalog', 'policy', 'kill', 'audit-history'],
   ab: ['registry', 'bom', 'catalog', 'policy', 'ab', 'audit-history'],
+  // 임시 마스터 계정: 데모 확인용으로 모든 업무 화면을 연다.
+  master: ['registry', 'bom', 'catalog', 'policy', 'kill', 'ab', 'approvals', 'audit-history'],
 }
 
 export const menuOfRoute = (route: Route): MenuKey => {
@@ -91,4 +93,5 @@ export const HOME_MENU_BY_ROLE: Record<RoleKey, MenuKey> = {
   policy: 'policy',
   kill: 'kill',
   ab: 'ab',
+  master: 'registry',
 }

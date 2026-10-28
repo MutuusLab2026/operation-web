@@ -173,6 +173,8 @@ function App() {
   const [rawRoute, setRoute] = useState<Route>(() => fromPath(window.location.pathname))
   // 로그인 역할. 화면을 직접 열면 그 화면의 역할로 시작하고, GNB로 옮겨 다녀도 유지된다.
   const [role, setRole] = useState<RoleKey>(() => roleForRoute(fromPath(window.location.pathname)))
+  // 마스터 계정을 해제하면 돌아갈 직전 역할.
+  const [roleBeforeMaster, setRoleBeforeMaster] = useState<RoleKey>('feature')
   const rc = useRcCar()
   const rcLink = useRcLink()
   const [rcSettingsOpen, setRcSettingsOpen] = useState(false)
@@ -291,6 +293,18 @@ function App() {
   const switchAccount = (next: RoleKey) => {
     setRole(next)
     go(MENU_HOME[HOME_MENU_BY_ROLE[next]])
+  }
+
+  // 임시 마스터 계정: Gate 증거 등록처럼 역할이 정해진 작업을 확인할 때만 설정 메뉴에서 켜고 끈다.
+  const toggleMaster = () => {
+    if (role === 'master') {
+      const back = roleBeforeMaster
+      setRole(back)
+      if (!canAccessMenu(back, menuOfRoute(route))) go(MENU_HOME[HOME_MENU_BY_ROLE[back]])
+      return
+    }
+    setRoleBeforeMaster(role)
+    setRole('master')
   }
 
   useEffect(() => {
@@ -754,6 +768,7 @@ function App() {
           <LifecycleGateWorkspace
             key={`${item.key}:${route.gateId}`}
             mode="registry"
+            persona={PERSONA_BY_ROLE[role]}
             initialGateId={route.gateId}
             feature={toGateFeature(item)}
             requestedAt={requestedOn('FEAT', item.key)}
@@ -802,6 +817,7 @@ function App() {
           <LifecycleGateWorkspace
             key={`${item.baselineId}:${route.gateId}`}
             mode="registry"
+            persona={PERSONA_BY_ROLE[role]}
             initialGateId={route.gateId}
             listLabel="BOM"
             detailLabel="BOM 상세"
@@ -925,6 +941,7 @@ function App() {
           <LifecycleGateWorkspace
             key={`${item.key}:${route.gateId}`}
             mode="approval"
+            persona={PERSONA_BY_ROLE[role]}
             initialGateId={route.gateId}
             feature={toGateFeature(item)}
             requestedAt={requestedOn('FEAT', item.key)}
@@ -978,6 +995,7 @@ function App() {
         onOpenRcSettings={() => setRcSettingsOpen(true)}
         onOpenUnleash={() => go({ name: 'ab-console' })}
         onSwitchAccount={switchAccount}
+        onToggleMaster={toggleMaster}
       />
       <BomNavProvider value={bomNav}>{renderPage()}</BomNavProvider>
       {/* 연동을 켜 두었어도 RC카가 실제로 동작할 때만 표시한다(마지막 이벤트 결과와 5초마다 서버 응답 확인). */}

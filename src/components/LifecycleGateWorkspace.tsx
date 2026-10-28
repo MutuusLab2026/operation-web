@@ -7,8 +7,7 @@ import { Breadcrumb, Modal, TagChips } from './ui'
 import type { RequirementLink } from '../domain/requirement'
 import type { RegistryRelation, RegistrySw } from '../domain/registry'
 import { upgPartName } from '../mocks/figmaFixtures'
-import { REGISTRY_APPROVER } from '../mocks/registryFixtures'
-import { FEATURE_USER } from '../mocks/userFixtures'
+import { FEATURE_USER, type UserPersona } from '../mocks/userFixtures'
 import {
   GATE_CRITERIA,
   basisItemsFor,
@@ -965,11 +964,12 @@ const summaryRowsFor = (feature: WorkspaceFeature, gate: GateView): { label: str
   }
 }
 
-function GateDetail({ bucket, feature, run, mode, onOpenEvidence, onEditFeature, onRequestChange }: {
+function GateDetail({ bucket, feature, run, mode, persona, onOpenEvidence, onEditFeature, onRequestChange }: {
   bucket: GateBucket
   feature: WorkspaceFeature
   run?: EvidenceRun
   mode: 'registry' | 'approval'
+  persona: UserPersona
   onOpenEvidence: () => void
   onEditFeature?: () => void
   onRequestChange?: () => void
@@ -978,8 +978,9 @@ function GateDetail({ bucket, feature, run, mode, onOpenEvidence, onEditFeature,
   const sections = gateSectionsFor(feature, gate)
   const attributeGate = isAttributeGate(gate.gateId)
   // 판정 근거 등록은 그 Gate의 `판정 근거 확인 책임` 역할만 할 수 있다(Registry 화면의 사용자는 Feature 작성자).
-  const canSubmitEvidence = Boolean(FEATURE_USER.role) && gate.judgeRole === FEATURE_USER.role
-  const evidenceBlockedReason = `판정 근거 등록은 판정 근거 확인 책임(${gate.judgeRole || '-'})만 할 수 있습니다. 현재 사용자: ${FEATURE_USER.name}(${FEATURE_USER.role ?? '-'})`
+  // 판정 근거 등록은 판정 근거 확인 책임 역할만 할 수 있고, 임시 마스터 계정은 Gate와 무관하게 확인할 수 있다.
+  const canSubmitEvidence = Boolean(persona.master) || (Boolean(persona.role) && gate.judgeRole === persona.role)
+  const evidenceBlockedReason = `판정 근거 등록은 판정 근거 확인 책임(${gate.judgeRole || '-'})만 할 수 있습니다. 현재 사용자: ${persona.name}(${persona.role ?? '-'})`
 
   return (
     <section className="lgw-detail">
@@ -1096,11 +1097,12 @@ function GateReviewPanel({ bucket, feature }: { bucket: GateBucket; feature: Wor
   )
 }
 
-export function LifecycleGateWorkspace({ feature, requestedAt, initialGateId, mode = 'registry', listLabel = 'Registry', detailLabel, backLabel = 'Lifecycle · Gate', onBack, onOpenList, onOpenDetail, onEditFeature }: {
+export function LifecycleGateWorkspace({ feature, requestedAt, initialGateId, mode = 'registry', persona = FEATURE_USER, listLabel = 'Registry', detailLabel, backLabel = 'Lifecycle · Gate', onBack, onOpenList, onOpenDetail, onEditFeature }: {
   feature: WorkspaceFeature
   requestedAt?: string
   initialGateId?: string
   mode?: 'registry' | 'approval'
+  persona?: UserPersona
   listLabel?: string
   detailLabel?: string
   backLabel?: string
@@ -1127,7 +1129,7 @@ export function LifecycleGateWorkspace({ feature, requestedAt, initialGateId, mo
   })
   const [evidenceRuns, setEvidenceRuns] = useState<Record<string, EvidenceRun>>(() => cachedEvidenceRunsFor(feature.id, feature.version))
   const verificationTimers = useRef<Record<string, number>>({})
-  const submitter = mode === 'approval' ? REGISTRY_APPROVER : FEATURE_USER.name
+  const submitter = persona.name
 
   useEffect(() => {
     const timers = verificationTimers.current
@@ -1278,6 +1280,7 @@ export function LifecycleGateWorkspace({ feature, requestedAt, initialGateId, mo
             feature={feature}
             run={evidenceRuns[selected.gateId]}
             mode={mode}
+            persona={persona}
             onOpenEvidence={() => setEvidenceGateId(selected.gateId)}
             onEditFeature={onEditFeature}
             onRequestChange={() => setApprovalAction({ gateId: selected.gateId, kind: isAttributeGate(selected.gateId) ? 'change' : 'evidence', sent: false })}

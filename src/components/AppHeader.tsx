@@ -11,7 +11,7 @@ import {
 } from '../domain/navigation'
 import { USER_ACCOUNTS, type UserPersona } from '../mocks/userFixtures'
 
-export default function AppHeader({ active, role, persona, onSelect, onResetDemo, onOpenRcSettings, onOpenUnleash, onSwitchAccount }: {
+export default function AppHeader({ active, role, persona, onSelect, onResetDemo, onOpenRcSettings, onOpenUnleash, onSwitchAccount, onToggleMaster }: {
   active: MenuKey
   role: RoleKey
   persona: UserPersona
@@ -20,6 +20,7 @@ export default function AppHeader({ active, role, persona, onSelect, onResetDemo
   onOpenRcSettings: () => void
   onOpenUnleash: () => void // A/B Test 정책을 저장하는 Unleash의 원본 관리 화면
   onSwitchAccount: (role: RoleKey) => void // 계정을 바꾸고 그 역할의 대표 화면으로 이동
+  onToggleMaster: () => void // 데모 확인용 마스터 계정 전환(설정 하위)
 }) {
   const accessibleMenus = ROLE_MENUS[role]
   const activeGroup = groupOfMenu(active)
@@ -125,6 +126,10 @@ export default function AppHeader({ active, role, persona, onSelect, onResetDemo
                   <button type="button" role="menuitem" onClick={() => pickUserAction(onResetDemo)}>데모 초기화</button>
                   <button type="button" role="menuitem" onClick={() => pickUserAction(onOpenRcSettings)}>RC카 연결 설정</button>
                   <button type="button" role="menuitem" onClick={() => pickUserAction(onOpenUnleash)}>Unleash 관리 화면</button>
+                  <span className="fp-user-menu-line" aria-hidden />
+                  <button type="button" role="menuitem" onClick={() => pickUserAction(onToggleMaster)}>
+                    {role === 'master' ? '마스터 계정 해제' : '마스터 계정으로 전환'}
+                  </button>
                 </div>
               )}
             </div>
