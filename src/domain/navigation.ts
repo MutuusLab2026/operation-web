@@ -76,7 +76,10 @@ export const roleForRoute = (route: Route): RoleKey => {
   return 'feature'
 }
 
-export const canAccessMenu = (role: RoleKey, menu: MenuKey) => ROLE_MENUS[role].includes(menu)
+// 데모에서 잠시 감춰 둘 메뉴. GNB에는 회색(비활성)으로 남겨 두고 이동만 막는다.
+export const DISABLED_MENUS: MenuKey[] = ['audit-history']
+export const isMenuDisabled = (menu: MenuKey) => DISABLED_MENUS.includes(menu)
+export const canAccessMenu = (role: RoleKey, menu: MenuKey) => !isMenuDisabled(menu) && ROLE_MENUS[role].includes(menu)
 export const homeMenuForRole = (role: RoleKey) => ROLE_MENUS[role][0]
 export const menuLabel = (menu: MenuKey) => NAV_GROUPS.flatMap((group) => group.items).find((item) => item.key === menu)?.label ?? menu
 

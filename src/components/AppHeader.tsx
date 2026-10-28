@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import {
   NAV_GROUPS,
   ROLE_MENUS,
+  canAccessMenu,
   groupOfMenu,
+  isMenuDisabled,
   type MenuKey,
   type NavGroupKey,
   type RoleKey,
@@ -66,7 +68,7 @@ export default function AppHeader({ active, role, persona, onSelect, onResetDemo
       <button type="button" className="fp-logo" onClick={() => accessibleMenus[0] && onSelect(accessibleMenus[0])}>Feature Platform</button>
       <nav className="fp-gnb" aria-label="주 메뉴" ref={navRef}>
         {NAV_GROUPS.map((group) => {
-          const items = group.items.filter((item) => accessibleMenus.includes(item.key))
+          const items = group.items.filter((item) => canAccessMenu(role, item.key) || isMenuDisabled(item.key))
           const isOpen = openGroup === group.key
           return (
             <div className={`fp-gnb-group${isOpen ? ' open' : ''}`} key={group.key}>
@@ -89,6 +91,7 @@ export default function AppHeader({ active, role, persona, onSelect, onResetDemo
                       role="menuitem"
                       key={item.key}
                       className={item.key === active ? 'on' : ''}
+                      disabled={isMenuDisabled(item.key)}
                       onClick={() => pickMenu(item.key)}
                     >
                       {item.label}

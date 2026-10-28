@@ -46,6 +46,9 @@ a { color: inherit; }
 .fp-gnb-menu button { display: block; width: 100%; height: 40px; padding: 0 12px; border-radius: 4px; text-align: left; font-size: 15px; font-weight: 500; color: var(--fp-text); white-space: nowrap; }
 .fp-gnb-menu button:hover { background: var(--fp-bg); }
 .fp-gnb-menu button.on { background: var(--fp-primary-soft); color: var(--fp-primary); font-weight: 600; }
+/* 사용하지 않는 메뉴는 회색 글씨로 두고 눌리지 않게 한다. */
+.fp-gnb-menu button:disabled { background: transparent; color: #b9c2d0; cursor: default; }
+.fp-gnb-menu button:disabled:hover { background: transparent; }
 .fp-user { position: relative; display: flex; align-items: center; gap: 16px; background: none; border: 0; padding: 0; }
 .fp-avatar { width: 40px; height: 40px; border-radius: 50%; background: #1a202c; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 15px; }
 .fp-user-text { text-align: left; }
@@ -117,6 +120,8 @@ a { color: inherit; }
 .fp-btn:disabled { opacity: 1; }
 .fp-btn.primary:disabled { background: #d9dde4; color: #8b95a7; }
 .fp-btn.dark:disabled { background: #d9dde4; color: #8b95a7; }
+/* ghost 버튼도 권한이 없을 때 회색으로 보이도록 한다(예: Gate 판정 근거 등록). */
+.fp-btn.ghost:disabled { border-color: #e3e8f0; background: #f7f9fc; color: #b3bccb; }
 .fp-center-actions { display: flex; justify-content: center; margin-top: 22px; }
 .fp-center-actions .fp-btn { min-width: 194px; height: 60px; font-size: 16px; }
 .fp-plus-link { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; color: var(--fp-muted); font-size: 16px; }
