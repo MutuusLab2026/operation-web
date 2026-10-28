@@ -145,7 +145,7 @@ export function FeatureLifecycleHistoryPage({ feature, requestedAt, origin = 're
                           const statusTone = basis.pass
                             ? 'far-status--pass'
                             : basis.warning
-                              ? 'far-status--warning'
+                              ? 'far-status--fail'
                               : 'far-status--muted'
 
                           return (

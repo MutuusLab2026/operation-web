@@ -2,19 +2,24 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BomLink, Breadcrumb, FeatureBomLink, KeyValue, Modal, MultiSelectFilter, Notice, Pager, SearchGlyph, TagChips } from '../components/ui'
 import {
   createEmptyRegistryDraft,
+  findRegistryRelationScopeViolations,
+  isFeatureInRegistryScope,
   isRegistryDraftReady,
   registryEditPermissions,
+  registryScopeText,
   type RegistryDraft,
   type RegistryItem,
   type RegistryRelation,
+  type RegistryScope,
   type RegistrySw,
   type RegistryVc,
 } from '../domain/registry'
 import { bomItems } from '../mocks/bomFixtures'
-import { availableFeatures } from '../mocks/catalogFixtures'
 import { swCandidates, upgPartName, vcCandidates } from '../mocks/figmaFixtures'
 import RequirementLinkPicker, { RequirementLinkSummary } from '../components/RequirementLinkPicker'
 import FeatureSearchSelect from '../components/FeatureSearchSelect'
+import InfoTooltip from '../components/InfoTooltip'
+import { registryRelationTargets, registryScopeById } from '../mocks/registryFixtures'
 
 const uniqueSorted = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b))
 const ASIL_OPTIONS = ['QM', 'A', 'B', 'C', 'D']
@@ -22,8 +27,8 @@ const CONTROL_POINT_OPTIONS = ['Flag', 'Parameter', 'Signal', 'DTC']
 // Registry Feature 등록 화면의 Owner는 팀 고정값을 쓴다.
 const REGISTRY_OWNER = 'ADAS상품기획팀'
 const featureTagOptions = uniqueSorted(bomItems.flatMap((item) => item.tags))
-// 의존 관계 대상 후보: 데이터셋 Feature(Catalog `Feature 불러오기`와 같은 목록, ID 순)
-const relationTargets = [...availableFeatures].sort((left, right) => left.id.localeCompare(right.id))
+// 의존 관계 대상 조회(적용 범위가 달라 후보에서 빠진 대상도 ID·명칭을 보여 주기 위해 쓴다).
+const relationTargetById = new Map(registryRelationTargets.map((feature) => [feature.id, feature]))
 
 // ---------- 목록 (이전 UI 포맷: 왼쪽 Search·Lifecycle, 오른쪽 표) ----------
 const REGISTRY_PAGE_SIZE = 15
@@ -558,19 +563,21 @@ const registryEditScope = (lifecycle: string) => {
   return { editable: '없음', note: '종료된 버전은 수정할 수 없습니다. 변경이 필요하면 후속 버전을 생성합니다.' }
 }
 
-export function RegistryRegisterPage({ onBack, onSubmit }: { onBack: () => void; onSubmit: (draft: RegistryDraft) => void }) {
-  return <RegistryFeatureForm mode="register" onBack={onBack} onSubmit={onSubmit} />
+export function RegistryRegisterPage({ onBack, onSubmit, notice, onCloseNotice }: { onBack: () => void; onSubmit: (draft: RegistryDraft) => void; notice: string; onCloseNotice: () => void }) {
+  return <RegistryFeatureForm mode="register" notice={notice} onCloseNotice={onCloseNotice} onBack={onBack} onSubmit={onSubmit} />
 }
 
-export function RegistryEditPage({ item, onBack, onSubmit }: { item: RegistryItem; onBack: () => void; onSubmit: (draft: RegistryDraft) => void }) {
-  return <RegistryFeatureForm mode="edit" featureId={item.featureId} lifecycle={item.lifecycle} initialDraft={registryDraftFromItem(item)} onBack={onBack} onSubmit={onSubmit} />
+export function RegistryEditPage({ item, onBack, onSubmit, notice, onCloseNotice }: { item: RegistryItem; onBack: () => void; onSubmit: (draft: RegistryDraft) => void; notice: string; onCloseNotice: () => void }) {
+  return <RegistryFeatureForm mode="edit" notice={notice} onCloseNotice={onCloseNotice} featureId={item.featureId} lifecycle={item.lifecycle} initialDraft={registryDraftFromItem(item)} onBack={onBack} onSubmit={onSubmit} />
 }
 
-function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialDraft, onBack, onSubmit }: {
+function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialDraft, notice, onCloseNotice, onBack, onSubmit }: {
   mode: 'register' | 'edit'
   featureId?: string
   lifecycle?: string
   initialDraft?: RegistryDraft
+  notice: string
+  onCloseNotice: () => void
   onBack: () => void
   onSubmit: (draft: RegistryDraft) => void
 }) {
@@ -583,13 +590,34 @@ function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialD
   const hasEditableField = permissions.definition || permissions.asil || permissions.controlPoints || permissions.hw || permissions.sw
 
   const update = <K extends keyof RegistryDraft>(key: K, value: RegistryDraft[K]) => setDraft((current) => ({ ...current, [key]: value }))
-  const countries = useMemo(() => uniqueSorted(availableFeatures.map((feature) => feature.country)), [])
-  const vehicleModels = useMemo(() => uniqueSorted(availableFeatures.filter((feature) => !draft.country || feature.country === draft.country).map((feature) => feature.vehicleModel)), [draft.country])
-  const trims = useMemo(() => uniqueSorted(availableFeatures.filter((feature) => (!draft.country || feature.country === draft.country) && (!draft.vehicleModel || feature.vehicleModel === draft.vehicleModel)).map((feature) => feature.trim)), [draft.country, draft.vehicleModel])
+  // 적용 범위 후보는 Registry 데이터셋 전체 Feature에서 뽑는다. Catalog 목록에 없는 국가·차종·트림도 수정 화면에서 보여야 한다.
+  const countries = useMemo(() => uniqueSorted(registryRelationTargets.map((feature) => feature.country)), [])
+  const vehicleModels = useMemo(() => uniqueSorted(registryRelationTargets.filter((feature) => !draft.country || feature.country === draft.country).map((feature) => feature.vehicleModel)), [draft.country])
+  const trims = useMemo(() => uniqueSorted(registryRelationTargets.filter((feature) => (!draft.country || feature.country === draft.country) && (!draft.vehicleModel || feature.vehicleModel === draft.vehicleModel)).map((feature) => feature.trim)), [draft.country, draft.vehicleModel])
   const ready = isRegistryDraftReady(draft)
+  // 의존 관계는 같은 적용 범위(국가·차종·트림)의 Feature끼리만 맺는다.
+  const relationScope = useMemo<RegistryScope>(
+    () => ({ country: draft.country, vehicleModel: draft.vehicleModel, trim: draft.trim }),
+    [draft.country, draft.vehicleModel, draft.trim],
+  )
+  const scopeReady = Boolean(relationScope.country && relationScope.vehicleModel && relationScope.trim)
+  const scopedRelationTargets = useMemo(
+    () => (scopeReady ? registryRelationTargets.filter((feature) => isFeatureInRegistryScope(feature, relationScope)) : []),
+    [relationScope, scopeReady],
+  )
+  const relationIssues = useMemo(
+    () => new Map(findRegistryRelationScopeViolations(draft.relations, relationScope, (id) => registryScopeById.get(id)).map((violation) => [violation.index, violation])),
+    [draft.relations, relationScope],
+  )
 
   const updateRelation = (index: number, patch: Partial<RegistryRelation>) =>
     update('relations', draft.relations.map((relation, position) => (position === index ? { ...relation, ...patch } : relation)))
+
+  // 저장 버튼을 눌러도 적용 범위를 벗어난 의존 관계가 있으면 저장하지 않는다.
+  const submit = () => {
+    if (!ready || relationIssues.size) return
+    onSubmit(draft)
+  }
 
   return (
     <main className="fp-main narrow form">
@@ -599,6 +627,7 @@ function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialD
           ? [{ label: 'Registry 상세', onClick: onBack }, { label: 'Feature 수정' }]
           : [{ label: 'Registry', onClick: onBack }, { label: 'Feature 등록' }]}
       />
+      {notice && <Notice message={notice} onClose={onCloseNotice} />}
       {mode === 'edit' && (
         <section className="rg-edit-scope" aria-label="Lifecycle별 수정 범위">
           <div><span>Lifecycle</span><b>{lifecycle}</b></div>
@@ -615,7 +644,7 @@ function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialD
           <div className="ctl"><input className="fp-input" disabled={!permissions.definition} value={draft.name} onChange={(event) => update('name', event.target.value)} placeholder="Feature 명을 입력해주세요" /></div>
           <div className="lab is-required">Owner</div>
           <div className="ctl"><input className="fp-input" disabled value={draft.owner} aria-label="Owner" /></div>
-          <div className="lab is-required">ASIL</div>
+          <div className="lab is-required has-info">ASIL 등급<InfoTooltip label="ASIL 등급">ASIL은 기능안전·보안 담당자와 협의 후 확정합니다.<br />최초 등록 시에는 협의를 위한 제안 등급을 선택하세요.</InfoTooltip></div>
           <div className="ctl"><select className="fp-select" disabled={!permissions.asil} value={draft.asil} onChange={(event) => update('asil', event.target.value)}><option value="">등급을 선택해주세요</option>{ASIL_OPTIONS.map((value) => <option key={value}>{value}</option>)}</select></div>
           <div className="lab is-required">설명</div>
           <div className="ctl span3"><input className="fp-input" disabled={!permissions.definition} value={draft.description} onChange={(event) => update('description', event.target.value)} placeholder="Feature에 대한 설명을 입력해주세요" /></div>
@@ -643,26 +672,38 @@ function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialD
           <div className="lab is-required">Requirement ID</div>
           <div className="ctl rg-requirement"><RequirementLinkPicker value={draft.requirementLinks} onChange={(links) => update('requirementLinks', links)} disabled={!permissions.definition} /></div>
         </div>
-        {draft.relations.length === 0 && (
-          <div className="fp-form-grid one">
-            <div className="lab">의존 관계</div>
-            <div className="ctl" style={{ color: '#90a3bf' }}>등록된 관계가 없습니다. 아래 `관계 추가`로 의존 관계를 추가하세요.</div>
+        <div className="fp-form-grid one">
+          <div className="lab rg-relations-label">의존 관계</div>
+          <div className="ctl rg-relations">
+            {draft.relations.length > 0 ? (
+              <div className="rg-relations-list">
+                {draft.relations.map((relation, index) => {
+                  const issue = relationIssues.get(index)
+                  return (
+                    <div className={`rg-relation-row${issue ? ' is-invalid' : ''}`} key={index}>
+                      <select className={`fp-select pill${relation.type === 'EXCLUDES' ? ' excludes' : ''}`} value={relation.type} disabled={!permissions.definition} aria-label="관계 유형" onChange={(event) => updateRelation(index, { type: event.target.value as RegistryRelation['type'] })}>
+                        <option value="REQUIRES">REQUIRES</option><option value="EXCLUDES">EXCLUDES</option>
+                      </select>
+                      <span className="fp-arrow">→</span>
+                      <FeatureSearchSelect value={relation.targetFeatureId} selectedFeature={relationTargetById.get(relation.targetFeatureId)} features={scopedRelationTargets} excludeIds={[...(featureId ? [featureId] : []), ...draft.relations.filter((_, position) => position !== index).map((entry) => entry.targetFeatureId).filter(Boolean)]} onChange={(featureId) => updateRelation(index, { targetFeatureId: featureId })} disabled={!permissions.definition} />
+                      <button type="button" className="fp-icon-btn" disabled={!permissions.definition} aria-label="관계 삭제" onClick={() => update('relations', draft.relations.filter((_, position) => position !== index))}>×</button>
+                      {issue && <span className="rg-relation-error">적용 범위 불일치 · {registryScopeText(issue.targetScope)}</span>}
+                    </div>
+                  )
+                })}
+              </div>
+            ) : (
+              <span className="rg-relations-hint">
+                {!scopeReady
+                  ? '국가·차종·트림을 먼저 선택하세요.'
+                  : scopedRelationTargets.length
+                    ? '등록된 의존 관계가 없습니다.'
+                    : '같은 범위에서 연결할 Feature가 없습니다.'}
+              </span>
+            )}
+            <button type="button" className="fp-add-relation" disabled={!permissions.definition || !scopeReady || !scopedRelationTargets.length} onClick={() => update('relations', [...draft.relations, { type: 'REQUIRES', targetFeatureId: '' }])}>관계 추가 <i aria-hidden>+</i></button>
           </div>
-        )}
-        {draft.relations.map((relation, index) => (
-          <div className="fp-form-grid one" key={index}>
-            <div className="lab">의존 관계</div>
-            <div className="ctl">
-              <select className="fp-select pill" value={relation.type} disabled={!permissions.definition} aria-label="관계 유형" onChange={(event) => updateRelation(index, { type: event.target.value as RegistryRelation['type'] })}>
-                <option value="REQUIRES">REQUIRES</option><option value="EXCLUDES">EXCLUDES</option>
-              </select>
-              <span className="fp-arrow">→</span>
-              <FeatureSearchSelect value={relation.targetFeatureId} features={relationTargets} excludeIds={[...(featureId ? [featureId] : []), ...draft.relations.filter((_, position) => position !== index).map((entry) => entry.targetFeatureId).filter(Boolean)]} onChange={(featureId) => updateRelation(index, { targetFeatureId: featureId })} disabled={!permissions.definition} />
-              <button type="button" className="fp-icon-btn" disabled={!permissions.definition} aria-label="관계 삭제" onClick={() => update('relations', draft.relations.filter((_, position) => position !== index))}>×</button>
-            </div>
-          </div>
-        ))}
-        <button type="button" className="fp-add-relation" disabled={!permissions.definition} onClick={() => update('relations', [...draft.relations, { type: 'REQUIRES', targetFeatureId: '' }])}>관계 추가 <i aria-hidden>+</i></button>
+        </div>
       </section>
 
       <section className="fp-form-section">
@@ -695,8 +736,9 @@ function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialD
         </table>
       </section>
 
+      {relationIssues.size > 0 && <p className="rg-form-blocker">적용 범위가 다른 의존 관계가 있어 저장할 수 없습니다. 관계를 삭제하거나 같은 범위의 Feature로 바꿔 주세요.</p>}
       <div className="fp-center-actions">
-        <button type="button" className={`fp-btn ${ready && (mode === 'register' || hasEditableField) ? 'primary' : 'light'}`} disabled={!ready || (mode === 'edit' && !hasEditableField)} onClick={() => onSubmit(draft)}>{mode === 'edit' ? (hasEditableField ? '수정 저장' : '수정 가능한 항목 없음') : '등록하기'}</button>
+        <button type="button" className={`fp-btn ${ready && !relationIssues.size && (mode === 'register' || hasEditableField) ? 'primary' : 'light'}`} disabled={!ready || relationIssues.size > 0 || (mode === 'edit' && !hasEditableField)} onClick={submit}>{mode === 'edit' ? (hasEditableField ? '수정 저장' : '수정 가능한 항목 없음') : '등록하기'}</button>
       </div>
 
       {vcOpen && <VcModal selected={draft.hwVcs} onCancel={() => setVcOpen(false)} onConfirm={(rows) => { update('hwVcs', rows); setVcOpen(false) }} />}

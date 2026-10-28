@@ -5,7 +5,7 @@
   --far-primary: #3563e9;
   --far-primary-hover: #2f5ce0;
   --far-pass: #0f9d63;
-  --far-amber: #b7791f;
+  --far-fail: #c0504d;
   display: grid;
   gap: 30px;
 }
@@ -257,8 +257,8 @@
   color: var(--far-pass);
 }
 
-.far-status--warning {
-  color: var(--far-amber);
+.far-status--fail {
+  color: var(--far-fail);
 }
 
 .far-status--muted {
@@ -304,37 +304,47 @@
 
 .far-change__blockers {
   margin-top: 18px;
-  padding: 13px 14px;
-  border: 1px solid #f2d59b;
-  border-radius: 8px;
-  background: #fffaeb;
+  padding-top: 14px;
+  border-top: 1px solid var(--far-line);
 }
 
 .far-change__blockers-title {
-  margin: 0;
-  color: #93370d;
+  margin: 0 0 6px;
+  color: var(--far-text);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.5;
   word-break: keep-all;
 }
 
 .far-change__blockers-list {
-  margin: 7px 0 0;
-  padding-left: 17px;
-  color: #7a4b12;
-  font-size: 13px;
-  line-height: 1.55;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.far-change__blockers-list li + li {
-  margin-top: 2px;
+.far-change__blockers-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  color: #475467;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.far-change__blockers-list li b {
+  flex: none;
+  color: var(--far-fail);
+  font-weight: 600;
+  text-align: right;
 }
 
 .far-change__blockers-hint {
   margin: 8px 0 0;
-  color: #8a5a1d;
-  font-size: 12px;
+  color: var(--far-muted);
+  font-size: 12.5px;
   line-height: 1.5;
   word-break: keep-all;
 }

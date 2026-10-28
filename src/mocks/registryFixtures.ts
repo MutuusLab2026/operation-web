@@ -1,4 +1,6 @@
-import type { RegistryItem } from '../domain/registry'
+import type { Feature } from '../domain/catalog'
+import type { RegistryItem, RegistryScope } from '../domain/registry'
+import { availableFeatures } from './catalogFixtures'
 import { registryDatasetRows } from './registryDataset'
 import { FEATURE_USER } from './userFixtures'
 
@@ -15,6 +17,36 @@ export const DEMO_BASELINE_ID = 'BL-00028'
 export const DEMO_UPG_VC = 'F111A114001'
 // 처음부터 Registry 목록에 있는 Feature. 이 밖의 Feature는 시연 중 등록한 것이다.
 export const initialFeatureIds = new Set(registryDatasetRows.map((row) => row.featureId))
+
+// 의존 관계 대상 후보: Registry 데이터셋의 모든 Feature Version과 Catalog Feature를 합친다.
+// 같은 ID는 Catalog 값(화면에서 쓰는 버전)을 남긴다.
+export const registryRelationTargets: Feature[] = (() => {
+  const byId = new Map<string, Feature>()
+  availableFeatures.forEach((feature) => byId.set(feature.id, feature))
+  registryDatasetRows.forEach((row) => {
+    if (byId.has(row.featureId)) return
+    byId.set(row.featureId, {
+      id: row.featureId,
+      name: row.name,
+      description: row.description,
+      country: row.country,
+      vehicleModel: row.vehicleModel,
+      trim: row.trim,
+      version: row.version,
+      lifecycle: row.lifecycle as Feature['lifecycle'],
+      owner: row.owner,
+      tags: row.tags,
+      controlPoints: row.controlPoints,
+      relations: row.relations,
+    })
+  })
+  return [...byId.values()].sort((left, right) => left.id.localeCompare(right.id))
+})()
+
+// 의존 관계 검증에 쓰는 Feature별 적용 범위(국가·차종·트림)
+export const registryScopeById = new Map<string, RegistryScope>(
+  registryRelationTargets.map((feature) => [feature.id, { country: feature.country, vehicleModel: feature.vehicleModel, trim: feature.trim }]),
+)
 
 // 데이터셋(v0.81) Feature Registry의 모든 Feature Version(시연 중 등록할 Feature 제외)을 Registry 목록의 예시로 쓴다.
 // Lifecycle, BOM Baseline ID, Owner, Tag 등은 데이터셋 값이다.

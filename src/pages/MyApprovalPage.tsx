@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { daysBetween, recentWeekLabels, shiftDays, todayText } from '../domain/demoClock'
+import { recentWeekLabels } from '../domain/demoClock'
 import { BomLink, Breadcrumb, Modal, Notice } from '../components/ui'
 import type { Catalog } from '../domain/catalog'
+import { buildRecentApprovals, type ApprovalType, type RecentApproval } from '../domain/approvalHistory'
 import { initialCatalogs } from '../mocks/catalogFixtures'
 import type { RegistryItem } from '../domain/registry'
-import { approvalHistoryKeys, weeklyApprovals } from '../mocks/approvalFixtures'
+import { weeklyApprovals } from '../mocks/approvalFixtures'
 import { approvalGateItems, buildLifecycleHistory, formatGateDate } from '../mocks/gateRecordFixtures'
-import { bomItems } from '../mocks/bomFixtures'
 import { createInitialRegistryItems } from '../mocks/registryFixtures'
 import { FEATURE_USER, PRODUCT_USER } from '../mocks/userFixtures'
 import { criterionLabel } from '../domain/gate'
@@ -16,16 +16,7 @@ import { approvalFeatureOf } from '../components/approvalFeature'
 import { FeatureProperties } from '../components/LifecycleGateWorkspace'
 
 // MY APPROVAL: 내가 승인할 요청(NEW APPROVAL), 최근 승인(RECENT APPROVAL), 주간 승인 건수(WEEKLY APPROVAL).
-// 2026-10-16 전달 이미지 기준. 헤더 메뉴에는 아직 넣지 않고 상단 사용자 메뉴에서 임시로 연다.
-
-// 승인 종류: 대상(Feature/Catalog)의 Lifecycle 전이 승인과, 정의 승인 후 BOM ID를 발급하는 BOM 승인.
-// Gate는 담당자가 증적을 등록하고 Topology가 판정하므로 승인 종류에 없다.
-export type ApprovalType = 'LIFECYCLE' | 'BOM'
-
-export type RecentApproval = { kind: 'FEAT' | 'CAT'; type: ApprovalType; id: string; name: string; version: string; baselineId: string; owner: string; date: string; status: string }
-
-// RECENT APPROVAL 시연 데이터의 날짜는 이 날을 기준으로 적었다. 화면에서는 오늘이 가장 최근이 되도록 그만큼 옮긴다.
-const APPROVAL_FIXTURE_DAY = '2026-10-16'
+// 2026-10-16 전달 이미지 기준. Audit & Governance > Approvals 메뉴에서 연다.
 
 // 시연 중 등록한 Feature·상품(데이터셋에 없는 항목)은 `New`로 표시한다.
 const initialKeys = new Set(createInitialRegistryItems().map((item) => item.key))
@@ -76,17 +67,7 @@ export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs
   const cardsRef = useRef<HTMLDivElement>(null)
   const firstCard = cards[0] ? `${cards[0].type}-${cards[0].kind}-${cards[0].key}` : ''
   useLayoutEffect(() => { cardsRef.current?.scrollTo({ left: 0 }) }, [firstCard])
-  const dayShift = Math.max(0, daysBetween(APPROVAL_FIXTURE_DAY, todayText()))
-  const fromData: RecentApproval[] = approvalHistoryKeys.flatMap((key): RecentApproval[] => {
-    const date = shiftDays(key.date, dayShift)
-    if (key.kind === 'CAT') {
-      const catalog = catalogs.find((entry) => entry.id === key.id)
-      return catalog ? [{ kind: 'CAT', type: 'LIFECYCLE', id: catalog.id, name: catalog.name, version: catalog.version, baselineId: '-', owner: catalog.owner, date, status: catalog.lifecycle }] : []
-    }
-    const item = bomItems.find((entry) => entry.featureId === key.id && entry.version === key.version)
-    return item ? [{ kind: 'FEAT', type: 'LIFECYCLE', id: item.featureId, name: item.featureName, version: item.version, baselineId: item.baselineId, owner: item.owner, date, status: item.lifecycle }] : []
-  })
-  const recent = [...approvedInDemo, ...fromData].slice(0, 6)
+  const recent = buildRecentApprovals(catalogs, approvedInDemo).slice(0, 6)
   const approvedFeatures = approvedInDemo.filter((row) => row.kind === 'FEAT').length
   const approvedCatalogs = approvedInDemo.length - approvedFeatures
   const weekLabels = recentWeekLabels()
@@ -198,7 +179,7 @@ function WeeklyChart({ weeks }: { weeks: { label: string; feature: number; catal
 
 // 승인하기: Registry 상세 위에 붙는 승인 패널(승인자 시점, 2026-10-16 전달 이미지).
 // 작성자가 정의 승인을 요청하면 Topology가 G1~G3를 판정하고(Gate 통과 여부), Feature 승인자가 `승인하기` → 확인 창에서 승인해
-// PROPOSED → APPROVED로 전이한다. Baseline 확정(BOM 승인)은 별도 승인이라 이 화면에 두지 않고, 시연에서는 사용자 메뉴의 `시연 Feature Baseline 확정`으로 한다.
+// PROPOSED → APPROVED로 전이한다. BOM ID 발급(BOM 승인)은 정의 승인과 별도의 승인 요청으로 진행한다.
 // requestedAt: 승인 요청을 보낸 날. Gate 판정도 요청 때 이뤄진 것으로 보고 같은 날로 표시한다. 없으면 시연용 고정 값.
 export function ApprovalPanel({ item, requestedAt, onApprove, onOpenGateDetail }: {
   item: RegistryItem

@@ -30,10 +30,22 @@
 .fp-form-grid.one { grid-template-columns: 147px 1fr; }
 .fp-form-grid .lab { min-height: 52px; padding: 0 16px; font-size: 14px; }
 .fp-form-grid .ctl { min-height: 52px; padding: 7px 14px; gap: 8px; }
+/* 필수 별표(::after) 뒤에 ⓘ 안내 버튼이 오도록 순서를 잡는다. */
+.fp-form-grid .lab.has-info::after { order: 1; }
+.fp-form-grid .lab .fp-info-tooltip { margin-left: 6px; }
+.fp-form-grid .lab.has-info .fp-info-tooltip { order: 2; }
+.fp-info-tooltip { position: relative; display: inline-flex; align-items: center; }
+.fp-info-btn { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: none; color: #8a99b0; line-height: 1; }
+.fp-info-glyph { display: block; }
+.fp-info-btn:hover { color: var(--fp-primary); }
+.fp-info-btn:focus-visible { outline: 2px solid var(--fp-primary); outline-offset: 1px; }
+.fp-info-pop { position: absolute; top: calc(100% + 9px); left: -18px; z-index: 40; display: block; width: max-content; max-width: 330px; padding: 9px 12px; border: 1px solid var(--fp-line); border-radius: 6px; background: #fff; box-shadow: 0 6px 16px rgba(20, 34, 58, 0.12); color: var(--fp-muted); font-size: 13px; font-weight: 400; line-height: 1.55; white-space: normal; word-break: keep-all; text-align: left; }
+.fp-info-pop::before { content: ''; position: absolute; top: -5px; left: 20px; width: 8px; height: 8px; border-top: 1px solid var(--fp-line); border-left: 1px solid var(--fp-line); background: #fff; transform: rotate(45deg); }
 .fp-input, .fp-select { height: 38px; padding: 0 12px; font-size: 14px; }
 .fp-select { padding-right: 32px; background-position: right 12px center; }
 .fp-select.pill { height: 30px; padding-left: 12px; font-size: 14px; }
 .fp-add-relation { font-size: 14px; }
+.fp-add-relation:disabled { opacity: 0.4; }
 .fp-add-relation i { width: 20px; height: 20px; font-size: 16px; }
 .fp-plus-link { font-size: 14px; }
 .fp-table-section-head { margin-bottom: 14px; }
@@ -494,19 +506,23 @@
 .ma-type b { padding: 4px 14px; border-radius: 3px; font-weight: 600; }
 .ma-type.lifecycle b { background: #fff4e0; color: #e08a00; }
 .ma-type.bom b { background: #e6eefc; color: #2f6ed8; }
-.ma-card.lifecycle { border-top: 3px solid #f0a020; }
 .ma-card.bom { border-top: 3px solid #2f6ed8; }
 .ma-card-meta { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 8px 22px; margin-top: 22px; padding-top: 18px; border-top: 1px solid #edf0f5; }
 .ma-card-meta .ma-card-requester { margin-top: 0; }
 .ma-card-date { font-size: 15px; color: #3b4458; }
 .ma-bottom { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 18px; margin-top: 16px; }
-.ma-recent { padding: 14px 40px 18px 24px; background: #fff; border-radius: 4px; }
+/* 오른쪽 컬럼(승인 대기 현황·Weekly) 높이에 맞춰 RECENT APPROVAL 흰 박스를 채운다. */
+.ma-bottom > section:not(.ma-side) { display: flex; flex-direction: column; }
+.ma-recent { flex: 1; padding: 14px 40px 18px 24px; background: #fff; border-radius: 4px; }
 .ma-recent-head { display: flex; justify-content: flex-end; }
 .ma-all { border: 0; background: none; color: #90a3bf; font-size: 13px; }
 .ma-all:disabled { cursor: default; }
 .ma-recent-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 16px; color: #4a5468; }
 .ma-recent-table th { padding: 14px 8px; background: #f4f6fa; color: #3b4458; font-size: 14px; font-weight: 600; text-align: left; white-space: nowrap; }
 .ma-recent-table td { padding: 13px 8px; border-bottom: 1px solid #edf0f5; vertical-align: middle; font-size: 15px; }
+.ma-recent-table th:nth-child(n + 2),
+.ma-recent-table td:nth-child(n + 3) { text-align: center; }
+.ma-recent-table th:first-child { text-align: center; }
 .ma-recent-id { white-space: nowrap; }
 .ma-recent-id .ma-kind { margin-right: 8px; font-size: 12px; }
 .ma-recent-id b { color: var(--fp-text); font-weight: 600; }
@@ -743,6 +759,18 @@
 .fp-user-menu .fp-submenu-trigger.on { background: var(--fp-bg); }
 .fp-user-menu.fp-submenu { top: -7px; right: 100%; }
 
+/* 계정 변경: 프로필 색과 이름·팀을 함께 보여 주는 목록 */
+.fp-user-menu.fp-accounts { min-width: 252px; }
+.fp-accounts button { display: flex; align-items: center; gap: 10px; padding: 8px 10px; }
+.fp-accounts .fp-avatar { width: 28px; height: 28px; flex: none; font-size: 12px; }
+.fp-account-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+.fp-account-text b { font-size: 13px; font-weight: 600; color: var(--fp-text); white-space: nowrap; }
+.fp-account-text > span { font-size: 11px; color: var(--fp-muted); white-space: nowrap; }
+.fp-accounts button:hover { background: var(--fp-bg); }
+.fp-accounts button.current, .fp-accounts button.current:hover { background: var(--fp-primary-soft); }
+.fp-accounts button.current b { color: var(--fp-primary); }
+.fp-accounts button.current::after { content: '✓'; margin-left: auto; color: var(--fp-primary); font-weight: 700; }
+
 /* 승인하기 Gate 이름(G1 Feature Gate 등)이 들어가도록 첫 칸을 넓힌다 */
 .ma-gates:not(.wide) li { grid-template-columns: 190px 110px 22px; }
 
@@ -757,6 +785,17 @@
 
 /* Feature 등록의 Requirement ID: ALM 요구사항 조회 팝업과 연결 목록(Mock ALM, Jira 목록 같은 표기, 2026-10-19) */
 .rg-requirement { display: block; }
+/* 의존 관계: 라벨은 첫 행에 맞춰 상단 정렬하고, 목록과 추가 버튼은 2열로 둔다. */
+.fp-form-grid .lab.rg-relations-label { align-items: flex-start; padding-top: 16px; }
+.fp-form-grid .ctl.rg-relations { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; padding-top: 12px; padding-bottom: 12px; }
+.rg-relations .fp-add-relation { height: 30px; margin: 0; padding: 0; }
+.rg-relations-list { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.rg-relation-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rg-relations-hint { display: flex; align-items: center; min-height: 30px; color: #90a3bf; font-size: 14px; }
+/* 적용 범위(국가·차종·트림)가 달라진 의존 관계는 붉게 표시하고 저장을 막는다. */
+.rg-relation-row.is-invalid .fs-trigger { border-color: #e7b4b4; background: #fdf7f7; }
+.rg-relation-error { flex-basis: 100%; color: #c0504d; font-size: 13px; }
+.rg-form-blocker { margin: 18px 0 0; color: #c0504d; font-size: 13px; text-align: center; }
 .alm-picker { position: relative; }
 .alm-trigger { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 420px; max-width: 100%; height: 40px; padding: 0 14px; border: 1px solid var(--fp-line); border-radius: 6px; background: #fff; color: var(--fp-light); font-size: 14px; cursor: pointer; }
 .alm-trigger[aria-expanded="true"] { border-color: var(--fp-primary); }
@@ -858,7 +897,7 @@
 .lgw-card { border: 1px solid #e6ebf3; border-radius: 4px; background: #fff; box-shadow: 0 1px 2px rgba(20, 40, 70, 0.03); }
 .lgw-card-eyebrow { display: block; margin-bottom: 5px; color: #8290a5; font-size: 10px; font-weight: 700; letter-spacing: 0.12em; line-height: 1.4; }
 
-.lgw-top-card { padding: 0 40px; border: 1px solid #e6ebf3; border-radius: 4px; background: #fff; box-shadow: 0 1px 2px rgba(20, 40, 70, 0.03); }
+.lgw-top-card { --lgw-card-pad-x: 40px; padding: 0 var(--lgw-card-pad-x); border: 1px solid #e6ebf3; border-radius: 4px; background: #fff; box-shadow: 0 1px 2px rgba(20, 40, 70, 0.03); }
 .lgw-hero { padding: 38px 0 0; }
 .lgw-hero-top { display: flex; justify-content: space-between; gap: 60px; padding-bottom: 34px; }
 .lgw-hero-copy { min-width: 0; flex: 1; }
@@ -923,6 +962,10 @@
 .lgw-props-close { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin: 30px 0 0; padding: 18px; border: 0; border-top: 1px solid #edf0f5; border-radius: 0; background: #fff; color: #6f7c91; font-size: 14.5px; cursor: pointer; }
 .lgw-props-close:hover { background: #f8fafd; color: #2b63cb; }
 .lgw-props-close svg { transform: rotate(180deg); }
+/* 카드 안에서 펼친 Feature 속성은 카드 폭 끝까지 닿는 하단 바로 닫는다. (카드 좌우 패딩 32px 상쇄) */
+.lgw-top-card > .lgw-props .lgw-props-body { padding-bottom: 0; }
+.lgw-top-card > .lgw-props .lgw-props-close { display: flex; justify-content: center; width: calc(100% + var(--lgw-card-pad-x) * 2); margin: 30px calc(var(--lgw-card-pad-x) * -1) 0; padding: 16px; border-radius: 0 0 9px 9px; background: #fff; }
+.lgw-top-card > .lgw-props .lgw-props-close:hover { background: #eef4fd; }
 
 .lgw-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; margin-top: 22px; }
 .lgw-detail-card { padding: 28px 30px 30px; }
@@ -1064,7 +1107,7 @@
 .lgw-detail-card,
 .lgw-review-card { border-color: #e7ebf1; border-radius: 10px; box-shadow: 0 1px 2px rgba(20, 40, 70, 0.035); }
 .lgw-workspace { grid-template-columns: minmax(0, 1fr) 398px; gap: 22px; margin-top: 24px; }
-.lgw-top-card { padding-right: 32px; padding-left: 32px; }
+.lgw-top-card { --lgw-card-pad-x: 32px; padding-right: 32px; padding-left: 32px; }
 .lgw-detail-card { padding: 38px 32px 32px; }
 .lgw-life-badge.PROPOSED { background: #fff4df; color: #a76d13; }
 .lgw-hero { padding-top: 22px; }
@@ -1168,3 +1211,11 @@
 .ma-bom-lifecycle .lgw-life-step.selectable .lgw-life-node:focus-visible { outline: 2px solid rgba(47, 110, 216, 0.45); outline-offset: 2px; }
 .ma-bom-lifecycle .lgw-life-step.selected .lgw-life-node { border-color: #2f6ed8; box-shadow: 0 0 0 4px rgba(47, 110, 216, 0.16); }
 .ma-bom-lifecycle .lgw-life-step.selected .lgw-life-title { color: #2f6ed8; font-weight: 700; }
+
+/* History & Audit: 요약 카운터와 이력 표 */
+.audit-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 22px; }
+.audit-head .fp-detail-desc { margin: 8px 0 0; }
+.audit-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+.audit-summary > div { display: flex; flex-direction: column; gap: 6px; padding: 16px 22px; background: #fff; border: 1px solid var(--fp-card-border); border-radius: 4px; }
+.audit-summary span { font-size: 13px; color: var(--fp-muted); }
+.audit-summary b { font-size: 22px; line-height: 1.2; color: var(--fp-text); }
