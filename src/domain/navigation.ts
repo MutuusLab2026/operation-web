@@ -38,14 +38,15 @@ export const NAV_GROUPS: NavGroup[] = [
 ]
 
 // 화면별 로그인 역할. Feature 등록자는 Catalog 없이 Registry·BOM만 본다.
-// 상품·승인자는 Management 전체와 감사 이력을, 운영 역할은 Policy & Control과 감사 이력을 본다.
+// 상품·승인자는 Management 전체를, 운영 역할은 Policy & Control을 본다. Audit & Governance는 승인자(박승인)만 열 수 있다.
+// 감사 이력(audit-history)은 지금 DISABLED_MENUS로 막아 두었지만, 접근 권한은 처음부터 승인자에게만 둔다.
 export const ROLE_MENUS: Record<RoleKey, MenuKey[]> = {
   feature: ['registry', 'bom'],
-  product: ['registry', 'bom', 'catalog', 'audit-history'],
+  product: ['registry', 'bom', 'catalog'],
   approver: ['registry', 'bom', 'catalog', 'approvals', 'audit-history'],
-  policy: ['registry', 'bom', 'catalog', 'policy', 'ab', 'audit-history'],
-  kill: ['registry', 'bom', 'catalog', 'policy', 'kill', 'audit-history'],
-  ab: ['registry', 'bom', 'catalog', 'policy', 'ab', 'audit-history'],
+  policy: ['registry', 'bom', 'catalog', 'policy', 'ab'],
+  kill: ['registry', 'bom', 'catalog', 'policy', 'kill'],
+  ab: ['registry', 'bom', 'catalog', 'policy', 'ab'],
   // 임시 마스터 계정: 데모 확인용으로 모든 업무 화면을 연다.
   master: ['registry', 'bom', 'catalog', 'policy', 'kill', 'ab', 'approvals', 'audit-history'],
 }
