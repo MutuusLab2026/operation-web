@@ -7,6 +7,7 @@ import { Breadcrumb, Modal, TagChips } from './ui'
 import type { RequirementLink } from '../domain/requirement'
 import type { RegistryRelation, RegistrySw } from '../domain/registry'
 import { upgPartName } from '../mocks/figmaFixtures'
+import { upgVcScopeStatus, type UpgVcScopeStatus } from '../mocks/upgVcScopeFixtures'
 import { FEATURE_USER, type UserPersona } from '../mocks/userFixtures'
 import {
   GATE_CRITERIA,
@@ -517,12 +518,12 @@ function EvidenceRegisterScreen({ gate, run, submitter, crumbs, onBack, onReques
 type GateCell = { text: string; tone?: 'ok' | 'warn' | 'muted' }
 type GateFileItem = { name: string; meta: string; kind: 'video' | 'doc' | 'zip' }
 type GateSection =
-  | { kind: 'table'; title: string; count?: string; columns: string[]; rows: GateCell[][] }
+  | { kind: 'table'; title: string; count?: string; note?: { label: string; value: string }; columns: string[]; rows: GateCell[][] }
   | { kind: 'files'; title: string; count?: string; layout: 'grid' | 'list'; items: GateFileItem[] }
 
 const gateVerdict = (gate: GateView): GateCell => {
-  if (gate.result === 'PASS') return { text: '통과', tone: 'ok' }
-  if (gate.result === 'FAIL') return { text: '미충족', tone: 'warn' }
+  if (gate.result === 'PASS') return { text: 'PASS', tone: 'ok' }
+  if (gate.result === 'FAIL') return { text: 'FAIL', tone: 'warn' }
   if (gate.result === '검토 중' || gate.result === 'CONDITIONAL') return { text: '검토 중', tone: 'warn' }
   return { text: '예정', tone: 'muted' }
 }
@@ -688,21 +689,26 @@ const gateSectionsFor = (feature: WorkspaceFeature, gate: GateView): GateSection
         },
       ]
     case 'G3': {
-      const rows: GateCell[][] = [
-        [{ text: '대상 차량 사양' }, { text: spec }, judgedCell(gate)],
-        ...hwVcs.map((row): GateCell[] => [
-          { text: 'UPG-VC' },
-          { text: `${row.upgVc} · ${upgPartName(row.upgVc)}` },
-          judgedCell(gate),
-        ]),
-      ]
-      if (!hwVcs.length) rows.push([{ text: 'UPG-VC' }, { text: '연결된 UPG-VC가 없습니다.' }, verdict])
+      // 대상 차량 사양은 표 위에 한 번만 보여 주고, 표는 UPG-VC별 범위 포함 여부만 나열한다(종합 판정은 G3 판정 결과 한 곳).
+      const specInput = { country: feature.country, vehicleModel: feature.vehicleModel, trim: feature.trim }
+      const statuses = hwVcs.map((row) => upgVcScopeStatus(row.upgVc, specInput))
+      const countOf = (status: UpgVcScopeStatus) => statuses.filter((entry) => entry === status).length
+      const statusTone = { 포함: 'ok', 미포함: 'warn', '확인 불가': 'muted' } as const
+      const rows: GateCell[][] = hwVcs.length
+        ? hwVcs.map((row, index): GateCell[] => [
+          { text: row.upgVc },
+          { text: upgPartName(row.upgVc) },
+          pending ? { text: '판정 전', tone: 'muted' } : { text: statuses[index], tone: statusTone[statuses[index]] },
+        ])
+        : [[{ text: '연결된 UPG-VC가 없습니다.' }, { text: '-' }, pending ? { text: '판정 전', tone: 'muted' } : { text: '-', tone: 'muted' }]]
+      const unknown = countOf('확인 불가')
       return [
         {
           kind: 'table',
           title: criterionAt(0, '대상 차량 사양이 적용 가능한 사양 범위에 포함'),
-          count: `총 ${rows.length}건`,
-          columns: ['확인 항목', '확인값', '판정'],
+          count: hwVcs.length ? `연결 UPG-VC ${hwVcs.length}건${pending ? '' : ` · 포함 ${countOf('포함')} / 미포함 ${countOf('미포함')}${unknown ? ` / 확인 불가 ${unknown}` : ''}`}` : '연결 UPG-VC 0건',
+          note: { label: '대상 차량 사양', value: spec },
+          columns: ['UPG-VC', '부품 명칭', '포함 여부'],
           rows,
         },
       ]
@@ -1015,7 +1021,9 @@ function GateDetail({ bucket, feature, run, mode, persona, onOpenEvidence, onEdi
             {section.count && <span className="lgw-panel-count">{section.count}</span>}
           </div>
           {section.kind === 'table' ? (
-            <div className="lgw-check-table-wrap">
+            <>
+              {section.note && <p className="lgw-panel-note"><span>{section.note.label}</span><b>{section.note.value}</b></p>}
+              <div className="lgw-check-table-wrap">
               <table className="lgw-data-table">
                 <thead><tr>{section.columns.map((column) => <th key={column}>{column}</th>)}</tr></thead>
                 <tbody>
@@ -1026,7 +1034,8 @@ function GateDetail({ bucket, feature, run, mode, persona, onOpenEvidence, onEdi
                   ))}
                 </tbody>
               </table>
-            </div>
+              </div>
+            </>
           ) : section.layout === 'grid' ? (
             <ul className="lgw-file-grid">
               {section.items.map((item) => (

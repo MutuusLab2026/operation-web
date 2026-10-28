@@ -18,7 +18,8 @@ export type ApprovalSnapshot = {
 }
 
 // date: 승인 요청을 보낸 날(승인하기 화면의 요청일·Gate 판정일)
-export type ApprovalRequestKey = { kind: 'FEAT' | 'CAT'; key: string; date: string }
+// type: 없으면 Lifecycle 승인 요청, 'BOM'은 BOM 등록 승인 요청(같은 Feature가 둘 다 요청할 수 있다)
+export type ApprovalRequestKey = { kind: 'FEAT' | 'CAT'; key: string; date: string; type?: 'LIFECYCLE' | 'BOM' }
 
 // 시연 중 승인한 건: Feature는 Registry 키, Catalog는 Catalog ID. type이 없으면 Lifecycle 승인, 'BOM'은 BOM 등록 승인
 export type ApprovedInDemo = { kind: 'FEAT' | 'CAT'; key: string; date: string; type?: 'LIFECYCLE' | 'BOM' }

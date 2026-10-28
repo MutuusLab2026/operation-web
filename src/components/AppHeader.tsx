@@ -70,21 +70,23 @@ export default function AppHeader({ active, role, persona, onSelect, onResetDemo
       <nav className="fp-gnb" aria-label="주 메뉴" ref={navRef}>
         {NAV_GROUPS.map((group) => {
           const items = group.items.filter((item) => canAccessMenu(role, item.key) || isMenuDisabled(item.key))
+          // 데모에서 막아 둔 메뉴(회색)만 남는 그룹은 상위 탭부터 비활성으로 둔다.
+          const blocked = !group.items.some((item) => canAccessMenu(role, item.key))
           const isOpen = openGroup === group.key
           return (
             <div className={`fp-gnb-group${isOpen ? ' open' : ''}`} key={group.key}>
               <button
                 type="button"
                 className={`fp-gnb-trigger${activeGroup === group.key ? ' on' : ''}`}
-                disabled={items.length === 0}
-                title={items.length === 0 ? '현재 계정으로 접근할 수 없는 메뉴입니다.' : undefined}
+                disabled={blocked}
+                title={blocked ? '현재 계정으로 접근할 수 없는 메뉴입니다.' : undefined}
                 aria-haspopup="menu"
                 aria-expanded={isOpen}
                 onClick={() => setOpenGroup((current) => current === group.key ? null : group.key)}
               >
                 {group.label}
               </button>
-              {isOpen && items.length > 0 && (
+              {isOpen && !blocked && (
                 <div className="fp-gnb-menu" role="menu" aria-label={group.label}>
                   {items.map((item) => (
                     <button

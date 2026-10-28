@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Modal } from '../components/ui'
+import { BomLink, Modal } from '../components/ui'
 import type { RegistryItem } from '../domain/registry'
 import { FEATURE_USER } from '../mocks/userFixtures'
 import { approvalGateBlockers, buildLifecycleHistory, formatGateDate, type GateView } from '../mocks/gateRecordFixtures'
@@ -19,13 +19,20 @@ const CRITERION_LABELS: Record<string, string> = {
 
 const criterionLabel = (criterion: string) => CRITERION_LABELS[criterion] ?? criterion
 
-export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDetail, onApprove }: {
+// variant 'bom': 정의 승인 뒤 BOM ID를 발급하는 BOM 승인. Lifecycle 승인과 같은 구성이고,
+// 오른쪽 카드가 `BOM 등록`이며 Gate 이력 아래에 Lifecycle 이력이 더 있고 확인 창이 BOM ID 발급 내용을 보인다.
+export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDetail, onApprove, variant = 'lifecycle', nextBaselineId = '', summaryRequestedAt }: {
   item: RegistryItem
   requestedAt?: string
+  summaryRequestedAt?: string // 요약 헤더의 요청일(BOM 승인은 BOM 요청일)
   gates: GateView[]
   onOpenGateDetail?: (gateId: string) => void
   onApprove: () => void
+  variant?: 'lifecycle' | 'bom'
+  nextBaselineId?: string
 }) {
+  const bom = variant === 'bom'
+  const hasBaseline = item.baselineId.startsWith('BL-')
   const [confirming, setConfirming] = useState(false)
   const [propsOpen, setPropsOpen] = useState(false)
   const proposed = item.lifecycle === 'PROPOSED'
@@ -50,6 +57,7 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
     requirementId: item.requirementId,
     hwVcs: item.hwVcs,
   })
+  const lifecycleHistory = groups.filter((group) => group.reached && group.state !== 'PROPOSED')
   const currentGroup = groups.find((group) => group.state === item.lifecycle)
   const nextGateGroup = groups.find((group) => group.from === item.lifecycle && group.gates.length > 0)
   const defaultGroup =
@@ -74,9 +82,9 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
         description={item.description}
         requesterName={FEATURE_USER.name}
         requesterTeam={FEATURE_USER.team}
-        owner={FEATURE_USER.team}
+        owner={item.owner}
         status={item.lifecycle}
-        requestedAt={requestedAt}
+        requestedAt={bom ? summaryRequestedAt ?? requestedAt ?? item.registeredAt : requestedAt}
         current={item.lifecycle}
         target={proposed ? 'APPROVED' : undefined}
         selectedStage={shownState}
@@ -85,13 +93,14 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
         <FeatureProperties feature={approvalFeatureOf(item)} open={propsOpen} onToggle={() => setPropsOpen((open) => !open)} />
       </ApprovalSummary>
 
-      <section className="far-layout" aria-label="Feature 승인 검토">
+      <section className="far-layout" aria-label={bom ? 'BOM 승인 검토' : 'Feature 승인 검토'}>
+        <div className="far-column">
         <section className="far-history" aria-labelledby="far-gate-history-title">
         <header className="far-history__head">
           <h2 id="far-gate-history-title">Gate 이력</h2>
           <p>
               {shownGates.length
-                ? `${transitionLabel} 전이를 위한 ${gateRange} 판정 결과입니다.${viewGroup?.state === 'APPROVED' ? ' 승인 요청 후 승인까지 완료되어야 전이됩니다.' : ''}`
+                ? `${transitionLabel} 전이를 위한 ${gateRange} 판정 결과입니다.${!bom && viewGroup?.state === 'APPROVED' ? ' 승인 요청 후 승인까지 완료되어야 전이됩니다.' : ''}`
               : viewGroup?.autoCondition
                 ? `${transitionLabel} 전이는 Gate 없이, ${viewGroup.autoCondition}되면 자동으로 진행됩니다.`
                 : viewGroup?.description ?? `${shownState} 단계는 Gate 판정 대상이 아닙니다.`}
@@ -100,7 +109,9 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
 
         <div className="far-gates">
           {shownGates.map((gate) => {
-            const judgedAt = formatGateDate(gate.judgedAt || requestedAt || '')
+            // 판정 전 Gate는 요청일을 판정일처럼 보여 주지 않고 `미판정`으로 표시한다.
+            const unjudged = gate.result === '예정'
+            const judgedAt = unjudged ? '미판정' : formatGateDate(gate.judgedAt || requestedAt || '')
             const basisItems = gate.basisItems ?? []
             const metaText = [judgedAt === '-' ? '' : judgedAt, gate.judgeRole].filter(Boolean).join(' · ')
 
@@ -150,6 +161,36 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
         </div>
         </section>
 
+        {bom && (
+          <section className="far-history" aria-labelledby="far-life-history-title">
+            <header className="far-history__head">
+              <h2 id="far-life-history-title">Lifecycle 이력</h2>
+            </header>
+            <div className="far-gates">
+              {lifecycleHistory.map((group) => (
+                <article className="far-gate" key={group.state}>
+                  <header className="far-gate__head">
+                    <h3>Lifecycle</h3>
+                    <p className="far-gate__meta">{[group.date, group.owner].filter(Boolean).join(' · ')}</p>
+                  </header>
+                  <div className="far-gate__rows">
+                    <div className="far-gate__row">
+                      <span className="far-gate__label">변경</span>
+                      <span className="far-gate__value">{group.state}</span>
+                      <span className="far-gate__status" />
+                    </div>
+                  </div>
+                  {(group.state === 'DEVELOPING' || group.state === 'DEPRECATED' || group.state === 'RETIRED') && group.description && (
+                    <p className="far-gate__note">{group.description}</p>
+                  )}
+                </article>
+              ))}
+              {!lifecycleHistory.length && <p className="far-empty">아직 Lifecycle 이력이 없습니다.</p>}
+            </div>
+          </section>
+        )}
+        </div>
+
         <aside className="far-side">
           <section className="far-card far-conditions" aria-labelledby="far-conditions-title">
             <h2 id="far-conditions-title">Lifecycle 전이 조건</h2>
@@ -159,11 +200,23 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
               gates={shownGates}
               description={viewGroup?.description}
               autoCondition={viewGroup?.autoCondition}
-              approvalRequired={shownState === 'APPROVED'}
+              approvalRequired={!bom && shownState === 'APPROVED'}
               empty={viewGroup ? '별도 Gate 판정이 없습니다.' : 'Gate 판정 대상이 아닙니다.'}
             />
           </section>
 
+          {bom ? (
+            <section className="far-card far-change" aria-labelledby="far-change-title">
+              <h2 id="far-change-title">BOM 등록</h2>
+              {hasBaseline ? (
+                <p className="far-change__complete">
+                  등록 완료 · <BomLink baselineId={item.baselineId}>{item.baselineId}</BomLink>
+                </p>
+              ) : (
+                <button type="button" className="far-change__button" onClick={() => setConfirming(true)}>등록</button>
+              )}
+            </section>
+          ) : (
           <section className="far-card far-change" aria-labelledby="far-change-title">
             <h2 id="far-change-title">APPROVED 변경</h2>
             {proposed && approvalBlockers.length > 0 && (
@@ -196,15 +249,25 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
               </p>
             )}
           </section>
+          )}
         </aside>
       </section>
 
       {confirming && (
-        <Modal title="Lifecycle 변경" small onClose={() => setConfirming(false)}>
+        <Modal title={bom ? 'BOM 등록' : 'Lifecycle 변경'} small onClose={() => setConfirming(false)}>
           <div className="far-confirm">
+            <dl className="far-confirm__list">
+              <div><dt>Feature</dt><dd>{item.featureId} {item.name} <span>v {item.version}</span></dd></div>
+              <div><dt>현재 상태</dt><dd>{item.lifecycle}</dd></div>
+              {bom ? (
+                <div><dt>BOM ID</dt><dd>{item.baselineId} → <b>{nextBaselineId}</b></dd></div>
+              ) : (
+                <div><dt>Gate 결과</dt><dd>{gates.filter((gate) => ['G1', 'G2', 'G3'].includes(gate.gateId)).map((gate) => `${gate.gateId} ${gate.result === 'PASS' ? 'PASS' : 'FAIL'}`).join(' · ')}</dd></div>
+              )}
+            </dl>
             <p className="far-confirm__body">
-              PROPOSED에서 APPROVED로 변경하시겠습니까?<br />
-              확인 후 변경은 불가능합니다.
+              {bom ? 'BOM ID를 발급하고 BOM 목록에 반영합니다. Feature Lifecycle은 변경되지 않습니다.' : '승인 시 PROPOSED → APPROVED로 상태가 변경됩니다.'}<br />
+              이 승인은 취소할 수 없습니다.
             </p>
             <button
               type="button"
@@ -214,7 +277,7 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
                 onApprove()
               }}
             >
-              확인
+              {bom ? '등록' : '확인'}
             </button>
           </div>
         </Modal>

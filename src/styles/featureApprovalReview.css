@@ -19,6 +19,20 @@
   font-family: inherit;
 }
 
+.far-column {
+  display: grid;
+  gap: 28px;
+  min-width: 0;
+}
+
+.far-gate__note {
+  margin: 12px 0 0;
+  color: var(--far-muted);
+  font-size: 13px;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+
 .far-history,
 .far-card {
   border: 1px solid var(--far-line);
@@ -402,6 +416,36 @@
 .far-confirm {
   display: flex;
   flex-direction: column;
+}
+
+.far-confirm__list {
+  margin: 0 0 18px;
+  border-top: 1px solid #edf0f5;
+}
+
+.far-confirm__list div {
+  display: flex;
+  gap: 16px;
+  padding: 11px 4px;
+  border-bottom: 1px solid #edf0f5;
+  font-size: 14px;
+}
+
+.far-confirm__list dt {
+  width: 80px;
+  flex: none;
+  color: #596780;
+}
+
+.far-confirm__list dd {
+  margin: 0;
+  color: #0f172a;
+}
+
+.far-confirm__list dd span {
+  margin-left: 4px;
+  color: #8a94a6;
+  font-size: 12px;
 }
 
 .far-confirm__body {
