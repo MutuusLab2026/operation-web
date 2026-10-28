@@ -506,7 +506,6 @@
 .ma-type b { padding: 4px 14px; border-radius: 3px; font-weight: 600; }
 .ma-type.lifecycle b { background: #fff4e0; color: #e08a00; }
 .ma-type.bom b { background: #e6eefc; color: #2f6ed8; }
-.ma-card.bom { border-top: 3px solid #2f6ed8; }
 .ma-card-meta { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 8px 22px; margin-top: 22px; padding-top: 18px; border-top: 1px solid #edf0f5; }
 .ma-card-meta .ma-card-requester { margin-top: 0; }
 .ma-card-date { font-size: 15px; color: #3b4458; }
