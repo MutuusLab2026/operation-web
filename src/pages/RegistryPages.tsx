@@ -643,26 +643,28 @@ function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialD
           <div className="lab is-required">Requirement ID</div>
           <div className="ctl rg-requirement"><RequirementLinkPicker value={draft.requirementLinks} onChange={(links) => update('requirementLinks', links)} disabled={!permissions.definition} /></div>
         </div>
-        {draft.relations.length === 0 && (
-          <div className="fp-form-grid one">
-            <div className="lab">의존 관계</div>
-            <div className="ctl" style={{ color: '#90a3bf' }}>등록된 관계가 없습니다. 아래 `관계 추가`로 의존 관계를 추가하세요.</div>
+        <div className="fp-form-grid one">
+          <div className="lab">의존 관계</div>
+          <div className="ctl rg-relations">
+            {draft.relations.length === 0 ? (
+              <span className="rg-relations-empty">등록된 관계가 없습니다.</span>
+            ) : (
+              <div className="rg-relations-list">
+                {draft.relations.map((relation, index) => (
+                  <div className="rg-relation-row" key={index}>
+                    <select className={`fp-select pill${relation.type === 'EXCLUDES' ? ' excludes' : ''}`} value={relation.type} disabled={!permissions.definition} aria-label="관계 유형" onChange={(event) => updateRelation(index, { type: event.target.value as RegistryRelation['type'] })}>
+                      <option value="REQUIRES">REQUIRES</option><option value="EXCLUDES">EXCLUDES</option>
+                    </select>
+                    <span className="fp-arrow">→</span>
+                    <FeatureSearchSelect value={relation.targetFeatureId} features={relationTargets} excludeIds={[...(featureId ? [featureId] : []), ...draft.relations.filter((_, position) => position !== index).map((entry) => entry.targetFeatureId).filter(Boolean)]} onChange={(featureId) => updateRelation(index, { targetFeatureId: featureId })} disabled={!permissions.definition} />
+                    <button type="button" className="fp-icon-btn" disabled={!permissions.definition} aria-label="관계 삭제" onClick={() => update('relations', draft.relations.filter((_, position) => position !== index))}>×</button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <button type="button" className="fp-add-relation" disabled={!permissions.definition} onClick={() => update('relations', [...draft.relations, { type: 'REQUIRES', targetFeatureId: '' }])}>관계 추가 <i aria-hidden>+</i></button>
           </div>
-        )}
-        {draft.relations.map((relation, index) => (
-          <div className="fp-form-grid one" key={index}>
-            <div className="lab">의존 관계</div>
-            <div className="ctl">
-              <select className="fp-select pill" value={relation.type} disabled={!permissions.definition} aria-label="관계 유형" onChange={(event) => updateRelation(index, { type: event.target.value as RegistryRelation['type'] })}>
-                <option value="REQUIRES">REQUIRES</option><option value="EXCLUDES">EXCLUDES</option>
-              </select>
-              <span className="fp-arrow">→</span>
-              <FeatureSearchSelect value={relation.targetFeatureId} features={relationTargets} excludeIds={[...(featureId ? [featureId] : []), ...draft.relations.filter((_, position) => position !== index).map((entry) => entry.targetFeatureId).filter(Boolean)]} onChange={(featureId) => updateRelation(index, { targetFeatureId: featureId })} disabled={!permissions.definition} />
-              <button type="button" className="fp-icon-btn" disabled={!permissions.definition} aria-label="관계 삭제" onClick={() => update('relations', draft.relations.filter((_, position) => position !== index))}>×</button>
-            </div>
-          </div>
-        ))}
-        <button type="button" className="fp-add-relation" disabled={!permissions.definition} onClick={() => update('relations', [...draft.relations, { type: 'REQUIRES', targetFeatureId: '' }])}>관계 추가 <i aria-hidden>+</i></button>
+        </div>
       </section>
 
       <section className="fp-form-section">

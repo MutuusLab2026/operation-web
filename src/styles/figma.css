@@ -226,6 +226,8 @@ a { color: inherit; }
 .fp-select { appearance: none; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'><path d='M3 6l5 5 5-5' fill='none' stroke='%23596780' stroke-width='1.6'/></svg>"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 38px; }
 .fp-select:disabled { background-color: #f0f3f8; color: var(--fp-light); }
 .fp-select.pill { width: auto; height: 38px; border-radius: 19px; border: 0; background-color: #d9f0ec; color: #2a6b5e; padding-left: 16px; }
+/* 의존 관계 EXCLUDES: 함께 구성할 수 없는 관계라 수정 가능 여부와 상관없이 붉은 계열로 구분한다. */
+.fp-select.pill.excludes { background-color: #fbeaec; color: #a6404c; }
 .rg-edit-scope { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 28px; margin-bottom: 20px; padding: 14px 20px; border: 1px solid #dfe8f5; border-radius: 4px; background: #f7faff; }
 .rg-edit-scope > div { display: flex; align-items: baseline; gap: 10px; }
 .rg-edit-scope span { color: #6f7c91; font-size: 13px; }
