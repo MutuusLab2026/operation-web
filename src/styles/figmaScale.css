@@ -511,13 +511,18 @@
 .ma-card-meta .ma-card-requester { margin-top: 0; }
 .ma-card-date { font-size: 15px; color: #3b4458; }
 .ma-bottom { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 18px; margin-top: 16px; }
-.ma-recent { padding: 14px 40px 18px 24px; background: #fff; border-radius: 4px; }
+/* 오른쪽 컬럼(승인 대기 현황·Weekly) 높이에 맞춰 RECENT APPROVAL 흰 박스를 채운다. */
+.ma-bottom > section:not(.ma-side) { display: flex; flex-direction: column; }
+.ma-recent { flex: 1; padding: 14px 40px 18px 24px; background: #fff; border-radius: 4px; }
 .ma-recent-head { display: flex; justify-content: flex-end; }
 .ma-all { border: 0; background: none; color: #90a3bf; font-size: 13px; }
 .ma-all:disabled { cursor: default; }
 .ma-recent-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 16px; color: #4a5468; }
 .ma-recent-table th { padding: 14px 8px; background: #f4f6fa; color: #3b4458; font-size: 14px; font-weight: 600; text-align: left; white-space: nowrap; }
 .ma-recent-table td { padding: 13px 8px; border-bottom: 1px solid #edf0f5; vertical-align: middle; font-size: 15px; }
+.ma-recent-table th:nth-child(n + 2),
+.ma-recent-table td:nth-child(n + 3) { text-align: center; }
+.ma-recent-table th:first-child { text-align: center; }
 .ma-recent-id { white-space: nowrap; }
 .ma-recent-id .ma-kind { margin-right: 8px; font-size: 12px; }
 .ma-recent-id b { color: var(--fp-text); font-weight: 600; }
