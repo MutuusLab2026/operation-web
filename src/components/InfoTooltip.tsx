@@ -30,7 +30,6 @@ export default function InfoTooltip({ label, children }: { label: string; childr
       onMouseLeave={() => {
         if (!pinned) setOpen(false)
       }}
-      onFocus={() => setOpen(true)}
       onBlur={(event) => {
         if (!wrapRef.current?.contains(event.relatedTarget as Node)) close()
       }}
@@ -43,6 +42,7 @@ export default function InfoTooltip({ label, children }: { label: string; childr
       <button
         type="button"
         className="fp-info-btn"
+        tabIndex={-1}
         aria-label={`${label} 안내`}
         aria-expanded={open}
         aria-describedby={open ? tooltipId : undefined}

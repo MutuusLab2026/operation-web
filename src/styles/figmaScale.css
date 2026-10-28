@@ -32,13 +32,14 @@
 .fp-form-grid .ctl { min-height: 52px; padding: 7px 14px; gap: 8px; }
 /* 필수 별표(::after) 뒤에 ⓘ 안내 버튼이 오도록 순서를 잡는다. */
 .fp-form-grid .lab.has-info::after { order: 1; }
-.fp-form-grid .lab.has-info .fp-info-tooltip { order: 2; margin-left: 6px; }
+.fp-form-grid .lab .fp-info-tooltip { margin-left: 6px; }
+.fp-form-grid .lab.has-info .fp-info-tooltip { order: 2; }
 .fp-info-tooltip { position: relative; display: inline-flex; align-items: center; }
 .fp-info-btn { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: none; color: #8a99b0; line-height: 1; }
 .fp-info-glyph { display: block; }
 .fp-info-btn:hover { color: var(--fp-primary); }
 .fp-info-btn:focus-visible { outline: 2px solid var(--fp-primary); outline-offset: 1px; }
-.fp-info-pop { position: absolute; top: calc(100% + 9px); left: -18px; z-index: 40; display: block; width: max-content; max-width: 330px; padding: 9px 12px; border: 1px solid var(--fp-line); border-radius: 6px; background: #fff; box-shadow: 0 6px 16px rgba(20, 34, 58, 0.12); color: var(--fp-muted); font-size: 13px; font-weight: 400; line-height: 1.55; white-space: normal; text-align: left; }
+.fp-info-pop { position: absolute; top: calc(100% + 9px); left: -18px; z-index: 40; display: block; width: max-content; max-width: 330px; padding: 9px 12px; border: 1px solid var(--fp-line); border-radius: 6px; background: #fff; box-shadow: 0 6px 16px rgba(20, 34, 58, 0.12); color: var(--fp-muted); font-size: 13px; font-weight: 400; line-height: 1.55; white-space: normal; word-break: keep-all; text-align: left; }
 .fp-info-pop::before { content: ''; position: absolute; top: -5px; left: 20px; width: 8px; height: 8px; border-top: 1px solid var(--fp-line); border-left: 1px solid var(--fp-line); background: #fff; transform: rotate(45deg); }
 .fp-input, .fp-select { height: 38px; padding: 0 12px; font-size: 14px; }
 .fp-select { padding-right: 32px; background-position: right 12px center; }
