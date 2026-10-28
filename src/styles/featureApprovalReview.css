@@ -19,6 +19,20 @@
   font-family: inherit;
 }
 
+.far-column {
+  display: grid;
+  gap: 28px;
+  min-width: 0;
+}
+
+.far-gate__note {
+  margin: 12px 0 0;
+  color: var(--far-muted);
+  font-size: 13px;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+
 .far-history,
 .far-card {
   border: 1px solid var(--far-line);

@@ -71,6 +71,8 @@ const MENU_HOME: Record<MenuKey, Route> = {
 }
 
 // Registry 등록 화면의 관계 대상은 `FEAT-00145 (5.4.2)` 형태로 입력되므로 Feature ID만 남긴다.
+// 정의 승인은 끝났지만 BOM ID가 아직 없는 Feature: BOM 승인(BOM 등록) 대상
+const isBomPending = (entry: RegistryItem) => entry.lifecycle !== 'PROPOSED' && !entry.baselineId.startsWith('BL-')
 const toFeatureId = (text: string) => /FEAT-\d+/.exec(text)?.[0] ?? text.trim()
 
 // 등록한 Registry 항목을 BOM 항목으로 바꾼다. (Baseline 확정 승인 뒤 BOM에 저장되는 Snapshot)
@@ -418,7 +420,7 @@ function App() {
   // 시연 시나리오의 첫 BOM 등록은 CAT-00019 구성 Baseline과 같은 BL-00028을 쓴다.
   const nextApprovalBaselineId = usedBaselineIds.has(DEMO_BASELINE_ID) ? nextBaselineId : DEMO_BASELINE_ID
   // 정의 승인(APPROVED)을 마쳤지만 아직 BOM ID가 없는 Feature가 BOM 승인 대상이다.
-  const bomPending = registryItems.filter((entry) => entry.lifecycle !== 'PROPOSED' && !entry.baselineId.startsWith('BL-'))
+  const bomPending = registryItems.filter(isBomPending)
   const hasApprovalRequest = (kind: 'FEAT' | 'CAT', key: string) => requested.some((entry) => entry.kind === kind && entry.key === key)
 
   // 없는 항목의 주소(새로고침으로 시연 데이터가 사라진 경우 등)는 해당 메뉴의 목록 화면으로 돌린다.
@@ -437,9 +439,9 @@ function App() {
     if (rawRoute.name === 'policy-detail' && !policies.some((entry) => entry.id === rawRoute.id)) return { name: 'policy-list' }
     if (rawRoute.name === 'kill-detail' && !killState.items.some((entry) => entry.key === rawRoute.anomalyKey)) return { name: 'kill-main' }
     if (rawRoute.name === 'approval-detail' && !syncing && !registryItems.some((entry) => entry.key === rawRoute.key && entry.lifecycle === 'PROPOSED' && hasApprovalRequest('FEAT', rawRoute.key))) return { name: 'my-approval' }
-    if (rawRoute.name === 'approval-gate' && !syncing && !registryItems.some((entry) => entry.key === rawRoute.key && entry.lifecycle === 'PROPOSED' && hasApprovalRequest('FEAT', rawRoute.key))) return { name: 'my-approval' }
-    if (rawRoute.name === 'approval-gate' && !syncing && !ALL_GATE_IDS.includes(rawRoute.gateId as (typeof ALL_GATE_IDS)[number])) return { name: 'approval-detail', key: rawRoute.key }
-    if (rawRoute.name === 'bom-approval' && !syncing && !registryItems.some((entry) => entry.key === rawRoute.key && entry.lifecycle !== 'PROPOSED' && !entry.baselineId.startsWith('BL-'))) return { name: 'my-approval' }
+    if (rawRoute.name === 'approval-gate' && !syncing && !registryItems.some((entry) => entry.key === rawRoute.key && ((entry.lifecycle === 'PROPOSED' && hasApprovalRequest('FEAT', rawRoute.key)) || isBomPending(entry)))) return { name: 'my-approval' }
+    if (rawRoute.name === 'approval-gate' && !syncing && !ALL_GATE_IDS.includes(rawRoute.gateId as (typeof ALL_GATE_IDS)[number])) return { name: registryItems.some((entry) => entry.key === rawRoute.key && isBomPending(entry)) ? 'bom-approval' : 'approval-detail', key: rawRoute.key }
+    if (rawRoute.name === 'bom-approval' && !syncing && !registryItems.some((entry) => entry.key === rawRoute.key && isBomPending(entry))) return { name: 'my-approval' }
     if (rawRoute.name === 'catalog-approval' && !syncing && !catalogs.some((entry) => entry.id === rawRoute.id && entry.lifecycle === 'PROPOSED' && hasApprovalRequest('CAT', rawRoute.id))) return { name: 'my-approval' }
     return rawRoute
   })()
@@ -559,7 +561,7 @@ function App() {
   // BOM 승인(BOM 승인자): 정의 승인을 마친 Feature에 BOM ID를 발급하고 BOM 목록에 Snapshot을 추가한다.
   // Lifecycle은 바꾸지 않는다.
   const registerBom = (key: string) => {
-    const target = registryItems.find((entry) => entry.key === key && entry.lifecycle !== 'PROPOSED' && !entry.baselineId.startsWith('BL-'))
+    const target = registryItems.find((entry) => entry.key === key && isBomPending(entry))
     if (!target) return
     const updated: RegistryItem = { ...target, baselineId: nextApprovalBaselineId }
     applySnapshot({
@@ -936,7 +938,7 @@ function App() {
       }
       case 'approval-gate': {
         const item = registryItems.find((entry) => entry.key === route.key)
-        const back = () => go({ name: 'approval-detail', key: route.key })
+        const back = () => go(item && isBomPending(item) ? { name: 'bom-approval', key: route.key } : { name: 'approval-detail', key: route.key })
         return item ? (
           <LifecycleGateWorkspace
             key={`${item.key}:${route.gateId}`}
@@ -962,6 +964,7 @@ function App() {
             notice={notice}
             onCloseNotice={() => setNotice('')}
             onBack={back}
+            onOpenGateDetail={(gateId) => go({ name: 'approval-gate', key: item.key, gateId })}
             onRegister={() => registerBom(item.key)}
           />
         ) : null
