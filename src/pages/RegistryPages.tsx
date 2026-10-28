@@ -673,11 +673,9 @@ function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialD
           <div className="ctl rg-requirement"><RequirementLinkPicker value={draft.requirementLinks} onChange={(links) => update('requirementLinks', links)} disabled={!permissions.definition} /></div>
         </div>
         <div className="fp-form-grid one">
-          <div className="lab">의존 관계</div>
+          <div className="lab rg-relations-label">의존 관계</div>
           <div className="ctl rg-relations">
-            {draft.relations.length === 0 ? (
-              <span className="rg-relations-empty">등록된 관계가 없습니다.</span>
-            ) : (
+            {draft.relations.length > 0 ? (
               <div className="rg-relations-list">
                 {draft.relations.map((relation, index) => {
                   const issue = relationIssues.get(index)
@@ -694,10 +692,15 @@ function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialD
                   )
                 })}
               </div>
+            ) : (
+              <span className="rg-relations-hint">
+                {!scopeReady
+                  ? '국가·차종·트림을 먼저 선택하세요.'
+                  : scopedRelationTargets.length
+                    ? '등록된 의존 관계가 없습니다.'
+                    : '같은 범위에서 연결할 Feature가 없습니다.'}
+              </span>
             )}
-            {!scopeReady
-              ? <span className="rg-relations-hint">국가·차종·트림을 먼저 선택하면 같은 적용 범위의 Feature만 연결할 수 있습니다.</span>
-              : !scopedRelationTargets.length && <span className="rg-relations-hint">같은 적용 범위({registryScopeText(relationScope)})에 연결할 Feature가 없습니다.</span>}
             <button type="button" className="fp-add-relation" disabled={!permissions.definition || !scopeReady || !scopedRelationTargets.length} onClick={() => update('relations', [...draft.relations, { type: 'REQUIRES', targetFeatureId: '' }])}>관계 추가 <i aria-hidden>+</i></button>
           </div>
         </div>
