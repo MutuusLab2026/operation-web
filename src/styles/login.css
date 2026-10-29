@@ -1,0 +1,170 @@
+.lg-page {
+  display: grid;
+  grid-template-columns: 862fr 578fr;
+  min-height: 100vh;
+  background: #f6f7f9;
+}
+
+/* 사진(세로형 원본)은 폭에 맞춰 채우고 위아래는 가운데를 기준으로 자른다. HYUNDAI 로고는 사진에 들어 있고, 서비스 이름은 글자로 얹어 잘리지 않게 한다. */
+.lg-hero {
+  position: relative;
+  min-height: 100vh;
+  border-radius: 0 44px 44px 0;
+  background: #f6f7f9 url('/login-hero.jpg') center / cover no-repeat;
+}
+
+.lg-brand {
+  position: absolute;
+  top: 32px;
+  left: 32px;
+  color: #fff;
+  font-family: 'Special Gothic Expanded One', 'Pretendard', sans-serif;
+  font-size: 24px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.lg-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+}
+
+.lg-form {
+  width: min(429px, 100%);
+}
+
+.lg-form h1 {
+  margin: 0 0 42px;
+  color: #0f172a;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.lg-field {
+  display: block;
+  margin-bottom: 20px;
+}
+
+.lg-label {
+  display: block;
+  color: #7b8aa3;
+  font-size: 12px;
+}
+
+.lg-field input {
+  width: 100%;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid #8b9fc6;
+  background: transparent;
+  color: #0f172a;
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.lg-field input::placeholder {
+  color: #5b6b86;
+}
+
+.lg-field input:focus {
+  border-bottom-color: #0f172a;
+}
+
+.lg-field.has-error input {
+  border-bottom-color: #8b9fc6;
+}
+
+.lg-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  color: #c0392b;
+  font-size: 14px;
+}
+
+.lg-error::before {
+  content: '!';
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: #c0392b;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.lg-find {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+.lg-find button,
+.lg-request button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: default;
+}
+
+.lg-find button {
+  color: #5b6b86;
+  font-size: 14px;
+}
+
+.lg-submit {
+  width: 100%;
+  height: 52px;
+  margin-top: 36px;
+  border: 0;
+  border-radius: 26px;
+  background: #3563e9;
+  box-shadow: 0 8px 18px rgba(53, 99, 233, 0.28);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.lg-submit:hover {
+  background: #2f5ce0;
+}
+
+.lg-submit:focus-visible {
+  outline: 3px solid rgba(53, 99, 233, 0.35);
+  outline-offset: 3px;
+}
+
+.lg-request {
+  margin: 20px 0 0;
+  color: #5b6b86;
+  font-size: 14px;
+  text-align: center;
+}
+
+.lg-request button {
+  color: #3563e9;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .lg-page {
+    grid-template-columns: 1fr;
+  }
+
+  .lg-hero {
+    display: none;
+  }
+}

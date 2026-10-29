@@ -11,7 +11,7 @@ import {
 } from '../domain/navigation'
 import { USER_ACCOUNTS, type UserPersona } from '../mocks/userFixtures'
 
-export default function AppHeader({ active, role, persona, onSelect, onResetDemo, onOpenRcSettings, onOpenUnleash, onSwitchAccount, onToggleMaster }: {
+export default function AppHeader({ active, role, persona, onSelect, onResetDemo, onOpenRcSettings, onOpenUnleash, onSwitchAccount, onToggleMaster, onLogout }: {
   active: MenuKey
   role: RoleKey
   persona: UserPersona
@@ -21,6 +21,7 @@ export default function AppHeader({ active, role, persona, onSelect, onResetDemo
   onOpenUnleash: () => void // A/B Test 정책을 저장하는 Unleash의 원본 관리 화면
   onSwitchAccount: (role: RoleKey) => void // 계정을 바꾸고 그 역할의 대표 화면으로 이동
   onToggleMaster: () => void // 데모 확인용 마스터 계정 전환(설정 하위)
+  onLogout: () => void // 로그인 화면으로 돌아간다(시연 데이터는 유지)
 }) {
   const accessibleMenus = ROLE_MENUS[role]
   const activeGroup = groupOfMenu(active)
@@ -160,6 +161,8 @@ export default function AppHeader({ active, role, persona, onSelect, onResetDemo
                 </div>
               )}
             </div>
+            <span className="fp-user-menu-line" aria-hidden />
+            <button type="button" role="menuitem" onClick={() => pickUserAction(onLogout)}>로그아웃</button>
           </div>
         )}
       </div>

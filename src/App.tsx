@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import AppHeader from './components/AppHeader'
+import LoginPage from './pages/LoginPage'
 import { demoAdapter } from './adapters/demoAdapter'
 import { rcLinkNow, reportRcResult, useRcCar, useRcLink } from './adapters/rcCarAdapter'
 import { announceRcFinish, announceRcIdle, announceRcStart } from './adapters/rcDisplayChannel'
@@ -175,6 +176,8 @@ function App() {
   const [rawRoute, setRoute] = useState<Route>(() => fromPath(window.location.pathname))
   // 로그인 역할. 화면을 직접 열면 그 화면의 역할로 시작하고, GNB로 옮겨 다녀도 유지된다.
   const [role, setRole] = useState<RoleKey>(() => roleForRoute(fromPath(window.location.pathname)))
+  // 창을 처음 열면 로그인부터 시작한다. 승인 창(`?approval`)은 승인자 계정으로 바로 열려 로그인을 건너뛴다.
+  const [loggedIn, setLoggedIn] = useState(isApprovalWindow)
   // 마스터 계정을 해제하면 돌아갈 직전 역할.
   const [roleBeforeMaster, setRoleBeforeMaster] = useState<RoleKey>('feature')
   const rc = useRcCar()
@@ -289,6 +292,13 @@ function App() {
     setRole((current) => (canAccessMenu(current, menuOfRoute(next)) ? current : roleForRoute(next)))
     setNotice(message)
     window.scrollTo(0, 0)
+  }
+
+  // 로그인: 그 계정의 대표 화면으로 들어간다. 로그아웃은 로그인 화면으로 돌아가며 시연 데이터는 그대로 둔다.
+  const handleLogin = (next: RoleKey) => {
+    setRole(next)
+    setLoggedIn(true)
+    go(MENU_HOME[HOME_MENU_BY_ROLE[next]])
   }
 
   // 계정 변경: 역할을 바꾸고 그 역할의 대표 화면으로 이동한다.
@@ -990,6 +1000,8 @@ function App() {
     }
   }
 
+  if (!loggedIn) return <LoginPage onLogin={handleLogin} />
+
   return (
     <div className="fp-app">
       {showApprovalLoading && (
@@ -1009,6 +1021,7 @@ function App() {
         onOpenUnleash={() => go({ name: 'ab-console' })}
         onSwitchAccount={switchAccount}
         onToggleMaster={toggleMaster}
+        onLogout={() => setLoggedIn(false)}
       />
       <BomNavProvider value={bomNav}>{renderPage()}</BomNavProvider>
       {/* 연동을 켜 두었어도 RC카가 실제로 동작할 때만 표시한다(마지막 이벤트 결과와 5초마다 서버 응답 확인). */}
