@@ -142,7 +142,7 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
   notice: string
   onCloseNotice: () => void
   onBack: () => void
-  onRequestBom?: () => void // 정의 승인(APPROVED) 뒤 BOM ID가 없을 때의 `BOM 요청`: 승인자(박승인)에게 BOM 승인을 요청한다
+  onRequestBom?: () => void // 정의 승인(APPROVED) 뒤 BOM ID가 없을 때의 `BOM 등록 요청`: 승인자(박승인)에게 BOM 승인을 요청한다
   rejection?: { type: 'LIFECYCLE' | 'BOM'; reason: string; date: string } // 승인자가 반려한 요청: 사유를 보이고 수정 뒤 다시 요청할 수 있다
   pendingRequest?: boolean // 처리되지 않은 승인 요청(정의 승인·BOM 승인)이 있으면 수정 전에 요청 취소를 안내한다
   sentRequest?: { type: 'LIFECYCLE' | 'BOM'; by: string; date: string } // 보낸 요청(처리 전): 버튼을 `승인 요청 완료`로 바꾼다
@@ -175,8 +175,8 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
       {topPanel}
       {rejection && (
         <div className="rg-reject-banner" role="status">
-          <b>{rejection.type === 'BOM' ? 'BOM 승인 요청이 반려되었습니다' : '정의 승인 요청이 반려되었습니다'}</b>{rejection.date} · 사유: {rejection.reason}
-          <br />{rejection.type === 'BOM' ? '확인 후 다시 BOM 요청을 보내세요.' : 'Feature 정보를 수정한 뒤 다시 승인 요청을 보내세요.'}
+          <b>{rejection.type === 'BOM' ? 'BOM 등록 요청이 반려되었습니다' : '정의 승인 요청이 반려되었습니다'}</b>{rejection.date} · 사유: {rejection.reason}
+          <br />{rejection.type === 'BOM' ? '확인 후 다시 BOM 등록 요청을 보내세요.' : 'Feature 정보를 수정한 뒤 다시 승인 요청을 보내세요.'}
         </div>
       )}
       <div className="fp-detail-box">
@@ -193,8 +193,8 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
               ? <RequestSentButton label="승인 요청 완료" by={sentRequest.by} date={sentRequest.date} />
               : <button type="button" className="fp-btn primary" onClick={() => setConfirmingRequest(true)}>승인 요청</button>)}
             {onRequestBom && (sentRequest?.type === 'BOM'
-              ? <RequestSentButton label="BOM 요청 완료" by={sentRequest.by} date={sentRequest.date} />
-              : <button type="button" className="fp-btn primary" onClick={() => setConfirmingRequest(true)}>BOM 요청</button>)}
+              ? <RequestSentButton label="BOM 등록 요청 완료" by={sentRequest.by} date={sentRequest.date} />
+              : <button type="button" className="fp-btn primary" onClick={() => setConfirmingRequest(true)}>BOM 등록 요청</button>)}
           </div>
         )}
       </div>
@@ -287,8 +287,8 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
         </Modal>
       )}
       {confirmingRequest && (onRequestApproval || onRequestBom) && (
-        <Modal title={item.lifecycle === 'PROPOSED' ? '승인 요청' : 'BOM 요청'} small onClose={() => setConfirmingRequest(false)}>
-          <p className="rg-request-text"><b>{item.lifecycle === 'PROPOSED' ? item.approver : REGISTRY_APPROVER}</b>님에게 <b>{item.name}</b>({item.featureId}) {item.lifecycle === 'PROPOSED' ? '승인' : 'BOM 승인'} 요청을 보내시겠습니까?</p>
+        <Modal title={item.lifecycle === 'PROPOSED' ? '승인 요청' : 'BOM 등록 요청'} small onClose={() => setConfirmingRequest(false)}>
+          <p className="rg-request-text"><b>{item.lifecycle === 'PROPOSED' ? item.approver : REGISTRY_APPROVER}</b>님에게 <b>{item.name}</b>({item.featureId}) {item.lifecycle === 'PROPOSED' ? '승인' : 'BOM 등록'} 요청을 보내시겠습니까?</p>
           <div className="fp-modal-actions">
             <button type="button" className="fp-btn light" onClick={() => setConfirmingRequest(false)}>취소</button>
             <button type="button" className="fp-btn primary" onClick={() => { setConfirmingRequest(false); if (item.lifecycle === 'PROPOSED') onRequestApproval?.(); else onRequestBom?.() }}>확인</button>
@@ -438,7 +438,7 @@ function ControlPointSelect({ options, values, onChange, disabled = false }: { o
     <div className={`fp-cp-select${disabled ? ' is-disabled' : ''}`} ref={rootRef} onKeyDown={(event) => { if (event.key === 'Escape') setOpen(false) }}>
       <button type="button" className="trigger" disabled={disabled} aria-haspopup="listbox" aria-expanded={open} aria-controls="control-point-options" onClick={() => setOpen((current) => !current)}>
         {values.length ? <span className="values">{values.map((value) => <span className="value-chip" key={value}>{value}</span>)}</span> : <span className="placeholder">Control Point 선택</span>}
-        <span className="arrow" aria-hidden="true">⌄</span>
+        <svg className="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
       </button>
       {open && (
         <div className="panel" id="control-point-options" role="listbox" aria-label="Control Point" aria-multiselectable="true">
@@ -575,27 +575,6 @@ const registryDraftFromItem = (item: RegistryItem): RegistryDraft => ({
   sw: [...item.sw],
 })
 
-const registryEditScope = (lifecycle: string, role?: RoleKey) => {
-  if (role === 'variant') {
-    return lifecycle === 'PROPOSED'
-      ? { editable: 'UPG-VC', note: '차량 사양 담당자는 정의 승인 전에 UPG-VC를 연결합니다. 그 밖의 정보는 Feature 작성자가 입력합니다.' }
-      : { editable: '없음', note: '정의 승인 뒤 UPG-VC 변경은 새 버전에서 진행합니다.' }
-  }
-  if (lifecycle === 'PROPOSED') {
-    return { editable: role === 'master' ? '전체 정보' : '전체 정보(UPG-VC 제외)', note: role === 'master' ? '승인 요청 전까지 정의 정보를 수정할 수 있습니다. 승인 후 변경은 새 버전에서 진행합니다.' : '승인 요청 전까지 정의 정보를 수정할 수 있습니다. UPG-VC는 차량 사양 담당자가 연결합니다. 승인 후 변경은 새 버전에서 진행합니다.' }
-  }
-  if (lifecycle === 'APPROVED') {
-    return { editable: 'Control Point', note: 'G1~G3 판정·승인이 완료되어 정의 정보·ASIL·UPG-VC는 읽기 전용입니다. Control Point는 DEVELOPING 진입 전까지 구현 담당자(제어 설계) 검토로 수정할 수 있으며, 그 밖의 변경은 새 버전에서 진행합니다.' }
-  }
-  if (lifecycle === 'DEVELOPING') {
-    return { editable: 'SW', note: 'Function·SW ID·SW 버전·제어기 P/No.만 연결할 수 있습니다. 정의 정보·ASIL·UPG-VC·Control Point 변경은 새 버전에서 진행합니다.' }
-  }
-  if (lifecycle === 'VERIFIED' || lifecycle === 'RELEASED') {
-    return { editable: '없음', note: '확정된 버전은 읽기 전용입니다. 변경이 필요하면 새 버전을 생성한 뒤 승인 절차를 진행합니다.' }
-  }
-  return { editable: '없음', note: '종료된 버전은 수정할 수 없습니다. 변경이 필요하면 후속 버전을 생성합니다.' }
-}
-
 export function RegistryRegisterPage({ onBack, onSubmit, notice, onCloseNotice, extraTargets, role }: { onBack: () => void; onSubmit: (draft: RegistryDraft) => void; notice: string; onCloseNotice: () => void; extraTargets?: Feature[]; role?: RoleKey }) {
   return <RegistryFeatureForm mode="register" role={role} extraTargets={extraTargets} notice={notice} onCloseNotice={onCloseNotice} onBack={onBack} onSubmit={onSubmit} />
 }
@@ -621,7 +600,6 @@ function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialD
   const [vcOpen, setVcOpen] = useState(false)
   const [swOpen, setSwOpen] = useState(false)
   const permissions = registryEditPermissions(lifecycle, role)
-  const scope = registryEditScope(lifecycle, role)
   const hasEditableField = permissions.definition || permissions.asil || permissions.controlPoints || permissions.hw || permissions.sw
 
   const update = <K extends keyof RegistryDraft>(key: K, value: RegistryDraft[K]) => setDraft((current) => ({ ...current, [key]: value }))
@@ -664,13 +642,6 @@ function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialD
           : [{ label: 'Registry', onClick: onBack }, { label: 'Feature 등록' }]}
       />
       {notice && <Notice message={notice} onClose={onCloseNotice} />}
-      {mode === 'edit' && (
-        <section className="rg-edit-scope" aria-label="Lifecycle별 수정 범위">
-          <div><span>Lifecycle</span><b>{lifecycle}</b></div>
-          <div><span>수정 가능</span><b>{scope.editable}</b></div>
-          <p>{scope.note}</p>
-        </section>
-      )}
       <section className="fp-form-section">
         <h2>기본 정보 입력</h2>
         <div className="fp-form-grid">
@@ -745,10 +716,7 @@ function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialD
       <section className="fp-form-section">
         <div className="fp-table-section-head">
           <h2 style={{ margin: 0, padding: 0, border: 0 }}>HW UPG</h2>
-          <span className="rg-vc-actions">
-            {!permissions.hw && lifecycle === 'PROPOSED' && <span className="rg-vc-hint">UPG-VC는 차량 사양 담당자가 연결합니다</span>}
-            <button type="button" className="fp-plus-link" disabled={!permissions.hw} onClick={() => setVcOpen(true)}>VC 불러오기 <span aria-hidden>+</span></button>
-          </span>
+          <button type="button" className="fp-plus-link" disabled={!permissions.hw} title={!permissions.hw && lifecycle === 'PROPOSED' ? '차량 사양 담당자가 연결합니다' : undefined} onClick={() => setVcOpen(true)}>VC 불러오기 <span aria-hidden>+</span></button>
         </div>
         <table className="fp-table compact">
           <thead><tr><th>UPG VC</th><th>부품 명칭</th><th style={{ width: 80 }}>삭제</th></tr></thead>

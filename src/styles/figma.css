@@ -230,11 +230,6 @@ a { color: inherit; }
 .fp-select.pill { width: auto; height: 38px; border-radius: 19px; border: 0; background-color: #d9f0ec; color: #2a6b5e; padding-left: 16px; }
 /* 의존 관계 EXCLUDES: 함께 구성할 수 없는 관계라 수정 가능 여부와 상관없이 붉은 계열로 구분한다. */
 .fp-select.pill.excludes { background-color: #fbeaec; color: #a6404c; }
-.rg-edit-scope { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 28px; margin-bottom: 20px; padding: 14px 20px; border: 1px solid #dfe8f5; border-radius: 4px; background: #f7faff; }
-.rg-edit-scope > div { display: flex; align-items: baseline; gap: 10px; }
-.rg-edit-scope span { color: #6f7c91; font-size: 13px; }
-.rg-edit-scope b { color: #1f3f9f; font-size: 14px; font-weight: 600; }
-.rg-edit-scope p { grid-column: 1 / -1; margin: 0; padding-top: 8px; border-top: 1px solid #e6eef9; color: #55657b; font-size: 13px; line-height: 1.55; }
 .fp-tag-editor.is-disabled { background: #f0f3f8; }
 .fp-tag-editor.is-disabled .fp-tag-edit-chip { background: #e6ebf3; color: var(--fp-light); }
 .fp-cp-select.is-disabled .trigger,
@@ -258,7 +253,7 @@ a { color: inherit; }
 .fp-cp-select .placeholder { color: #9aa7bd; }
 .fp-cp-select .values { display: flex; flex-wrap: wrap; gap: 5px; }
 .fp-cp-select .value-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 3px; background: #eef3ff; color: var(--fp-info); font-size: 12px; }
-.fp-cp-select .arrow { margin-left: auto; color: var(--fp-muted); font-size: 14px; }
+.fp-cp-select .arrow { flex: 0 0 auto; margin-left: auto; color: var(--fp-muted); }
 .fp-cp-select .panel { position: absolute; z-index: 40; top: calc(100% + 4px); left: 0; right: 0; padding: 6px; border: 1px solid var(--fp-line); border-radius: 6px; background: #fff; box-shadow: 0 8px 24px rgba(8, 12, 25, 0.14); }
 .fp-cp-select .panel button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 34px; padding: 0 9px; border: 0; border-radius: 4px; background: none; color: var(--fp-text); font-size: 13px; text-align: left; cursor: pointer; }
 .fp-cp-select .panel button:hover, .fp-cp-select .panel button.on { background: #f3f6fd; color: var(--fp-primary); }
@@ -333,6 +328,4 @@ a { color: inherit; }
 .fp-table .chev { border: 0; background: none; font-size: 20px; color: var(--fp-text); }
 /* 목록 왼쪽 필터의 Owner 목록: 최대 300px까지 보이고 넘치면 스크롤. 개수 숫자가 스크롤바에 붙지 않게 오른쪽을 띄운다. */
 .fp-facet-scroll { max-height: 300px; overflow: auto; padding-right: 12px; scrollbar-gutter: stable; }
-.rg-vc-actions { display: inline-flex; align-items: center; gap: 14px; }
-.rg-vc-hint { color: var(--fp-light); font-size: 13px; }
 .fp-relation-version { margin-left: 4px; color: var(--fp-light); font-size: 12px; }

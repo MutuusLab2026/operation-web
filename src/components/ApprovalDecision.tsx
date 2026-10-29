@@ -13,8 +13,8 @@ export function ApprovalReasonField({ value, onChange }: { value: string; onChan
 }
 
 // 반려: 반려 사유를 입력해야 확인할 수 있다(사양서 표 21: 승인 또는 반려, 반려 사유 기록).
-export function RejectModal({ subject, initialReason = '', onClose, onConfirm }: { subject: string; initialReason?: string; onClose: () => void; onConfirm: (reason: string) => void }) {
-  const [reason, setReason] = useState(initialReason)
+export function RejectModal({ subject, onClose, onConfirm }: { subject: string; onClose: () => void; onConfirm: (reason: string) => void }) {
+  const [reason, setReason] = useState('')
   const trimmed = reason.trim()
   return (
     <Modal title="반려" small onClose={onClose}>

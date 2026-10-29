@@ -20,15 +20,15 @@ export const GATE_NAMES: Record<string, string> = {
 }
 
 export const GATE_ROLES: Record<string, string> = {
-  G1: 'Feature 정의 승인자',
+  G1: 'Feature 정의 책임자',
   G2: '요구사항 검토 책임자',
-  G3: '차량 사양 승인자',
+  G3: '차량 사양 책임자',
   G4: '제어 통합 책임자',
   G5: '검증시험 책임자',
-  G6: '협력사 품질 승인자',
-  G7: '기능안전·보안 승인자',
-  G8: 'OTA 릴리스 승인자',
-  G9: '운영 출시 승인자',
+  G6: '협력사 품질 책임자',
+  G7: '기능안전·보안 책임자',
+  G8: 'OTA 릴리스 책임자',
+  G9: '운영 출시 책임자',
 }
 
 export const GATE_CHECKS: Record<string, string[]> = {
@@ -206,8 +206,12 @@ const toneOf = (result: string): GateTone => {
   return 'pending'
 }
 
+// 판정 근거 확인 책임 역할은 화면에서 `~책임자`로 통일해 보인다(데이터셋 값은 사양서 표기 그대로 둔다).
+export const displayJudgeRole = (role: string) => role.replace(/승인자$/, '책임자')
+
 const viewOf = (record: GateRecord, source: GateSource): GateView => ({
   ...record,
+  judgeRole: displayJudgeRole(record.judgeRole),
   checks: GATE_CHECKS[record.gateId] ?? [],
   source,
   tone: toneOf(record.result),

@@ -570,10 +570,10 @@ function App() {
       ? ` 승인 요청 중이던 ${cancelled.map((type) => (type === 'BOM' ? 'BOM 승인' : '정의 승인')).join('·')} 요청이 취소되었습니다. 수정 내용을 확인한 뒤 다시 요청하세요.`
       : ''
     const message = (target.lifecycle === 'PROPOSED'
-      ? `${updated.name}(${updated.featureId}) Feature 정보를 수정했습니다. 다음 승인 요청 시 G1~G3를 현재 입력값으로 일괄 판정합니다.`
+      ? `${updated.name}(${updated.featureId}) Feature 정보를 수정했습니다.`
       : target.lifecycle === 'APPROVED'
-        ? `${updated.name}(${updated.featureId})의 Control Point를 수정했습니다. 그 밖의 정보 변경은 새 버전에서 진행합니다.`
-        : `${updated.name}(${updated.featureId})의 SW 연결 정보를 수정했습니다. 그 밖의 정보 변경은 새 버전에서 진행합니다.`) + cancelNotice
+        ? `${updated.name}(${updated.featureId})의 Control Point를 수정했습니다.`
+        : `${updated.name}(${updated.featureId})의 SW 연결 정보를 수정했습니다.`) + cancelNotice
     go({ name: 'registry-detail', key }, message)
   }
 
@@ -584,11 +584,11 @@ function App() {
     sendApprovalRequest({ kind: 'FEAT', key, date: todayText() }, `${target.approver}님에게 ${target.name}(${target.featureId}) 정의 승인 요청을 보냈습니다.`)
   }
 
-  // Registry 상세의 `BOM 요청`(작성자): 정의 승인 뒤 BOM ID가 없는 Feature의 BOM 등록 승인을 임시 BOM 승인자(박승인)에게 요청한다.
+  // Registry 상세의 `BOM 등록 요청`(작성자): 정의 승인 뒤 BOM ID가 없는 Feature의 BOM 등록 승인을 임시 BOM 승인자(박승인)에게 요청한다.
   const requestBom = (key: string) => {
     const target = registryItems.find((entry) => entry.key === key && isBomPending(entry))
     if (!target || hasBomRequest(key)) return
-    sendApprovalRequest({ kind: 'FEAT', key, date: todayText(), type: 'BOM' }, `${REGISTRY_APPROVER}님에게 ${target.name}(${target.featureId}) BOM 승인 요청을 보냈습니다.`)
+    sendApprovalRequest({ kind: 'FEAT', key, date: todayText(), type: 'BOM' }, `${REGISTRY_APPROVER}님에게 ${target.name}(${target.featureId}) BOM 등록 요청을 보냈습니다.`)
   }
 
   // 승인하기의 `APPROVED`(Feature 승인자): G1~G3 Gate Record를 확인하고 PROPOSED → APPROVED로 전이한다. BOM ID는 BOM 승인에서 발급한다.
@@ -609,7 +609,7 @@ function App() {
       catalogs,
       approvedInDemo: [{ kind: 'FEAT', key, date: todayText(), ...(reason ? { reason } : {}) }, ...approvedInDemo],
     })
-    setNotice(`${target.name}(${target.featureId}) 정의 승인을 완료했습니다. Lifecycle이 PROPOSED에서 APPROVED로 바뀌었습니다. 작성자가 BOM 요청을 보내면 BOM 승인 카드가 나타납니다.`)
+    setNotice(`${target.name}(${target.featureId}) 정의 승인을 완료했습니다. Lifecycle이 PROPOSED에서 APPROVED로 바뀌었습니다. 작성자가 BOM 등록 요청을 보내면 BOM 승인 카드가 나타납니다.`)
   }
 
   // BOM 승인(BOM 승인자): 정의 승인을 마친 Feature에 BOM ID를 발급하고 BOM 목록에 Snapshot을 추가한다.
@@ -627,7 +627,7 @@ function App() {
     setNotice(`${target.name}(${target.featureId})에 ${nextApprovalBaselineId} BOM ID를 발급하고 BOM 목록에 반영했습니다. Lifecycle은 ${target.lifecycle}로 유지됩니다.`)
   }
   // 반려: 승인 요청을 사유와 함께 닫는다. 요청 기록에 반려 결과를 남겨 카드에서 빠지고, 최근 승인에 `반려`로 남는다.
-  // 작성자는 Registry·상품 상세에서 반려 사유를 보고 수정한 뒤 다시 요청(BOM은 BOM 요청)할 수 있다.
+  // 작성자는 Registry·상품 상세에서 반려 사유를 보고 수정한 뒤 다시 요청(BOM은 BOM 등록 요청)할 수 있다.
   const rejectRequest = (kind: 'FEAT' | 'CAT', key: string, type: 'LIFECYCLE' | 'BOM', reason: string, subject: string) => {
     const date = todayText()
     const next = requested.map((entry) => (entry.kind === kind && entry.key === key && (entry.type ?? 'LIFECYCLE') === type && !entry.decision
@@ -649,7 +649,7 @@ function App() {
   }
   const rejectBom = (key: string, reason: string) => {
     const target = registryItems.find((entry) => entry.key === key && isBomPending(entry))
-    if (target) rejectRequest('FEAT', key, 'BOM', reason, `${target.name}(${target.featureId}) BOM 승인 요청`)
+    if (target) rejectRequest('FEAT', key, 'BOM', reason, `${target.name}(${target.featureId}) BOM 등록 요청`)
   }
   const rejectCatalogFromMyApproval = (id: string, reason: string) => {
     const target = catalogs.find((entry) => entry.id === id && entry.lifecycle === 'PROPOSED')
@@ -1035,7 +1035,6 @@ function App() {
             onBack={back}
             onOpenList={() => go({ name: 'my-approval' })}
             onOpenDetail={back}
-            onReject={item.lifecycle === 'PROPOSED' ? (reason) => rejectFromMyApproval(item.key, reason) : undefined}
           />
         ) : null
       }

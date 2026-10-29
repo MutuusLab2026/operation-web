@@ -3,12 +3,11 @@ import { nowText } from '../domain/demoClock'
 import { cacheGateEvidenceRun, cachedEvidenceRunsFor, type EvidenceDraft, type EvidenceRun } from '../domain/gateEvidence'
 import { requiredPropertyRows } from '../domain/gateProperties'
 import { RequirementLinkSummary } from './RequirementLinkPicker'
-import { Breadcrumb, Modal, TagChips } from './ui'
+import { Breadcrumb, TagChips } from './ui'
 import type { RequirementLink } from '../domain/requirement'
 import type { RegistryRelation, RegistrySw } from '../domain/registry'
 import { upgPartName } from '../mocks/figmaFixtures'
 import { relationTargetVersion } from '../mocks/registryFixtures'
-import { RejectModal } from './ApprovalDecision'
 import { upgVcScopeStatus, type UpgVcScopeStatus } from '../mocks/upgVcScopeFixtures'
 import { FEATURE_USER, type UserPersona } from '../mocks/userFixtures'
 import {
@@ -972,8 +971,7 @@ const summaryRowsFor = (feature: WorkspaceFeature, gate: GateView): { label: str
   }
 }
 
-function GateDetail({ bucket, feature, run, mode, persona, earlierGateId, canReject = false, onOpenEvidence, onEditFeature, onRequestChange }: {
-  canReject?: boolean // G1~G3 버튼을 `반려`로 보인다
+function GateDetail({ bucket, feature, run, mode, persona, earlierGateId, onOpenEvidence, onEditFeature }: {
   bucket: GateBucket
   earlierGateId?: string // 바로 앞 Gate가 PASS가 아니면 그 Gate ID(이 Gate는 아직 판정할 수 없다)
   feature: WorkspaceFeature
@@ -982,7 +980,6 @@ function GateDetail({ bucket, feature, run, mode, persona, earlierGateId, canRej
   persona: UserPersona
   onOpenEvidence: () => void
   onEditFeature?: () => void
-  onRequestChange?: () => void
 }) {
   const gate = bucket.latest
   const sections = gateSectionsFor(feature, gate)
@@ -1003,11 +1000,7 @@ function GateDetail({ bucket, feature, run, mode, persona, earlierGateId, canRej
           <h2>Gate {Number(gate.gateId.slice(1))}. {gate.gateName}</h2>
           <p className="lgw-detail-sub">{GATE_SUBTITLES[gate.gateId] ?? ''}</p>
         </div>
-        {mode === 'approval' ? (
-          <button type="button" className="fp-btn ghost sm" disabled={run?.status === 'running' || (!attributeGate && blockedByEarlier)} title={!attributeGate && blockedByEarlier ? earlierReason : undefined} onClick={onRequestChange}>
-            {attributeGate ? (canReject ? '반려' : '수정 요청') : '증거 제출 요청'}
-          </button>
-        ) : attributeGate ? (
+        {mode === 'approval' ? null : attributeGate ? (
           onEditFeature ? <button type="button" className="fp-btn ghost sm" onClick={onEditFeature}>Registry에서 수정</button> : null
         ) : (
           <button type="button" className="fp-btn ghost sm" disabled={run?.status === 'running' || !canSubmitEvidence || blockedByEarlier} title={canSubmitEvidence && !blockedByEarlier ? undefined : evidenceBlockedReason} onClick={onOpenEvidence}>
@@ -1116,8 +1109,7 @@ function GateReviewPanel({ bucket, feature }: { bucket: GateBucket; feature: Wor
   )
 }
 
-export function LifecycleGateWorkspace({ feature, requestedAt, initialGateId, mode = 'registry', persona = FEATURE_USER, listLabel = 'Registry', detailLabel, backLabel = 'Lifecycle · Gate', onBack, onOpenList, onOpenDetail, onEditFeature, onReject }: {
-  onReject?: (reason: string) => void // 승인 화면에서 연 Gate 상세: G1~G3 미충족이면 정의 승인 요청을 반려한다
+export function LifecycleGateWorkspace({ feature, requestedAt, initialGateId, mode = 'registry', persona = FEATURE_USER, listLabel = 'Registry', detailLabel, backLabel = 'Lifecycle · Gate', onBack, onOpenList, onOpenDetail, onEditFeature }: {
   feature: WorkspaceFeature
   requestedAt?: string
   initialGateId?: string
@@ -1184,8 +1176,6 @@ export function LifecycleGateWorkspace({ feature, requestedAt, initialGateId, mo
   const [selectedKey, setSelectedKey] = useState(() => buckets.find((bucket) => bucket.gateId === initialGateId)?.key ?? buckets[0]?.key ?? '')
   const [propsOpen, setPropsOpen] = useState(false)
   const [evidenceGateId, setEvidenceGateId] = useState<string | null>(null)
-  const [approvalAction, setApprovalAction] = useState<{ gateId: string; kind: 'change' | 'evidence'; sent: boolean } | null>(null)
-  const [rejectGateId, setRejectGateId] = useState<string | null>(null)
   const selected = buckets.find((bucket) => bucket.key === selectedKey) ?? buckets[0]
   // Gate는 G1→G9 순서로 판정한다(사양서 표 17 규칙): 바로 앞 Gate의 최신 결과가 PASS가 아니면 그 Gate ID를 돌려준다.
   const earlierGateNotPassed = (gateId: string) => {
@@ -1311,57 +1301,12 @@ export function LifecycleGateWorkspace({ feature, requestedAt, initialGateId, mo
             mode={mode}
             persona={persona}
             earlierGateId={earlierGateNotPassed(selected.gateId)}
-            canReject={Boolean(onReject)}
             onOpenEvidence={() => setEvidenceGateId(selected.gateId)}
             onEditFeature={onEditFeature}
-            onRequestChange={() => (isAttributeGate(selected.gateId) && onReject
-              ? setRejectGateId(selected.gateId)
-              : setApprovalAction({ gateId: selected.gateId, kind: isAttributeGate(selected.gateId) ? 'change' : 'evidence', sent: false }))}
           />
         </section>
         <GateReviewPanel bucket={selected} feature={feature} />
       </div>
-      {rejectGateId && onReject && (() => {
-        const rejectGate = buckets.find((bucket) => bucket.gateId === rejectGateId)?.latest
-        const warning = rejectGate?.basisItems?.find((item) => item.warning)?.warning
-        return (
-          <RejectModal
-            subject={`${feature.id} ${feature.name}`}
-            initialReason={rejectGate ? `Gate ${Number(rejectGate.gateId.slice(1))} ${rejectGate.gateName}: ${warning ?? '보완 필요'}` : ''}
-            onClose={() => setRejectGateId(null)}
-            onConfirm={(reason) => {
-              setRejectGateId(null)
-              onReject(reason)
-            }}
-          />
-        )
-      })()}
-      {approvalAction && (
-        <Modal
-          title={approvalAction.sent ? '요청 완료' : approvalAction.kind === 'change' ? '수정 요청' : '증거 제출 요청'}
-          small
-          onClose={() => setApprovalAction(null)}
-        >
-          {approvalAction.sent ? (
-            <>
-              <p className="rg-request-text"><b>{feature.id}</b>의 Gate {Number(approvalAction.gateId.slice(1))} {approvalAction.kind === 'change' ? '수정' : '증거 제출'} 요청을 요청자에게 보냈습니다.</p>
-              <div className="fp-modal-actions">
-                <button type="button" className="fp-btn primary" onClick={() => setApprovalAction(null)}>확인</button>
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="rg-request-text">
-                Gate {Number(approvalAction.gateId.slice(1))}의 {approvalAction.kind === 'change' ? '수정 필요 사항을 요청자에게 전달합니다. 승인자는 요청 내용을 직접 수정하지 않습니다.' : '판정 근거 제출을 요청자에게 요청합니다.'}
-              </p>
-              <div className="fp-modal-actions">
-                <button type="button" className="fp-btn light" onClick={() => setApprovalAction(null)}>취소</button>
-                <button type="button" className="fp-btn primary" onClick={() => setApprovalAction((current) => current ? { ...current, sent: true } : null)}>요청</button>
-              </div>
-            </>
-          )}
-        </Modal>
-      )}
     </main>
   )
 }
