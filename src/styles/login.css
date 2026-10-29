@@ -48,6 +48,39 @@
   margin-bottom: 20px;
 }
 
+.lg-employee {
+  position: relative;
+}
+
+/* 브라우저가 입력값을 기억해 보여 주는 목록처럼: 각진 모서리, 얇은 테두리, 시스템 글꼴의 한 줄 글자 */
+.lg-suggest {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  margin: 0;
+  padding: 2px 0;
+  border: 1px solid #b9bcc3;
+  border-radius: 0;
+  background: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  font-family: system-ui, 'Segoe UI', -apple-system, 'Malgun Gothic', sans-serif;
+  list-style: none;
+}
+
+.lg-suggest li {
+  padding: 5px 10px;
+  color: #202124;
+  font-size: 13.5px;
+  line-height: 1.35;
+  cursor: default;
+}
+
+.lg-suggest li.on {
+  background: #e8eaed;
+}
+
 .lg-label {
   display: block;
   color: #7b8aa3;

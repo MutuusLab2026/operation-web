@@ -305,9 +305,18 @@ function App() {
   }
 
   // 계정 변경: 역할을 바꾸고 그 역할의 대표 화면으로 이동한다.
+  // 다른 계정으로 바꿀 때는 로그아웃 후 로그인하는 것처럼 안내 화면을 1초 보인 뒤 바꾼다.
+  const [switching, setSwitching] = useState<{ from: string; to: string } | null>(null)
+  const switchTimerRef = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(switchTimerRef.current), [])
   const switchAccount = (next: RoleKey) => {
-    setRole(next)
-    go(MENU_HOME[HOME_MENU_BY_ROLE[next]])
+    if (next === role || switching) return
+    setSwitching({ from: PERSONA_BY_ROLE[role].name, to: PERSONA_BY_ROLE[next].name })
+    switchTimerRef.current = window.setTimeout(() => {
+      setRole(next)
+      go(MENU_HOME[HOME_MENU_BY_ROLE[next]])
+      setSwitching(null)
+    }, 1000)
   }
 
   // 임시 마스터 계정: Gate 증거 등록처럼 역할이 정해진 작업을 확인할 때만 설정 메뉴에서 켜고 끈다.
@@ -1073,6 +1082,12 @@ function App() {
 
   return (
     <div className="fp-app">
+      {switching && (
+        <div className="fp-boot" role="status" aria-live="polite">
+          <span className="fp-boot-spin" aria-hidden="true" />
+          <p className="fp-boot-title">{switching.from} 계정 로그아웃 후 {switching.to} 계정으로 로그인 중…</p>
+        </div>
+      )}
       {showApprovalLoading && (
         <div className="fp-boot" role="status" aria-live="polite">
           <span className="fp-boot-spin" aria-hidden="true" />
