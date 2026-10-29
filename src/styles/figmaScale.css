@@ -164,7 +164,10 @@
 /* 상세 화면 머리: 제목 영역과 오른쪽 승인 요청 버튼 */
 .fp-detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
 .fp-detail-head .fp-btn { min-width: 120px; height: 44px; margin-top: 4px; }
-.fp-detail-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+.fp-detail-actions { display: flex; align-items: flex-start; gap: 8px; flex: 0 0 auto; }
+.fp-request-sent { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.fp-request-sent .fp-btn:disabled { border: 0; background: #e4e7ec; color: #667085; opacity: 1; cursor: default; }
+.fp-request-sent small { color: #8a94a6; font-size: 11px; white-space: nowrap; }
 
 /* ---------- Catalog 조회 화면: 이전 UI 디자인 (design/previous-ui/catalog-lookup-*.webp, 1440px 프레임 실측) ---------- */
 .cr-layout { width: 1376px; max-width: 100%; margin: 0 auto; display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 12px; align-items: stretch; }
@@ -531,6 +534,8 @@
 .ma-step.bom { background: #e6eefc; color: #2f6ed8; }
 .ma-status { color: #2b5fc9; font-weight: 500; white-space: nowrap; }
 .ma-result { color: #1e9e57; font-weight: 600; }
+.ma-result.rejected { color: #c0504d; }
+.ma-reason { display: block; max-width: 140px; margin-top: 2px; overflow: hidden; color: #8a94a6; font-size: 11.5px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 /* 오른쪽: 승인 대기 현황 + WEEKLY APPROVAL */
 .ma-side { display: flex; flex-direction: column; padding-top: 55px; } /* 왼쪽 RECENT APPROVAL 제목 높이만큼 내려 표 윗선과 맞춘다 */
 .ma-pending { margin-bottom: 26px; padding: 22px 26px 10px; border-radius: 4px; background: #fff; }
@@ -1117,6 +1122,7 @@
 .lgw-panel-box > .lgw-basis-table { margin-left: 12px; margin-right: 12px; }
 .lgw-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 12px 20px; }
 .lgw-panel-head h3 { margin: 0; padding: 0; }
+.lgw-detail-blocked { margin: 12px 0 0; padding: 10px 14px; border-radius: 6px; background: #f4f6fa; color: #596780; font-size: 13.5px; }
 .lgw-panel-note { display: flex; align-items: baseline; gap: 14px; margin: 0 12px 16px; font-size: 15px; color: #6b778c; }
 .lgw-panel-note b { color: var(--fp-text); font-weight: 650; }
 .lgw-panel-count { flex: none; color: #8a94a6; font-size: 13.5px; font-weight: 500; }

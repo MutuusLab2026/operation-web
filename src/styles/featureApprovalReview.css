@@ -309,6 +309,27 @@
   outline-offset: 3px;
 }
 
+.far-change__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 21px;
+}
+
+.far-change__actions .far-change__button {
+  margin-top: 0;
+}
+
+.far-change__button--secondary {
+  border: 1px solid #d0d7e2;
+  background: #fff;
+  color: #344054;
+}
+
+.far-change__button--secondary:hover {
+  background: #f5f7fa;
+}
+
 .far-change__complete {
   margin: 17px 0 0;
   color: var(--far-muted);

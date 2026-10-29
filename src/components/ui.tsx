@@ -37,6 +37,14 @@ export const Breadcrumb = ({ items, onBack }: { items: Crumb[]; onBack?: () => v
 )
 
 // 화면 위에 떠서 몇 초 뒤 사라지는 toast. 문서 흐름에 끼지 않아 아래 내용을 밀어내지 않는다.
+// 요청을 보낸 뒤의 버튼: 회색 비활성 `승인 요청 완료`와 그 아래 요청한 계정·요청일
+export const RequestSentButton = ({ label, by, date }: { label: string; by: string; date: string }) => (
+  <span className="fp-request-sent">
+    <button type="button" className="fp-btn" disabled>{label}</button>
+    <small>{by} {date}</small>
+  </span>
+)
+
 export const Notice = ({ message, onClose }: { message: string; onClose: () => void }) => {
   const closeRef = useRef(onClose)
   useEffect(() => { closeRef.current = onClose })

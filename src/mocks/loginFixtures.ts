@@ -11,4 +11,5 @@ export const LOGIN_ACCOUNTS: { employeeNo: string; role: RoleKey }[] = [
   { employeeNo: '10000004', role: 'policy' },
   { employeeNo: '10000005', role: 'kill' },
   { employeeNo: '10000006', role: 'ab' },
+  { employeeNo: '10000007', role: 'variant' },
 ]

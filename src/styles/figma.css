@@ -333,3 +333,6 @@ a { color: inherit; }
 .fp-table .chev { border: 0; background: none; font-size: 20px; color: var(--fp-text); }
 /* 목록 왼쪽 필터의 Owner 목록: 최대 300px까지 보이고 넘치면 스크롤. 개수 숫자가 스크롤바에 붙지 않게 오른쪽을 띄운다. */
 .fp-facet-scroll { max-height: 300px; overflow: auto; padding-right: 12px; scrollbar-gutter: stable; }
+.rg-vc-actions { display: inline-flex; align-items: center; gap: 14px; }
+.rg-vc-hint { color: var(--fp-light); font-size: 13px; }
+.fp-relation-version { margin-left: 4px; color: var(--fp-light); font-size: 12px; }

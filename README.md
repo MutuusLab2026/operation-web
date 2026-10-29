@@ -28,6 +28,7 @@ fixture를 다시 만들려면 `python scripts/generate_mock_fixtures.py "<데�
 | 10000004 | 김정책(정책 운영) |
 | 10000005 | 김긴급(Kill Switch 운영) |
 | 10000006 | 김운영(A/B Test 운영) |
+| 10000007 | 이사양(차량 사양 담당자, UPG-VC 연결) |
 
 ## 화면 구성
 

@@ -12,6 +12,7 @@ export type BomFunctionLink = {
 export type BomRelation = {
   type: BomRelationType
   targetFeatureId: string
+  targetVersion?: string
 }
 
 export type BomItem = {
@@ -26,7 +27,8 @@ export type BomItem = {
   asil: string
   requirementId?: string
   upgNo?: string
-  upgVc: string
+  upgVc: string // 대표(첫 번째) UPG-VC. 데이터셋은 1건이다
+  upgVcs?: string[] // 시연 중 등록한 Feature는 연결한 UPG-VC 전체를 그대로 보존한다
   country: string
   vehicleModel: string
   trim: string

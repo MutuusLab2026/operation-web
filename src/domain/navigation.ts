@@ -2,7 +2,7 @@ import type { Route } from '../routes'
 
 export type MenuKey = 'registry' | 'bom' | 'catalog' | 'policy' | 'kill' | 'ab' | 'approvals' | 'audit-history'
 export type NavGroupKey = 'management' | 'policy' | 'audit'
-export type RoleKey = 'feature' | 'product' | 'approver' | 'policy' | 'kill' | 'ab' | 'master'
+export type RoleKey = 'feature' | 'variant' | 'product' | 'approver' | 'policy' | 'kill' | 'ab' | 'master'
 
 export type NavItem = { key: MenuKey; label: string; group: NavGroupKey }
 export type NavGroup = { key: NavGroupKey; label: string; items: NavItem[] }
@@ -42,6 +42,8 @@ export const NAV_GROUPS: NavGroup[] = [
 // 감사 이력(audit-history)은 지금 DISABLED_MENUS로 막아 두었지만, 접근 권한은 처음부터 승인자에게만 둔다.
 export const ROLE_MENUS: Record<RoleKey, MenuKey[]> = {
   feature: ['registry', 'bom'],
+  // 차량 사양 담당자: PROPOSED Feature의 UPG-VC를 연결한다.
+  variant: ['registry', 'bom'],
   product: ['registry', 'bom', 'catalog'],
   approver: ['registry', 'bom', 'catalog', 'approvals', 'audit-history'],
   policy: ['registry', 'bom', 'catalog', 'policy', 'ab'],
@@ -89,6 +91,7 @@ export const menuLabel = (menu: MenuKey) => NAV_GROUPS.flatMap((group) => group.
 // 계정을 바꿨을 때 처음 보여 줄 화면. 역할별 대표 업무 화면으로 이동한다.
 export const HOME_MENU_BY_ROLE: Record<RoleKey, MenuKey> = {
   feature: 'registry',
+  variant: 'registry',
   product: 'catalog',
   approver: 'approvals',
   policy: 'policy',

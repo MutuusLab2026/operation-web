@@ -4,6 +4,7 @@ import { BomLink, Modal, TagChips } from '../components/ui'
 import { useBomNav } from '../bomNav'
 import { CATALOG_COMPOSABLE_FEATURE_STATES, getFeatureRelationIssues, trialPeriodLabel, type Catalog, type LifecycleState } from '../domain/catalog'
 import { PRODUCT_USER } from '../mocks/userFixtures'
+import { ApprovalReasonField, RejectModal } from './ApprovalDecision'
 import { ApprovalSummary } from './ApprovalSummary'
 
 export type CatalogApprovalFeature = { id: string; name: string; state: string }
@@ -63,14 +64,17 @@ export function CatalogApprovalProperties({ catalog, open, onToggle }: { catalog
   )
 }
 
-export function CatalogApprovalReview({ catalog, requestedAt, features, onOpenDetail, onApprove }: {
+export function CatalogApprovalReview({ catalog, requestedAt, features, onOpenDetail, onApprove, onReject }: {
   catalog: Catalog
   requestedAt?: string
   features: CatalogApprovalFeature[]
   onOpenDetail?: () => void
-  onApprove: () => void
+  onApprove: (reason: string) => void
+  onReject?: (reason: string) => void
 }) {
   const [confirming, setConfirming] = useState(false)
+  const [rejecting, setRejecting] = useState(false)
+  const [approvalReason, setApprovalReason] = useState('')
   const [propsOpen, setPropsOpen] = useState(false)
   const bomNav = useBomNav()
 
@@ -220,14 +224,17 @@ export function CatalogApprovalReview({ catalog, requestedAt, features, onOpenDe
                     {approvalBlockReason}
                   </p>
                 )}
-                <button
-                  type="button"
-                  className="car-approve-button"
-                  disabled={!canApprove}
-                  onClick={() => setConfirming(true)}
-                >
-                  승인하기
-                </button>
+                <div className="car-approval-actions">
+                  {onReject && <button type="button" className="car-approve-button secondary" onClick={() => setRejecting(true)}>반려</button>}
+                  <button
+                    type="button"
+                    className="car-approve-button"
+                    disabled={!canApprove}
+                    onClick={() => setConfirming(true)}
+                  >
+                    승인하기
+                  </button>
+                </div>
               </div>
             ) : (
               <p className="car-approval-done">{approvalDoneLabel}</p>
@@ -235,6 +242,17 @@ export function CatalogApprovalReview({ catalog, requestedAt, features, onOpenDe
           </section>
         </aside>
       </div>
+
+      {rejecting && onReject && (
+        <RejectModal
+          subject={`${catalog.id} ${catalog.name}`}
+          onClose={() => setRejecting(false)}
+          onConfirm={(reason) => {
+            setRejecting(false)
+            onReject(reason)
+          }}
+        />
+      )}
 
       {confirming && (
         <Modal title="Lifecycle 변경" small onClose={() => setConfirming(false)}>
@@ -244,13 +262,15 @@ export function CatalogApprovalReview({ catalog, requestedAt, features, onOpenDe
               <div><dt>현재 상태</dt><dd>{catalog.lifecycle}</dd></div>
               <div><dt>검증 결과</dt><dd>구성 Feature {features.length}건 · 의존관계 {relationOk ? '통과' : '확인 필요'}</dd></div>
             </dl>
+            <ApprovalReasonField value={approvalReason} onChange={setApprovalReason} />
             <p className="car-modal-copy">승인 시 PROPOSED → APPROVED로 상태가 변경됩니다.<br />이 승인은 취소할 수 없습니다.</p>
             <button
               type="button"
               className="car-modal-confirm"
               onClick={() => {
                 setConfirming(false)
-                onApprove()
+                onApprove(approvalReason.trim())
+                setApprovalReason('')
               }}
             >
               확인

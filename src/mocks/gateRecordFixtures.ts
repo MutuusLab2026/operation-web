@@ -92,6 +92,10 @@ const DEMO_DATE_FALLBACK = '2026.10.23'
 const approvalGateIds = new Set<string>(APPROVAL_GATE_IDS)
 const LIFECYCLE_PAST_PROPOSED = new Set(['APPROVED', 'DEVELOPING', 'VERIFIED', 'RELEASED', 'DEPRECATED', 'RETIRED'])
 
+// 앞선 Gate가 PASS가 아니어서 판정하지 않은 Gate(사양서 표 17: 앞선 Gate가 PASS여야 다음 Gate를 판정)
+const BLOCKED_BASIS = '앞선 Gate 통과 후 판정합니다.'
+const isBlockedByEarlierGate = (gate: GateView) => gate.basis === BLOCKED_BASIS
+
 // 정의 승인(PROPOSED → APPROVED)은 G1~G3가 모두 PASS일 때만 진행한다.
 // 화면의 승인 버튼과 실제 승인 처리 양쪽에서 같은 판단을 쓰도록 여기서 모은다.
 export const approvalGateBlockers = (gates: GateView[]): ApprovalGateBlocker[] =>
@@ -100,7 +104,7 @@ export const approvalGateBlockers = (gates: GateView[]): ApprovalGateBlocker[] =
     .map((gate) => ({
       gate,
       reason: gate.basisItems?.find((item) => item.warning)?.warning
-        ?? (gate.result === '예정' ? '판정 전' : gate.result === 'FAIL' ? '판정 미통과' : gate.result),
+        ?? (gate.result === '예정' ? (isBlockedByEarlierGate(gate) ? '앞선 Gate 통과 후 판정' : '판정 전') : gate.result === 'FAIL' ? '판정 미통과' : gate.result),
     }))
 
 // 데이터셋에 Gate Record가 없는 Feature도 승인 요청 시 G1~G3 증적을 확인할 수 있도록 시연용 증적 ID를 만든다.
@@ -150,6 +154,10 @@ const attributeGatePasses = (gateId: string, context: GateBasisContext) => {
   }
   return false
 }
+
+// G2는 G1이, G3는 G1·G2가 PASS여야 판정한다.
+const earlierGatesPass = (gateId: string, context: GateBasisContext) =>
+  APPROVAL_GATE_IDS.filter((id) => id < gateId).every((id) => attributeGatePasses(id, context))
 
 // 판정 근거는 Gate 기준 문구와 1:1로 맞춰, 이 Feature의 실제 입력값을 보여 준다.
 export const basisItemsFor = (featureId: string, version: string, gateId: string, context: GateBasisContext): GateBasisItem[] => {
@@ -251,6 +259,7 @@ const demoViewOf = (record: GateRecord, requestedAt: string | undefined, context
   if (!requestedAt && !LIFECYCLE_PAST_PROPOSED.has(lifecycle)) {
     return pendingView(record.featureId, record.version, record.gateId, lifecycle)
   }
+  if (!earlierGatesPass(record.gateId, context)) return blockedView(record.featureId, record.version, record.gateId, lifecycle)
   const basisItems = basisItemsFor(record.featureId, record.version, record.gateId, context)
   const passed = attributeGatePasses(record.gateId, context)
   return viewOf({
@@ -273,6 +282,7 @@ const fallbackView = (
   requestedAt?: string,
   context: GateBasisContext = {},
 ): GateView => {
+  if (!earlierGatesPass(gateId, context)) return blockedView(featureId, version, gateId, 'PROPOSED')
   const basisItems = basisItemsFor(featureId, version, gateId, context)
   const passed = attributeGatePasses(gateId, context)
   return {
@@ -297,6 +307,12 @@ const fallbackView = (
     tone: passed ? 'pass' : 'warning',
   }
 }
+
+const blockedView = (featureId: string, version: string, gateId: string, lifecycle: string): GateView => ({
+  ...pendingView(featureId, version, gateId, lifecycle),
+  basis: BLOCKED_BASIS,
+  transitionNote: '앞선 Gate가 PASS가 아니어서 판정하지 않았습니다.',
+})
 
 const pendingView = (featureId: string, version: string, gateId: string, lifecycle: string): GateView => {
   const gateNumber = Number(gateId.slice(1))

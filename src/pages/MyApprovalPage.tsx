@@ -5,10 +5,11 @@ import type { Catalog } from '../domain/catalog'
 import { buildRecentApprovals, type ApprovalType, type RecentApproval } from '../domain/approvalHistory'
 import { initialCatalogs } from '../mocks/catalogFixtures'
 import type { RegistryItem } from '../domain/registry'
+import type { ApprovalRequestKey } from '../adapters/approvalSync'
 import { weeklyApprovals } from '../mocks/approvalFixtures'
 import { approvalGateItems } from '../mocks/gateRecordFixtures'
 import { createInitialRegistryItems } from '../mocks/registryFixtures'
-import { FEATURE_USER, PRODUCT_USER } from '../mocks/userFixtures'
+import { FEATURE_USER, PERSONA_BY_ROLE, PRODUCT_USER, type UserPersona } from '../mocks/userFixtures'
 import { CatalogApprovalReview } from '../components/CatalogApprovalReview'
 import { FeatureApprovalReview } from '../components/FeatureApprovalReview'
 
@@ -28,7 +29,7 @@ const TYPE_LABEL: Record<ApprovalType, { label: string; target: string; short: s
 }
 
 export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs, approvedInDemo, bomPending, notice, onCloseNotice, onOpen, onOpenCatalog, onOpenBom }: {
-  requested: { kind: 'FEAT' | 'CAT'; key: string; date: string; type?: 'LIFECYCLE' | 'BOM' }[] // 승인 요청을 보낸 순서(최근이 앞): 이 순서로 카드 맨 앞에 둔다
+  requested: ApprovalRequestKey[] // 승인 요청을 보낸 순서(최근이 앞): 이 순서로 카드 맨 앞에 둔다
   proposed: RegistryItem[] // Registry의 PROPOSED Feature(최근 등록이 앞)
   proposedCatalogs: Catalog[] // PROPOSED 상품(최근 등록이 앞)
   catalogs: Catalog[]
@@ -47,16 +48,18 @@ export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs
   // NEW APPROVAL에는 실제로 승인 요청을 보낸 건만 보여 준다(PROPOSED라고 해서 승인 요청된 것은 아니다). 최근 요청이 앞.
   // BOM 승인도 같은 규칙이다: 작성자가 BOM 요청을 보낸 Feature만 카드가 되고, 요청 순서대로 Lifecycle 승인과 섞어 보인다.
   const cards = requested.flatMap((entry): ApprovalCard[] => {
+    if (entry.decision) return []
     if (entry.type === 'BOM') {
       const item = bomPending.find((candidate) => candidate.key === entry.key)
       return item
         ? [{
           kind: 'FEAT', type: 'BOM', key: item.key, id: item.featureId, version: item.version, name: item.name,
-          requester: FEATURE_USER.name, team: FEATURE_USER.team, isNew: !initialKeys.has(item.key), date: entry.date,
+          requester: (entry.requester ? PERSONA_BY_ROLE[entry.requester] : FEATURE_USER).name, team: (entry.requester ? PERSONA_BY_ROLE[entry.requester] : FEATURE_USER).team, isNew: !initialKeys.has(item.key), date: entry.date,
         }]
         : []
     }
-    return allCards.filter((card) => card.kind === entry.kind && card.key === entry.key).map((card) => ({ ...card, date: entry.date }))
+    const who = entry.requester ? PERSONA_BY_ROLE[entry.requester] : undefined
+    return allCards.filter((card) => card.kind === entry.kind && card.key === entry.key).map((card) => ({ ...card, date: entry.date, ...(who ? { requester: who.name, team: who.team } : {}) }))
   })
   const lifecycleCount = cards.filter((card) => card.type === 'LIFECYCLE').length
   const bomCount = cards.length - lifecycleCount
@@ -70,8 +73,9 @@ export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs
   const firstCard = cards[0] ? `${cards[0].type}-${cards[0].kind}-${cards[0].key}` : ''
   useLayoutEffect(() => { cardsRef.current?.scrollTo({ left: 0 }) }, [firstCard])
   const recent = buildRecentApprovals(catalogs, approvedInDemo).slice(0, 6)
-  const approvedFeatures = approvedInDemo.filter((row) => row.kind === 'FEAT').length
-  const approvedCatalogs = approvedInDemo.length - approvedFeatures
+  const approvedRows = approvedInDemo.filter((row) => row.result !== 'REJECTED')
+  const approvedFeatures = approvedRows.filter((row) => row.kind === 'FEAT').length
+  const approvedCatalogs = approvedRows.length - approvedFeatures
   const weekLabels = recentWeekLabels()
   const weekly = weeklyApprovals.map((week, index) => ({
     label: weekLabels[index],
@@ -124,7 +128,10 @@ export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs
                     <td><span className={`ma-step ${row.type.toLowerCase()}`}>{TYPE_LABEL[row.type].short}</span></td>
                     <td className="ma-status">{row.status}</td>
                     <td>{row.date}</td>
-                    <td className="ma-result">승인</td>
+                    <td className={`ma-result${row.result === 'REJECTED' ? ' rejected' : ''}`} title={row.reason ? `${row.result === 'REJECTED' ? '반려' : '승인'} 사유: ${row.reason}` : undefined}>
+                      {row.result === 'REJECTED' ? '반려' : '승인'}
+                      {row.reason && <small className="ma-reason">{row.reason}</small>}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -183,10 +190,12 @@ function WeeklyChart({ weeks }: { weeks: { label: string; feature: number; catal
 // 작성자가 정의 승인을 요청하면 Topology가 G1~G3를 판정하고(Gate 통과 여부), Feature 승인자가 `승인하기` → 확인 창에서 승인해
 // PROPOSED → APPROVED로 전이한다. BOM ID 발급(BOM 승인)은 정의 승인과 별도의 승인 요청으로 진행한다.
 // requestedAt: 승인 요청을 보낸 날. Gate 판정도 요청 때 이뤄진 것으로 보고 같은 날로 표시한다. 없으면 시연용 고정 값.
-export function ApprovalPanel({ item, requestedAt, onApprove, onOpenGateDetail }: {
+export function ApprovalPanel({ item, requester, requestedAt, onApprove, onReject, onOpenGateDetail }: {
   item: RegistryItem
+  requester?: UserPersona // 승인 요청을 보낸 계정
   requestedAt?: string
-  onApprove: () => void
+  onApprove: (reason: string) => void
+  onReject: (reason: string) => void
   onOpenGateDetail?: (gateId: string) => void
 }) {
   const gates = approvalGateItems(item.featureId, item.version, requestedAt, {
@@ -208,6 +217,8 @@ export function ApprovalPanel({ item, requestedAt, onApprove, onOpenGateDetail }
         gates={gates}
         onOpenGateDetail={onOpenGateDetail}
         onApprove={onApprove}
+        onReject={onReject}
+        requester={requester}
       />
     </section>
   )
@@ -215,12 +226,13 @@ export function ApprovalPanel({ item, requestedAt, onApprove, onOpenGateDetail }
 
 // Catalog 승인하기(상품 구성 승인, 승인자 시점). Catalog는 9 Gate를 다시 판정하지 않고, 선택한 구성 Feature의 상태로 구성 가능 여부를 확인한다
 // (Control Plane 사양서 v0.2: 신규 구성에는 APPROVED~RELEASED Feature Version만 선택). 고객 출시 승인(RELEASED)은 별도 승인이라 여기서 하지 않는다.
-export function CatalogApprovalPanel({ catalog, requestedAt, featureState, onOpenDetail, onApprove }: {
+export function CatalogApprovalPanel({ catalog, requestedAt, featureState, onOpenDetail, onApprove, onReject }: {
   catalog: Catalog
   requestedAt?: string // 승인 요청을 보낸 날
   featureState: (featureId: string, fallback: string) => string // 구성 Feature의 현재 Lifecycle(시연 중 승인 반영)
   onOpenDetail?: () => void
-  onApprove: () => void
+  onApprove: (reason: string) => void
+  onReject: (reason: string) => void
 }) {
   const features = catalog.features.map((feature) => {
     const state = featureState(feature.id, feature.lifecycle)
@@ -234,22 +246,26 @@ export function CatalogApprovalPanel({ catalog, requestedAt, featureState, onOpe
         features={features}
         onOpenDetail={onOpenDetail}
         onApprove={onApprove}
+        onReject={onReject}
       />
     </section>
   )
 }
 
 // BOM 승인: 정의 승인 뒤 BOM ID가 없는 Feature의 BOM ID를 발급한다. Lifecycle 승인 화면과 같은 구성 요소를 쓴다.
-export function BomApprovalView({ item, requestedAt, bomRequestedAt, nextBaselineId, notice, onCloseNotice, onBack, onOpenGateDetail, onRegister }: {
+export function BomApprovalView({ item, requester, requestedAt, bomRequestedAt, nextBaselineId, previousBaselineId, notice, onCloseNotice, onBack, onOpenGateDetail, onRegister, onReject }: {
   item: RegistryItem
   requestedAt?: string // 정의 승인 요청일(Gate 판정일 기준)
   bomRequestedAt?: string // BOM 승인 요청일
+  requester?: UserPersona // BOM 요청을 보낸 계정
   nextBaselineId: string
+  previousBaselineId?: string // 같은 Feature의 이전 Baseline(확인 항목에 보인다)
   notice: string
   onCloseNotice: () => void
   onBack: () => void
   onOpenGateDetail?: (gateId: string) => void
-  onRegister: () => void
+  onRegister: (reason: string) => void
+  onReject: (reason: string) => void
 }) {
   const gates = approvalGateItems(item.featureId, item.version, requestedAt, {
     owner: item.owner,
@@ -274,8 +290,11 @@ export function BomApprovalView({ item, requestedAt, bomRequestedAt, nextBaselin
           summaryRequestedAt={bomRequestedAt}
           gates={gates}
           nextBaselineId={nextBaselineId}
+          previousBaselineId={previousBaselineId}
           onOpenGateDetail={onOpenGateDetail}
           onApprove={onRegister}
+          onReject={onReject}
+          requester={requester}
         />
       </section>
     </main>

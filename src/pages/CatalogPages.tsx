@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { BomLink, Breadcrumb, KeyValue, Modal, Notice, SearchGlyph, StatusPill, TagChips } from '../components/ui'
+import { BomLink, Breadcrumb, KeyValue, Modal, Notice, RequestSentButton, SearchGlyph, StatusPill, TagChips } from '../components/ui'
 import { useBomNav } from '../bomNav'
 import { catalogLifecycleLimiters, effectiveCatalogLifecycle, trialPeriodLabel, type Catalog, type Feature } from '../domain/catalog'
 import type { Policy } from '../domain/policy'
@@ -234,7 +234,9 @@ function CatalogLookupPanel({ catalogs, activeId, onSelect, onAddProduct }: { ca
 // - empty: 상품을 선택하기 전(`상품 조회` 안내) / view: 선택한 상품의 상세 / create: 상품 등록 입력
 export type CatalogWorkspaceMode = 'empty' | 'view' | 'register'
 
-export function CatalogWorkspacePage({ mode, catalogs, selected, policies, notice, onCloseNotice, onSelect, onAdd, onRequestApproval, onOpenPolicy, onOpenLifecycle, registerForm }: {
+export function CatalogWorkspacePage({ mode, catalogs, selected, policies, notice, onCloseNotice, onSelect, onAdd, onRequestApproval, onOpenPolicy, onOpenLifecycle, registerForm, rejection, sentRequest }: {
+  rejection?: { reason: string; date: string } // 승인자가 반려한 상품 승인 요청
+  sentRequest?: { by: string; date: string } // 보낸 승인 요청(처리 전): 버튼을 `승인 요청 완료`로 바꾼다
   mode: CatalogWorkspaceMode
   registerForm?: ReactNode // mode가 register일 때 오른쪽에 여는 상품 등록 양식
   catalogs: Catalog[]
@@ -272,6 +274,12 @@ export function CatalogWorkspacePage({ mode, catalogs, selected, policies, notic
         {mode === 'view' && selected && (
           <div className="cr-detail">
             <Notice message={notice} onClose={onCloseNotice} />
+            {rejection && (
+              <div className="rg-reject-banner" role="status">
+                <b>상품 승인 요청이 반려되었습니다</b>{rejection.date} · 사유: {rejection.reason}
+                <br />상품 구성을 확인한 뒤 다시 승인 요청을 보내세요.
+              </div>
+            )}
             <div className="fp-detail-box">
               <p className="cr-detail-label">상품 조회</p>
               <div className="fp-detail-head">
@@ -280,7 +288,9 @@ export function CatalogWorkspacePage({ mode, catalogs, selected, policies, notic
                   <p className="fp-detail-name">{selected.name}</p>
                   <p className="fp-detail-desc">{selected.description}</p>
                 </div>
-                {selected.lifecycle === 'PROPOSED' && <button type="button" className="fp-btn primary" onClick={() => setConfirmingRequest(true)}>승인 요청</button>}
+                {selected.lifecycle === 'PROPOSED' && (sentRequest
+                  ? <RequestSentButton label="승인 요청 완료" by={sentRequest.by} date={sentRequest.date} />
+                  : <button type="button" className="fp-btn primary" onClick={() => setConfirmingRequest(true)}>승인 요청</button>)}
               </div>
               <CatalogInfoCards catalog={selected} policies={policies} onOpenPolicy={onOpenPolicy} onOpenLifecycle={onOpenLifecycle ? () => onOpenLifecycle(selected.id) : undefined} />
             </div>

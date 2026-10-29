@@ -345,6 +345,22 @@
   background: #2f5ce0;
 }
 
+.car-approval-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.car-approve-button.secondary {
+  border: 1px solid #d0d7e2;
+  background: #fff;
+  color: #344054;
+}
+
+.car-approve-button.secondary:hover:not(:disabled) {
+  background: #f5f7fa;
+}
+
 .car-approve-button:disabled {
   background: #cbd3e1;
   color: #f8fafc;

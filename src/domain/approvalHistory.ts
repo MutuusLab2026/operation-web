@@ -15,6 +15,8 @@ export type RecentApproval = {
   owner: string
   date: string
   status: string
+  result?: 'APPROVED' | 'REJECTED' // 없으면 승인
+  reason?: string // 승인 사유(선택) 또는 반려 사유
 }
 
 // RECENT APPROVAL·History & Audit 시연 데이터의 날짜 기준일. 화면에서는 오늘을 기준으로 옮긴다.
