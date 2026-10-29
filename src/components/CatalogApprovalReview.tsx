@@ -86,9 +86,7 @@ export function CatalogApprovalReview({ catalog, requestedAt, features, onOpenDe
     ? '구성 Feature가 없습니다.'
     : blockedFeatures.length > 0
       ? `${blockedFeatures.slice(0, 3).map((feature) => `${feature.id}(${feature.state || '상태 없음'})`).join(', ')}${blockedFeatures.length > 3 ? ` 외 ${blockedFeatures.length - 3}건` : ''}는 승인 가능한 Lifecycle이 아닙니다.`
-      : stageLimiters.length === 0
-        ? ''
-        : `${stageLimiters.slice(0, 3).map((feature) => `${feature.id}(${feature.state})`).join(', ')}${stageLimiters.length > 3 ? ` 외 ${stageLimiters.length - 3}건` : ''}이 RELEASED가 아니어서 상품은 최대 DEVELOPING까지 진행할 수 있습니다.`
+      : ''
   const relationIssues = getFeatureRelationIssues(catalog.features)
   const relationOk = relationIssues.length === 0
   const issuesByFeature = new Map<string, string[]>()

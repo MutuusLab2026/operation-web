@@ -173,7 +173,13 @@
   line-height: 1.4;
 }
 
-.far-gate__detail:hover {
+.far-gate__detail:disabled {
+  color: #b9c2d0;
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
+.far-gate__detail:hover:not(:disabled) {
   color: var(--far-primary-hover);
   text-decoration: underline;
   text-underline-offset: 3px;

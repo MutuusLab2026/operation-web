@@ -170,7 +170,7 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
 
                 {onOpenGateDetail && (
                   <footer className="far-gate__footer">
-                    <button type="button" className="far-gate__detail" onClick={() => onOpenGateDetail(gate.gateId)}>
+                    <button type="button" className="far-gate__detail" disabled={unjudged} title={unjudged ? '아직 도달하지 않은 Gate입니다.' : undefined} onClick={() => onOpenGateDetail(gate.gateId)}>
                       Gate 상세 보기 <span aria-hidden="true">→</span>
                     </button>
                   </footer>
@@ -240,7 +240,6 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
                   </li>
                 ))}
               </ul>
-              <p className="note">BOM 승인 전에 확인하는 항목의 현재 상태입니다.</p>
             </section>
           )}
 
@@ -256,7 +255,7 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
                   placeholder="BOM 등록 또는 반려 사유를 입력해주세요"
                   blockers={bomCheckItems.filter((check) => check.tone === 'warn').map((check) => `${check.label} - ${check.value}`)}
                   canApprove
-                  approveLabel="등록"
+                  approveLabel="BOM 등록"
                   onApprove={(reason) => { setDecisionReason(reason); setConfirming(true) }}
                   onReject={onReject ? (reason) => { setDecisionReason(reason); setRejecting(true) } : undefined}
                 />
