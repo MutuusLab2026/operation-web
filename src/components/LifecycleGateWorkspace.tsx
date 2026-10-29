@@ -212,12 +212,16 @@ function GateAxis({ buckets, selectedKey, onSelect }: { buckets: GateBucket[]; s
           {buckets.map((bucket, index) => {
             const passed = bucket.latest.result === 'PASS'
             const selected = bucket.key === selectedKey
+            // 아직 판정 전(예정)인 Gate는 도달하지 않았으므로 선택할 수 없다.
+            const unreached = bucket.latest.result === '예정' && !selected
             return (
               <li key={bucket.key} className={`lgw-life-step${passed ? ' reached' : ''}${selected ? ' active' : ''}`}>
                 <button
                   type="button"
                   className="lgw-life-node"
                   onClick={() => onSelect(bucket.key)}
+                  disabled={unreached}
+                  title={unreached ? '아직 도달하지 않은 Gate입니다.' : undefined}
                   aria-label={`Gate ${index + 1} ${bucket.gateName}`}
                   aria-current={selected ? 'true' : undefined}
                 >
