@@ -137,13 +137,12 @@ export function RegistryListPage({ items, notice, onCloseNotice, onOpen, onRegis
 
 // ---------- 상세 ----------
 // MY APPROVAL의 승인하기는 같은 상세 화면 위에 승인 패널(`topPanel`)을 붙이고 경로 표시만 바꿔 쓴다.
-export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequestApproval, onRequestBom, sentRequest, pendingRequest = false, rejection, onEdit, onOpenLifecycle, crumbs, topPanel, approvalOnly = false }: {
+export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequestApproval, onRequestBom, sentRequest, pendingRequest = false, onEdit, onOpenLifecycle, crumbs, topPanel, approvalOnly = false }: {
   item: RegistryItem
   notice: string
   onCloseNotice: () => void
   onBack: () => void
   onRequestBom?: () => void // 정의 승인(APPROVED) 뒤 BOM ID가 없을 때의 `BOM 등록 요청`: 승인자(박승인)에게 BOM 승인을 요청한다
-  rejection?: { type: 'LIFECYCLE' | 'BOM'; reason: string; date: string } // 승인자가 반려한 요청: 사유를 보이고 수정 뒤 다시 요청할 수 있다
   pendingRequest?: boolean // 처리되지 않은 승인 요청(정의 승인·BOM 승인)이 있으면 수정 전에 요청 취소를 안내한다
   sentRequest?: { type: 'LIFECYCLE' | 'BOM'; by: string; date: string } // 보낸 요청(처리 전): 버튼을 `승인 요청 완료`로 바꾼다
   onRequestApproval?: () => void // PROPOSED의 `승인 요청`: 승인자 시점의 승인하기 화면으로 넘어간다. 없으면 버튼을 보이지 않는다
@@ -173,12 +172,6 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
       <Breadcrumb onBack={onBack} items={crumbs ?? [{ label: 'Registry', onClick: onBack }, { label: 'Registry 상세' }]} />
       <Notice message={notice} onClose={onCloseNotice} />
       {topPanel}
-      {rejection && (
-        <div className="rg-reject-banner" role="status">
-          <b>{rejection.type === 'BOM' ? 'BOM 등록 요청이 반려되었습니다' : '정의 승인 요청이 반려되었습니다'}</b>{rejection.date} · 사유: {rejection.reason}
-          <br />{rejection.type === 'BOM' ? '확인 후 다시 BOM 등록 요청을 보내세요.' : 'Feature 정보를 수정한 뒤 다시 승인 요청을 보내세요.'}
-        </div>
-      )}
       <div className="fp-detail-box">
       <div className="fp-detail-head">
         <div>

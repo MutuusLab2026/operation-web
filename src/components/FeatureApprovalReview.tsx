@@ -3,7 +3,7 @@ import { BomLink, Modal } from '../components/ui'
 import type { RegistryItem } from '../domain/registry'
 import { FEATURE_USER, type UserPersona } from '../mocks/userFixtures'
 import { approvalGateBlockers, buildLifecycleHistory, formatGateDate, type GateView } from '../mocks/gateRecordFixtures'
-import { ApprovalReasonField, RejectModal } from './ApprovalDecision'
+import { ApprovalDecisionPanel, RejectConfirmModal } from './ApprovalDecision'
 import { ApprovalSummary } from './ApprovalSummary'
 import { LifecycleGateConditions } from './LifecycleGateConditions'
 import { approvalFeatureOf } from './approvalFeature'
@@ -39,7 +39,8 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
   const hasBaseline = item.baselineId.startsWith('BL-')
   const [confirming, setConfirming] = useState(false)
   const [rejecting, setRejecting] = useState(false)
-  const [approvalReason, setApprovalReason] = useState('')
+  // 처리 카드에 적은 사유(확인 창에서 보여 주고 처리할 때 함께 보낸다)
+  const [decisionReason, setDecisionReason] = useState('')
   const [propsOpen, setPropsOpen] = useState(false)
   const proposed = item.lifecycle === 'PROPOSED'
   const [viewStage, setViewStage] = useState<string | null>(null)
@@ -213,18 +214,20 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
         </div>
 
         <aside className="far-side">
-          <section className="far-card far-conditions" aria-labelledby="far-conditions-title">
-            <h2 id="far-conditions-title">Lifecycle 전이 조건</h2>
-            <LifecycleGateConditions
-              from={viewGroup?.from}
-              state={shownState}
-              gates={shownGates}
-              description={viewGroup?.description}
-              autoCondition={viewGroup?.autoCondition}
-              approvalRequired={!bom && shownState === 'APPROVED'}
-              empty={viewGroup ? '별도 Gate 판정이 없습니다.' : 'Gate 판정 대상이 아닙니다.'}
-            />
-          </section>
+          {!bom && (
+            <section className="far-card far-conditions" aria-labelledby="far-conditions-title">
+              <h2 id="far-conditions-title">Lifecycle 전이 조건</h2>
+              <LifecycleGateConditions
+                from={viewGroup?.from}
+                state={shownState}
+                gates={shownGates}
+                description={viewGroup?.description}
+                autoCondition={viewGroup?.autoCondition}
+                approvalRequired={!bom && shownState === 'APPROVED'}
+                empty={viewGroup ? '별도 Gate 판정이 없습니다.' : 'Gate 판정 대상이 아닙니다.'}
+              />
+            </section>
+          )}
 
           {bom && (
             <section className="far-card" aria-labelledby="far-checks-title">
@@ -249,59 +252,46 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
                   등록 완료 · <BomLink baselineId={item.baselineId}>{item.baselineId}</BomLink>
                 </p>
               ) : (
-                <div className="far-change__actions">
-                  {onReject && <button type="button" className="far-change__button far-change__button--secondary" onClick={() => setRejecting(true)}>반려</button>}
-                  <button type="button" className="far-change__button" onClick={() => setConfirming(true)}>등록</button>
-                </div>
+                <ApprovalDecisionPanel
+                  placeholder="BOM 등록 또는 반려 사유를 입력해주세요"
+                  blockers={bomCheckItems.filter((check) => check.tone === 'warn').map((check) => `${check.label} - ${check.value}`)}
+                  canApprove
+                  approveLabel="등록"
+                  onApprove={(reason) => { setDecisionReason(reason); setConfirming(true) }}
+                  onReject={onReject ? (reason) => { setDecisionReason(reason); setRejecting(true) } : undefined}
+                />
               )}
             </section>
           ) : (
-          <section className="far-card far-change" aria-labelledby="far-change-title">
-            <h2 id="far-change-title">APPROVED 변경</h2>
-            {proposed && approvalBlockers.length > 0 && (
-              <div className="far-change__blockers" role="status">
-                <p className="far-change__blockers-title">G1~G3 Gate를 모두 통과해야 승인할 수 있습니다.</p>
-                <ul className="far-change__blockers-list">
-                  {approvalBlockers.map(({ gate, reason }) => (
-                    <li key={gate.gateId}>
-                      <span>Gate {Number(gate.gateId.slice(1))} {gate.gateName}</span>
-                      <b>{reason}</b>
-                    </li>
-                  ))}
-                </ul>
-                <p className="far-change__blockers-hint">요청자에게 수정 또는 증거 제출을 요청한 뒤 다시 검토해 주세요.</p>
-              </div>
-            )}
-            {proposed ? (
-              <div className="far-change__actions">
-                {onReject && <button type="button" className="far-change__button far-change__button--secondary" onClick={() => setRejecting(true)}>반려</button>}
-                <button
-                  type="button"
-                  className="far-change__button"
-                  disabled={!canApprove}
-                  title={canApprove ? undefined : 'G1~G3 Gate를 모두 통과해야 승인할 수 있습니다.'}
-                  onClick={() => setConfirming(true)}
-                >
-                  승인하기
-                </button>
-              </div>
-            ) : (
-              <p className="far-change__complete">
-                {item.lifecycle === 'APPROVED' ? 'APPROVED 승인 완료' : `${item.lifecycle} 승인 완료`}
-              </p>
-            )}
-          </section>
+            <section className="far-card far-change" aria-labelledby="far-change-title">
+              <h2 id="far-change-title">APPROVED 변경</h2>
+              {proposed ? (
+                <ApprovalDecisionPanel
+                  placeholder="승인 또는 반려 사유를 입력해주세요"
+                  blockedPlaceholder="G1~G3 Gate를 모두 통과해야 승인할 수 있습니다."
+                  blockers={approvalBlockers.map(({ gate, reason }) => `Gate ${Number(gate.gateId.slice(1))} ${gate.gateName} - ${reason}`)}
+                  canApprove={canApprove}
+                  onApprove={(reason) => { setDecisionReason(reason); setConfirming(true) }}
+                  onReject={onReject ? (reason) => { setDecisionReason(reason); setRejecting(true) } : undefined}
+                />
+              ) : (
+                <p className="far-change__complete">
+                  {item.lifecycle === 'APPROVED' ? 'APPROVED 승인 완료' : `${item.lifecycle} 승인 완료`}
+                </p>
+              )}
+            </section>
           )}
         </aside>
       </section>
 
       {rejecting && onReject && (
-        <RejectModal
+        <RejectConfirmModal
           subject={`${item.featureId} ${item.name}`}
+          reason={decisionReason}
           onClose={() => setRejecting(false)}
-          onConfirm={(reason) => {
+          onConfirm={() => {
             setRejecting(false)
-            onReject(reason)
+            onReject(decisionReason)
           }}
         />
       )}
@@ -317,8 +307,8 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
               ) : (
                 <div><dt>Gate 결과</dt><dd>{gates.filter((gate) => ['G1', 'G2', 'G3'].includes(gate.gateId)).map((gate) => `${gate.gateId} ${gate.result === 'PASS' ? 'PASS' : 'FAIL'}`).join(' · ')}</dd></div>
               )}
+              {decisionReason && <div><dt>승인 사유</dt><dd>{decisionReason}</dd></div>}
             </dl>
-            <ApprovalReasonField value={approvalReason} onChange={setApprovalReason} />
             <p className="far-confirm__body">
               {bom ? 'BOM ID를 발급하고 BOM 목록에 반영합니다. Feature Lifecycle은 변경되지 않습니다.' : '승인 시 PROPOSED → APPROVED로 상태가 변경됩니다.'}<br />
               이 승인은 취소할 수 없습니다.
@@ -328,8 +318,8 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
               className="far-confirm__button"
               onClick={() => {
                 setConfirming(false)
-                onApprove(approvalReason.trim())
-                setApprovalReason('')
+                onApprove(decisionReason)
+                setDecisionReason('')
               }}
             >
               {bom ? '등록' : '확인'}

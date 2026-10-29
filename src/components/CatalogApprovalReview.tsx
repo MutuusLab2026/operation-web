@@ -4,7 +4,7 @@ import { BomLink, Modal, TagChips } from '../components/ui'
 import { useBomNav } from '../bomNav'
 import { CATALOG_COMPOSABLE_FEATURE_STATES, getFeatureRelationIssues, trialPeriodLabel, type Catalog, type LifecycleState } from '../domain/catalog'
 import { PRODUCT_USER } from '../mocks/userFixtures'
-import { ApprovalReasonField, RejectModal } from './ApprovalDecision'
+import { ApprovalDecisionPanel, RejectConfirmModal } from './ApprovalDecision'
 import { ApprovalSummary } from './ApprovalSummary'
 
 export type CatalogApprovalFeature = { id: string; name: string; state: string }
@@ -74,7 +74,8 @@ export function CatalogApprovalReview({ catalog, requestedAt, features, onOpenDe
 }) {
   const [confirming, setConfirming] = useState(false)
   const [rejecting, setRejecting] = useState(false)
-  const [approvalReason, setApprovalReason] = useState('')
+  // 처리 카드에 적은 사유(확인 창에서 보여 주고 처리할 때 함께 보낸다)
+  const [decisionReason, setDecisionReason] = useState('')
   const [propsOpen, setPropsOpen] = useState(false)
   const bomNav = useBomNav()
 
@@ -113,6 +114,13 @@ export function CatalogApprovalReview({ catalog, requestedAt, features, onOpenDe
         ? '의존관계 검증을 통과하지 못해 승인할 수 없습니다.'
         : ''
   const canApprove = !approvalBlockReason
+  // 승인할 수 없는 이유를 줄마다 보인다(상품에는 Gate가 없어 구성 Feature와 의존관계가 조건이다).
+  const blockerLines = [
+    ...(features.length === 0 ? ['구성 Feature - 연결된 Feature가 없습니다'] : []),
+    ...blockedFeatures.slice(0, 3).map((feature) => `${feature.id} ${feature.name} - ${feature.state || '상태 없음'} 상태는 구성할 수 없습니다`),
+    ...(blockedFeatures.length > 3 ? [`구성 Feature - 외 ${blockedFeatures.length - 3}건`] : []),
+    ...(!relationOk ? [`의존관계 검증 - 확인 필요 ${relationIssues.length}건`] : []),
+  ]
   const proposed = catalog.lifecycle === 'PROPOSED'
   const approvalDoneLabel = `${catalog.lifecycle || 'APPROVED'} 승인 완료`
 
@@ -218,24 +226,14 @@ export function CatalogApprovalReview({ catalog, requestedAt, features, onOpenDe
           <section className="car-side-card" aria-labelledby="car-approved-title">
             <h3 className="car-side-title" id="car-approved-title">APPROVED 변경</h3>
             {proposed ? (
-              <div className="car-approval">
-                {!canApprove && (
-                  <p className="car-approval-warning" role="status">
-                    {approvalBlockReason}
-                  </p>
-                )}
-                <div className="car-approval-actions">
-                  {onReject && <button type="button" className="car-approve-button secondary" onClick={() => setRejecting(true)}>반려</button>}
-                  <button
-                    type="button"
-                    className="car-approve-button"
-                    disabled={!canApprove}
-                    onClick={() => setConfirming(true)}
-                  >
-                    승인하기
-                  </button>
-                </div>
-              </div>
+              <ApprovalDecisionPanel
+                placeholder="승인 또는 반려 사유를 입력해주세요"
+                blockedPlaceholder="구성 Feature가 모두 승인 가능한 상태이고 의존관계 검증을 통과해야 승인할 수 있습니다."
+                blockers={blockerLines}
+                canApprove={canApprove}
+                onApprove={(reason) => { setDecisionReason(reason); setConfirming(true) }}
+                onReject={onReject ? (reason) => { setDecisionReason(reason); setRejecting(true) } : undefined}
+              />
             ) : (
               <p className="car-approval-done">{approvalDoneLabel}</p>
             )}
@@ -244,12 +242,13 @@ export function CatalogApprovalReview({ catalog, requestedAt, features, onOpenDe
       </div>
 
       {rejecting && onReject && (
-        <RejectModal
+        <RejectConfirmModal
           subject={`${catalog.id} ${catalog.name}`}
+          reason={decisionReason}
           onClose={() => setRejecting(false)}
-          onConfirm={(reason) => {
+          onConfirm={() => {
             setRejecting(false)
-            onReject(reason)
+            onReject(decisionReason)
           }}
         />
       )}
@@ -261,16 +260,16 @@ export function CatalogApprovalReview({ catalog, requestedAt, features, onOpenDe
               <div><dt>상품</dt><dd>{catalog.id} {catalog.name} <span>v {catalog.version}</span></dd></div>
               <div><dt>현재 상태</dt><dd>{catalog.lifecycle}</dd></div>
               <div><dt>검증 결과</dt><dd>구성 Feature {features.length}건 · 의존관계 {relationOk ? '통과' : '확인 필요'}</dd></div>
+              {decisionReason && <div><dt>승인 사유</dt><dd>{decisionReason}</dd></div>}
             </dl>
-            <ApprovalReasonField value={approvalReason} onChange={setApprovalReason} />
             <p className="car-modal-copy">승인 시 PROPOSED → APPROVED로 상태가 변경됩니다.<br />이 승인은 취소할 수 없습니다.</p>
             <button
               type="button"
               className="car-modal-confirm"
               onClick={() => {
                 setConfirming(false)
-                onApprove(approvalReason.trim())
-                setApprovalReason('')
+                onApprove(decisionReason)
+                setDecisionReason('')
               }}
             >
               확인

@@ -203,6 +203,10 @@
 .cr-layout > .cr-panel + .cr-panel { margin-top: 0; }
 
 .cr-tree-row .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 잘린 이름이 마우스를 올리면 흘러가는 칸(MarqueeText): 흐르는 동안에는 말줄임표를 숨긴다 */
+.cr-tree-row .marquee { display: block; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-tree-row .marquee.sliding { text-overflow: clip; }
+.cr-tree-row .marquee > .marquee-text { display: inline-block; width: max-content; overflow: visible; text-overflow: clip; will-change: transform; }
 .cr-tree-row em { flex: none; margin-left: auto; }
 
 /* 연결 팝업: 스크롤 대신 페이지로 넘긴다(7행 고정 높이). */
@@ -286,9 +290,9 @@
 /* Policy: 목록 열 너비, 상세(세그먼트·유효 기간) */
 /* Feature Tag 열이 좁아 태그가 넘치지 않도록 다른 열을 줄여 Tag 열에 약 200px을 남긴다. */
 .fp-table.pol th:nth-child(1) { width: 105px; }
-.fp-table.pol th:nth-child(2) { width: 225px; }
-.fp-table.pol th:nth-child(3) { width: 105px; }
-.fp-table.pol th:nth-child(4) { width: 185px; }
+.fp-table.pol th:nth-child(2) { width: 140px; }
+.fp-table.pol th:nth-child(3) { width: 320px; }
+.fp-table.pol th:nth-child(4) { width: 105px; }
 .fp-table.pol th:nth-child(5) { width: 95px; }
 .fp-table.pol th:nth-child(6) { width: 125px; }
 .fp-detail-box .fp-policy-grid { margin-top: 22px; }
@@ -523,7 +527,7 @@
 .ma-recent-table th { padding: 14px 8px; background: #f4f6fa; color: #3b4458; font-size: 14px; font-weight: 600; text-align: left; white-space: nowrap; }
 .ma-recent-table td { padding: 13px 8px; border-bottom: 1px solid #edf0f5; vertical-align: middle; font-size: 15px; }
 .ma-recent-table th:nth-child(n + 2),
-.ma-recent-table td:nth-child(n + 3) { text-align: center; }
+.ma-recent-table td:nth-child(n + 3) { text-align: center; white-space: nowrap; }
 .ma-recent-table th:first-child { text-align: center; }
 .ma-recent-id { white-space: nowrap; }
 .ma-recent-id .ma-kind { margin-right: 8px; font-size: 12px; }
@@ -535,7 +539,6 @@
 .ma-status { color: #2b5fc9; font-weight: 500; white-space: nowrap; }
 .ma-result { color: #1e9e57; font-weight: 600; }
 .ma-result.rejected { color: #c0504d; }
-.ma-reason { display: block; max-width: 140px; margin-top: 2px; overflow: hidden; color: #8a94a6; font-size: 11.5px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 /* 오른쪽: 승인 대기 현황 + WEEKLY APPROVAL */
 .ma-side { display: flex; flex-direction: column; padding-top: 55px; } /* 왼쪽 RECENT APPROVAL 제목 높이만큼 내려 표 윗선과 맞춘다 */
 .ma-pending { margin-bottom: 26px; padding: 22px 26px 10px; border-radius: 4px; background: #fff; }

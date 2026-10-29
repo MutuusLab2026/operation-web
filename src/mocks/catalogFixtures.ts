@@ -1,9 +1,10 @@
 import { NEW_CATALOG_LIFECYCLE, NEW_CATALOG_VERSION, type Catalog, type Feature } from '../domain/catalog'
+import { withSalesFixture } from './catalogSalesFixtures'
 
 // Source: Feature_Catalog_BOM_DATASET_v0.81.xlsx / Feature_Catalog, BOM_Item (scripts/generate_mock_fixtures.py로 생성)
 // 구성 Feature는 구성 Baseline ID로 BOM_Item에서 조회했다.
-// Demo에서 직접 등록하는 상품(Beginner Care Pass 1회 체험)과 Feature(전방 안전거리 3단계)는 예시에서 제외했다.
-// 시나리오 v0.81 Scene 1B Step 2의 대상 ID. 시연 중 처음 등록하는 상품(Beginner Care Pass 1회 체험)이 받는다.
+// Demo에서 직접 등록하는 상품(Beginner Care Pass [1일 체험])과 Feature(전방 안전거리 3단계)는 예시에서 제외했다.
+// 시나리오 v0.81 Scene 1B Step 2의 대상 ID. 시연 중 처음 등록하는 상품(Beginner Care Pass [1일 체험])이 받는다.
 export const DEMO_CATALOG_ID = 'CAT-00019'
 
 export const availableFeatures: Feature[] = [
@@ -1181,7 +1182,7 @@ export const availableFeatures: Feature[] = [
   }
 ]
 
-export const initialCatalogs: Catalog[] = [
+const datasetCatalogs: Catalog[] = [
   {
     "id": "CAT-00001",
     "name": "Parking Assist Package",
@@ -2384,6 +2385,9 @@ export const initialCatalogs: Catalog[] = [
     ]
   }
 ]
+
+// 데이터셋 상품에 시연용 결제 주기·체험 기간과 이름 꼬리표를 더한다(mocks/catalogSalesFixtures.ts).
+export const initialCatalogs: Catalog[] = datasetCatalogs.map(withSalesFixture)
 
 // Catalog 상품 등록 화면의 Owner는 팀 고정값을 쓴다.
 export const CATALOG_OWNER = '선행상품기획팀'

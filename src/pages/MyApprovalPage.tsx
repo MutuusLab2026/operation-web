@@ -128,9 +128,8 @@ export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs
                     <td><span className={`ma-step ${row.type.toLowerCase()}`}>{TYPE_LABEL[row.type].short}</span></td>
                     <td className="ma-status">{row.status}</td>
                     <td>{row.date}</td>
-                    <td className={`ma-result${row.result === 'REJECTED' ? ' rejected' : ''}`} title={row.reason ? `${row.result === 'REJECTED' ? '반려' : '승인'} 사유: ${row.reason}` : undefined}>
+                    <td className={`ma-result${row.result === 'REJECTED' ? ' rejected' : ''}`}>
                       {row.result === 'REJECTED' ? '반려' : '승인'}
-                      {row.reason && <small className="ma-reason">{row.reason}</small>}
                     </td>
                   </tr>
                 ))}

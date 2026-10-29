@@ -2,6 +2,7 @@ import type { BomItem } from '../domain/bom'
 import type { Catalog } from '../domain/catalog'
 import type { RegistryItem } from '../domain/registry'
 import type { RoleKey } from '../domain/navigation'
+import type { AppNotification } from '../domain/notifications'
 
 // Registry 상세의 `승인 요청`은 승인 화면을 새 창으로 연다. 시연 데이터는 창마다 메모리에만 있으므로
 // 같은 브라우저의 창끼리 Registry·BOM 반영·Catalog·승인 이력을 주고받아 맞춘다(BroadcastChannel, 서버 없음).
@@ -14,6 +15,8 @@ export type ApprovalSnapshot = {
   approvedInDemo: ApprovedInDemo[]
   // 승인 요청을 보낸 순서(최근이 앞). MY APPROVAL의 NEW APPROVAL 카드를 이 순서로 맨 앞에 둔다. 없으면 받는 창의 값을 유지한다.
   requested?: ApprovalRequestKey[]
+  // 승인 요청·결과 알림(최근이 앞). 없으면 받는 창의 값을 유지한다.
+  notifications?: AppNotification[]
   // 마지막으로 상태가 바뀐 시각(ms). 여러 창이 동시에 응답할 때 오래된 스냅샷을 무시하는 데 쓴다.
   updatedAt?: number
 }
