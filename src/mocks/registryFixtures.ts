@@ -43,6 +43,10 @@ export const registryRelationTargets: Feature[] = (() => {
   return [...byId.values()].sort((left, right) => left.id.localeCompare(right.id))
 })()
 
+// 관계 대상의 Version 표시: 저장된 값이 없는 데이터셋 관계는 대상 Feature의 현재 Version을 쓴다.
+export const relationTargetVersion = (relation: { targetFeatureId: string; targetVersion?: string }) =>
+  relation.targetVersion ?? registryRelationTargets.find((feature) => feature.id === relation.targetFeatureId)?.version ?? ''
+
 // 의존 관계 검증에 쓰는 Feature별 적용 범위(국가·차종·트림)
 export const registryScopeById = new Map<string, RegistryScope>(
   registryRelationTargets.map((feature) => [feature.id, { country: feature.country, vehicleModel: feature.vehicleModel, trim: feature.trim }]),

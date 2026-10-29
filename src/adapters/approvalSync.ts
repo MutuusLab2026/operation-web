@@ -1,6 +1,8 @@
 import type { BomItem } from '../domain/bom'
 import type { Catalog } from '../domain/catalog'
 import type { RegistryItem } from '../domain/registry'
+import type { RoleKey } from '../domain/navigation'
+import type { AppNotification } from '../domain/notifications'
 
 // Registry 상세의 `승인 요청`은 승인 화면을 새 창으로 연다. 시연 데이터는 창마다 메모리에만 있으므로
 // 같은 브라우저의 창끼리 Registry·BOM 반영·Catalog·승인 이력을 주고받아 맞춘다(BroadcastChannel, 서버 없음).
@@ -13,16 +15,22 @@ export type ApprovalSnapshot = {
   approvedInDemo: ApprovedInDemo[]
   // 승인 요청을 보낸 순서(최근이 앞). MY APPROVAL의 NEW APPROVAL 카드를 이 순서로 맨 앞에 둔다. 없으면 받는 창의 값을 유지한다.
   requested?: ApprovalRequestKey[]
+  // 승인 요청·결과 알림(최근이 앞). 없으면 받는 창의 값을 유지한다.
+  notifications?: AppNotification[]
   // 마지막으로 상태가 바뀐 시각(ms). 여러 창이 동시에 응답할 때 오래된 스냅샷을 무시하는 데 쓴다.
   updatedAt?: number
 }
 
 // date: 승인 요청을 보낸 날(승인하기 화면의 요청일·Gate 판정일)
 // type: 없으면 Lifecycle 승인 요청, 'BOM'은 BOM 등록 승인 요청(같은 Feature가 둘 다 요청할 수 있다)
-export type ApprovalRequestKey = { kind: 'FEAT' | 'CAT'; key: string; date: string; type?: 'LIFECYCLE' | 'BOM' }
+// decision: 승인자가 반려해 닫힌 요청(카드에서 빠지고 작성자 화면에 반려 사유가 보인다). 같은 대상을 다시 요청하면 이 기록은 새 요청으로 바뀐다.
+export type ApprovalDecision = { result: 'REJECTED'; reason: string; date: string }
+// requester: 요청을 보낸 계정(승인 화면·카드의 요청자). 없으면 그 대상의 기본 작성자
+export type ApprovalRequestKey = { kind: 'FEAT' | 'CAT'; key: string; date: string; type?: 'LIFECYCLE' | 'BOM'; decision?: ApprovalDecision; requester?: RoleKey }
 
 // 시연 중 승인한 건: Feature는 Registry 키, Catalog는 Catalog ID. type이 없으면 Lifecycle 승인, 'BOM'은 BOM 등록 승인
-export type ApprovedInDemo = { kind: 'FEAT' | 'CAT'; key: string; date: string; type?: 'LIFECYCLE' | 'BOM' }
+// result가 없으면 승인, 'REJECTED'는 반려. reason은 승인 사유(선택) 또는 반려 사유
+export type ApprovedInDemo = { kind: 'FEAT' | 'CAT'; key: string; date: string; type?: 'LIFECYCLE' | 'BOM'; result?: 'APPROVED' | 'REJECTED'; reason?: string }
 
 type ApprovalMessage = { type: 'need' } | { type: 'snapshot'; snapshot: ApprovalSnapshot }
 

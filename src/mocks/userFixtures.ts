@@ -5,6 +5,7 @@ import type { RoleKey } from '../domain/navigation'
 export type UserPersona = { name: string; team: string; color: string; role?: string; master?: boolean }
 
 export const FEATURE_USER: UserPersona = { name: '김피처 책임연구원', team: 'ADAS상품기획팀', color: '#1d4ed8', role: 'Feature 작성자' }
+export const VARIANT_USER: UserPersona = { name: '이사양 책임연구원', team: '차량사양팀', color: '#0e7490', role: '차량 사양 담당자' }
 export const PRODUCT_USER: UserPersona = { name: '김상품 책임연구원', team: '선행상품기획팀', color: '#7c3aed' }
 export const POLICY_USER: UserPersona = { name: '김정책 책임연구원', team: '플랫폼운영팀', color: '#0f766e' }
 export const KILL_USER: UserPersona = { name: '김긴급 책임연구원', team: '플랫폼운영팀', color: '#dc2626' }
@@ -16,6 +17,7 @@ export const MASTER_USER: UserPersona = { name: '마스터 책임연구원', tea
 // 계정 변경 메뉴에 보여 줄 계정 목록과 순서.
 export const USER_ACCOUNTS: { role: RoleKey; persona: UserPersona }[] = [
   { role: 'feature', persona: FEATURE_USER },
+  { role: 'variant', persona: VARIANT_USER },
   { role: 'product', persona: PRODUCT_USER },
   { role: 'approver', persona: APPROVER_USER },
   { role: 'policy', persona: POLICY_USER },

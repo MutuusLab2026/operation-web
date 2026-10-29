@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import AppHeader from './components/AppHeader'
+import LoginPage from './pages/LoginPage'
 import { demoAdapter } from './adapters/demoAdapter'
 import { rcLinkNow, reportRcResult, useRcCar, useRcLink } from './adapters/rcCarAdapter'
 import { announceRcFinish, announceRcIdle, announceRcStart } from './adapters/rcDisplayChannel'
@@ -9,6 +10,7 @@ import { DEFAULT_BOM_LIST_FILTERS, getNextBaselineId, type BomItem, type BomList
 import {
   NEW_CATALOG_LIFECYCLE,
   NEW_CATALOG_VERSION,
+  catalogFullName,
   effectiveCatalogLifecycle,
   getNextCatalogId,
   type Catalog,
@@ -16,7 +18,7 @@ import {
 } from './domain/catalog'
 import type { KillSwitchState } from './domain/killSwitch'
 import { policySegmentsForCatalog, type Policy } from './domain/policy'
-import { findRegistryRelationScopeViolations, getNextFeatureId, registryEditPermissions, type RegistryDraft, type RegistryItem } from './domain/registry'
+import { findRegistryRelationScopeViolations, getNextFeatureId, registryEditPermissions, type RegistryDraft, type RegistryItem, type RegistryScope } from './domain/registry'
 import { HOME_MENU_BY_ROLE, canAccessMenu, menuOfRoute, roleForRoute, type MenuKey, type RoleKey } from './domain/navigation'
 import type { RecentApproval } from './domain/approvalHistory'
 import { bomItems } from './mocks/bomFixtures'
@@ -41,9 +43,10 @@ import type { GateFeature } from './components/GateRecordPanel'
 import { LifecycleGateWorkspace } from './components/LifecycleGateWorkspace'
 import { clearGateEvidenceRuns } from './domain/gateEvidence'
 import { ALL_GATE_IDS, approvalGateBlockers, approvalGateItems } from './mocks/gateRecordFixtures'
+import { createNotification, type AppNotification } from './domain/notifications'
 import { isApprovalWindow, nextApprovalWindowName, requestSnapshot, shareSnapshot, stampSnapshot, subscribeApprovalSync, type ApprovalRequestKey, type ApprovalSnapshot, type ApprovedInDemo } from './adapters/approvalSync'
 import { DEFAULT_APPROVER } from './mocks/figmaFixtures'
-import { FEATURE_USER, PERSONA_BY_ROLE } from './mocks/userFixtures'
+import { FEATURE_USER, PERSONA_BY_ROLE, PRODUCT_USER } from './mocks/userFixtures'
 
 import { AbTestDetailPage, AbTestListPage, AbTestRegisterPage, type AbFeatureOption } from './pages/AbTestPages'
 import { resetAbPolicies } from './adapters/abTestAdapter'
@@ -71,8 +74,10 @@ const MENU_HOME: Record<MenuKey, Route> = {
 }
 
 // Registry 등록 화면의 관계 대상은 `FEAT-00145 (5.4.2)` 형태로 입력되므로 Feature ID만 남긴다.
-// 정의 승인은 끝났지만 BOM ID가 아직 없는 Feature: BOM 승인(BOM 등록) 대상
-const isBomPending = (entry: RegistryItem) => entry.lifecycle !== 'PROPOSED' && !entry.baselineId.startsWith('BL-')
+// BOM 반영 자격(사양서 표 21): APPROVED·DEVELOPING·VERIFIED·RELEASED만 BOM 승인을 요청할 수 있다. PROPOSED는 불가, DEPRECATED·RETIRED는 신규 반영을 제한한다.
+const BOM_ELIGIBLE_LIFECYCLES = ['APPROVED', 'DEVELOPING', 'VERIFIED', 'RELEASED']
+// 반영 자격이 있지만 BOM ID가 아직 없는 Feature: BOM 승인(BOM 등록) 대상
+const isBomPending = (entry: RegistryItem) => BOM_ELIGIBLE_LIFECYCLES.includes(entry.lifecycle) && !entry.baselineId.startsWith('BL-')
 const toFeatureId = (text: string) => /FEAT-\d+/.exec(text)?.[0] ?? text.trim()
 
 // 등록한 Registry 항목을 BOM 항목으로 바꾼다. (Baseline 확정 승인 뒤 BOM에 저장되는 Snapshot)
@@ -88,6 +93,7 @@ const toBomItem = (item: RegistryItem): BomItem => ({
   tags: item.tags,
   asil: item.asil,
   upgVc: item.hwVcs[0]?.upgVc ?? '',
+  upgVcs: item.hwVcs.map((row) => row.upgVc),
   country: item.country,
   vehicleModel: item.vehicleModel,
   trim: item.trim,
@@ -165,7 +171,7 @@ const toBomLifecycleFeature = (item: BomItem, registryItems: RegistryItem[]): Ga
   vehicleModel: item.vehicleModel,
   trim: item.trim,
   requirementId: item.requirementId,
-  hwVcs: item.upgVc ? [{ upgVc: item.upgVc }] : [],
+  hwVcs: (item.upgVcs ?? (item.upgVc ? [item.upgVc] : [])).map((upgVc) => ({ upgVc })),
   lifecycle: item.lifecycle,
   registeredAt: registryItems.find((entry) => entry.featureId === item.featureId && entry.version === item.version)?.registeredAt,
 })
@@ -175,6 +181,8 @@ function App() {
   const [rawRoute, setRoute] = useState<Route>(() => fromPath(window.location.pathname))
   // 로그인 역할. 화면을 직접 열면 그 화면의 역할로 시작하고, GNB로 옮겨 다녀도 유지된다.
   const [role, setRole] = useState<RoleKey>(() => roleForRoute(fromPath(window.location.pathname)))
+  // 창을 처음 열면 로그인부터 시작한다. 승인 창(`?approval`)은 승인자 계정으로 바로 열려 로그인을 건너뛴다.
+  const [loggedIn, setLoggedIn] = useState(isApprovalWindow)
   // 마스터 계정을 해제하면 돌아갈 직전 역할.
   const [roleBeforeMaster, setRoleBeforeMaster] = useState<RoleKey>('feature')
   const rc = useRcCar()
@@ -186,6 +194,9 @@ function App() {
   const [approvedInDemo, setApprovedInDemo] = useState<ApprovedInDemo[]>([])
   // 시연 중 승인 요청을 보낸 순서(최근이 앞). NEW APPROVAL 카드 순서에 쓴다.
   const [requested, setRequested] = useState<ApprovalRequestKey[]>([])
+  // 승인 요청·결과 알림과 이 창에서 읽은 알림
+  const [notifications, setNotifications] = useState<AppNotification[]>([])
+  const [readNotificationIds, setReadNotificationIds] = useState<string[]>([])
   // 시연 중 Baseline 확정 승인을 받아 BOM에 반영된 Feature
   const [liveBom, setLiveBom] = useState<BomItem[]>([])
   const [bomFilters, setBomFilters] = useState<BomListFilters>(DEFAULT_BOM_LIST_FILTERS)
@@ -220,6 +231,7 @@ function App() {
         setCatalogs(snapshot.catalogs)
         setApprovedInDemo(snapshot.approvedInDemo)
         if (snapshot.requested) setRequested(snapshot.requested)
+        if (snapshot.notifications) setNotifications(snapshot.notifications)
         setSyncing(false)
       },
     })
@@ -291,10 +303,26 @@ function App() {
     window.scrollTo(0, 0)
   }
 
-  // 계정 변경: 역할을 바꾸고 그 역할의 대표 화면으로 이동한다.
-  const switchAccount = (next: RoleKey) => {
+  // 로그인: 그 계정의 대표 화면으로 들어간다. 로그아웃은 로그인 화면으로 돌아가며 시연 데이터는 그대로 둔다.
+  const handleLogin = (next: RoleKey) => {
     setRole(next)
+    setLoggedIn(true)
     go(MENU_HOME[HOME_MENU_BY_ROLE[next]])
+  }
+
+  // 계정 변경: 역할을 바꾸고 그 역할의 대표 화면으로 이동한다.
+  // 다른 계정으로 바꿀 때는 로그아웃 후 로그인하는 것처럼 안내 화면을 1초 보인 뒤 바꾼다.
+  const [switching, setSwitching] = useState<{ from: string; to: string } | null>(null)
+  const switchTimerRef = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(switchTimerRef.current), [])
+  const switchAccount = (next: RoleKey) => {
+    if (next === role || switching) return
+    setSwitching({ from: PERSONA_BY_ROLE[role].name, to: PERSONA_BY_ROLE[next].name })
+    switchTimerRef.current = window.setTimeout(() => {
+      setRole(next)
+      go(MENU_HOME[HOME_MENU_BY_ROLE[next]])
+      setSwitching(null)
+    }, 1000)
   }
 
   // 임시 마스터 계정: Gate 증거 등록처럼 역할이 정해진 작업을 확인할 때만 설정 메뉴에서 켜고 끈다.
@@ -372,6 +400,8 @@ function App() {
     setRegistryItems(resetRegistryItems)
     setApprovedInDemo([])
     setRequested(resetRequested)
+    setNotifications([])
+    setReadNotificationIds([])
     setBomFilters(DEFAULT_BOM_LIST_FILTERS)
     setLiveBom([])
     setCatalogs(initialCatalogs)
@@ -380,28 +410,74 @@ function App() {
     setKillState(createInitialKillSwitchState())
     clearGateEvidenceRuns()
     // 초기화 결과는 다른 창에 자동으로 전파되지 않는다. 창 참조를 잃어 닫지 못한 승인 창이 옛 데이터로 승인하지 않도록 직접 알린다.
-    share({ registryItems: resetRegistryItems, liveBom: [], catalogs: initialCatalogs, approvedInDemo: [], requested: resetRequested })
+    share({ registryItems: resetRegistryItems, liveBom: [], catalogs: initialCatalogs, approvedInDemo: [], requested: resetRequested, notifications: [] })
     go({ name: 'registry-list' })
     sendSceneEvent('reset', abResetFailed ? '데모를 초기화했습니다. Unleash의 A/B 정책은 지우지 못했습니다(Unleash 연결 확인).' : '데모를 초기화했습니다.')
   }
 
-  useEffect(() => { snapshotRef.current = { registryItems, liveBom, catalogs, approvedInDemo, requested, updatedAt: lastUpdatedRef.current } }, [registryItems, liveBom, catalogs, approvedInDemo, requested])
+  useEffect(() => { snapshotRef.current = { registryItems, liveBom, catalogs, approvedInDemo, requested, notifications, updatedAt: lastUpdatedRef.current } }, [registryItems, liveBom, catalogs, approvedInDemo, requested, notifications])
   // 승인·Baseline 확정 결과를 이 창에 반영하고 다른 창(요청한 창 또는 승인 창)에도 알린다.
   const applySnapshot = (snapshot: Omit<ApprovalSnapshot, 'updatedAt'>) => {
     setRegistryItems(snapshot.registryItems)
     setLiveBom(snapshot.liveBom)
     setCatalogs(snapshot.catalogs)
     setApprovedInDemo(snapshot.approvedInDemo)
-    share({ ...snapshot, requested: snapshot.requested ?? requested })
+    const nextNotifications = snapshot.notifications ?? notifications
+    setNotifications(nextNotifications)
+    share({ ...snapshot, requested: snapshot.requested ?? requested, notifications: nextNotifications })
+  }
+
+  // 알림: 승인 요청은 승인자에게, 승인·반려 결과는 요청자에게 간다. 요청자는 요청 기록의 계정(없으면 그 대상의 기본 작성자)이다.
+  const subjectOf = (kind: 'FEAT' | 'CAT', key: string) => {
+    if (kind === 'CAT') {
+      const catalog = catalogs.find((entry) => entry.id === key)
+      return catalog ? `${catalog.name}(${catalog.id})` : key
+    }
+    const item = registryItems.find((entry) => entry.key === key)
+    return item ? `${item.name}(${item.featureId})` : key
+  }
+  const routeOfSubject = (kind: 'FEAT' | 'CAT', key: string): Route => (kind === 'CAT' ? { name: 'catalog-detail', id: key } : { name: 'registry-detail', key })
+  const requesterRoleOf = (kind: 'FEAT' | 'CAT', key: string, type: 'LIFECYCLE' | 'BOM'): RoleKey =>
+    requested.find((entry) => entry.kind === kind && entry.key === key && (entry.type ?? 'LIFECYCLE') === type)?.requester ?? (kind === 'CAT' ? 'product' : 'feature')
+  const kindLabel = (kind: 'FEAT' | 'CAT', type: 'LIFECYCLE' | 'BOM') => (type === 'BOM' ? 'BOM 등록' : kind === 'CAT' ? '상품 승인' : '정의 승인')
+  const notifyRequest = (request: ApprovalRequestKey) => {
+    const type = request.type ?? 'LIFECYCLE'
+    return createNotification({
+      to: 'approver',
+      tone: 'request',
+      title: type === 'BOM' ? 'BOM 등록 요청' : '승인 요청',
+      body: `${PERSONA_BY_ROLE[role].name}이(가) ${subjectOf(request.kind, request.key)} ${kindLabel(request.kind, type)} 요청을 보냈습니다.`,
+      route: { name: 'my-approval' },
+    })
+  }
+  const notifyResult = (kind: 'FEAT' | 'CAT', key: string, type: 'LIFECYCLE' | 'BOM', result: 'APPROVED' | 'REJECTED', reason = '') =>
+    createNotification({
+      to: requesterRoleOf(kind, key, type),
+      tone: result === 'APPROVED' ? 'approved' : 'rejected',
+      title: result === 'APPROVED' ? (type === 'BOM' ? 'BOM 등록 완료' : '승인 완료') : '반려',
+      body: result === 'APPROVED'
+        ? `${subjectOf(kind, key)} ${kindLabel(kind, type)} 요청이 승인되었습니다.`
+        : `${subjectOf(kind, key)} ${kindLabel(kind, type)} 요청이 반려되었습니다.${reason ? ` 사유: ${reason}` : ''}`,
+      route: routeOfSubject(kind, key),
+    })
+  // 헤더 알림 패널: 지금 계정이 받는 알림만(마스터 계정은 모두). 패널을 닫으면 읽음 처리한다.
+  const visibleNotifications = notifications.filter((entry) => role === 'master' || entry.to === role)
+  const markNotificationsRead = () => setReadNotificationIds((current) => [...new Set([...current, ...visibleNotifications.map((entry) => entry.id)])])
+  const openNotification = (entry: AppNotification) => {
+    go(entry.route)
   }
 
   // 승인 요청: 요청 순서 맨 앞에 넣고(다른 창에도 알림), 승인자 시점의 MY APPROVAL 대시보드를 새 창으로 연다.
   // 대시보드의 NEW APPROVAL 첫 카드가 방금 요청한 건이 된다. 새 창이 막히면(팝업 차단) 이 창에서 이동한다.
   // 앞서 연 승인 창을 닫지 않았어도 새 창이 뜨도록, 이전 창을 닫고 매번 다른 창 이름으로 연다.
-  const sendApprovalRequest = (request: ApprovalRequestKey, sent: string) => {
+  const sendApprovalRequest = (requestKey: ApprovalRequestKey, sent: string) => {
+    // 요청을 보낸 계정을 함께 남겨 승인 화면의 요청자로 보인다.
+    const request: ApprovalRequestKey = { ...requestKey, requester: role }
     const next = [request, ...requested.filter((entry) => !(entry.kind === request.kind && entry.key === request.key && (entry.type ?? 'LIFECYCLE') === (request.type ?? 'LIFECYCLE')))]
     setRequested(next)
-    share({ registryItems, liveBom, catalogs, approvedInDemo, requested: next })
+    const nextNotifications = [notifyRequest(request), ...notifications]
+    setNotifications(nextNotifications)
+    share({ registryItems, liveBom, catalogs, approvedInDemo, requested: next, notifications: nextNotifications })
     if (approvalWindowRef.current && !approvalWindowRef.current.closed) approvalWindowRef.current.close()
     const opened = window.open(`${toPath({ name: 'my-approval' })}?approval`, nextApprovalWindowName())
     approvalWindowRef.current = opened
@@ -421,9 +497,29 @@ function App() {
   const nextApprovalBaselineId = usedBaselineIds.has(DEMO_BASELINE_ID) ? nextBaselineId : DEMO_BASELINE_ID
   // 정의 승인(APPROVED)을 마쳤지만 아직 BOM ID가 없는 Feature가 BOM 승인 대상이다.
   const bomPending = registryItems.filter(isBomPending)
-  const hasApprovalRequest = (kind: 'FEAT' | 'CAT', key: string) => requested.some((entry) => entry.kind === kind && entry.key === key && (entry.type ?? 'LIFECYCLE') === 'LIFECYCLE')
+  // 시연 중 등록한 Feature는 이후 등록·수정하는 Feature의 의존 관계 후보에 나온다(등록 전에는 후보가 아님).
+  const demoRelationTargets = registryItems.filter(isDemoFeature).map(toFeature)
+  const relationScopeOf = (featureId: string): RegistryScope | undefined => registryScopeById.get(featureId) ?? demoRelationTargets.find((feature) => feature.id === featureId)
+  const hasApprovalRequest = (kind: 'FEAT' | 'CAT', key: string) => requested.some((entry) => entry.kind === kind && entry.key === key && (entry.type ?? 'LIFECYCLE') === 'LIFECYCLE' && !entry.decision)
+  // 반려로 닫힌 요청의 반려 결과(작성자 화면에 사유를 보인다)
+  // 요청을 보낸 계정(없으면 화면의 기본 작성자)
+  const requesterOf = (kind: 'FEAT' | 'CAT', key: string, type: 'LIFECYCLE' | 'BOM' = 'LIFECYCLE') => {
+    const requester = requested.find((entry) => entry.kind === kind && entry.key === key && (entry.type ?? 'LIFECYCLE') === type)?.requester
+    return requester ? PERSONA_BY_ROLE[requester] : undefined
+  }
+  // 보낸 요청(처리 전): 요청 버튼을 `승인 요청 완료`로 바꾸고 요청한 계정·요청일을 보인다.
+  const sentRequestOf = (kind: 'FEAT' | 'CAT', key: string, type: 'LIFECYCLE' | 'BOM' = 'LIFECYCLE') => {
+    const entry = requested.find((candidate) => candidate.kind === kind && candidate.key === key && (candidate.type ?? 'LIFECYCLE') === type && !candidate.decision)
+    if (!entry) return undefined
+    const by = entry.requester ? PERSONA_BY_ROLE[entry.requester] : kind === 'CAT' ? PRODUCT_USER : FEATURE_USER
+    return { type, by: by.name, date: entry.date.replace(/-/g, '.') }
+  }
+  // 처리되지 않은 승인 요청의 종류(수정하면 취소되는 요청)
+  const pendingRequestTypes = (key: string) => requested
+    .filter((entry) => entry.kind === 'FEAT' && entry.key === key && !entry.decision && (entry.type === 'BOM' ? true : registryItems.some((item) => item.key === key && item.lifecycle === 'PROPOSED')))
+    .map((entry) => entry.type ?? 'LIFECYCLE')
   // BOM 승인 요청을 보냈는지(요청이 있어야 BOM 승인 카드·화면이 열린다)
-  const hasBomRequest = (key: string) => requested.some((entry) => entry.kind === 'FEAT' && entry.key === key && entry.type === 'BOM')
+  const hasBomRequest = (key: string) => requested.some((entry) => entry.kind === 'FEAT' && entry.key === key && entry.type === 'BOM' && !entry.decision)
 
   // 없는 항목의 주소(새로고침으로 시연 데이터가 사라진 경우 등)는 해당 메뉴의 목록 화면으로 돌린다.
   const route: Route = (() => {
@@ -454,7 +550,7 @@ function App() {
 
   const submitRegistry = (draft: RegistryDraft) => {
     // 저장 시에도 적용 범위를 다시 확인한다(화면에서 한 번 막지만 저장 경로에서도 한 번 더 거른다).
-    const violations = findRegistryRelationScopeViolations(draft.relations, draft, (id) => registryScopeById.get(toFeatureId(id)))
+    const violations = findRegistryRelationScopeViolations(draft.relations, draft, (id) => relationScopeOf(toFeatureId(id)))
     if (violations.length) {
       setNotice(`적용 범위가 다른 Feature와 연결된 의존 관계가 있어 저장하지 않았습니다. (${violations.length}건)`)
       return
@@ -497,12 +593,12 @@ function App() {
     const target = registryItems.find((entry) => entry.key === key)
     if (!target) return
     // 저장 시에도 적용 범위를 다시 확인한다(화면에서 한 번 막지만 저장 경로에서도 한 번 더 거른다).
-    const violations = findRegistryRelationScopeViolations(draft.relations, draft, (id) => registryScopeById.get(toFeatureId(id)))
+    const violations = findRegistryRelationScopeViolations(draft.relations, draft, (id) => relationScopeOf(toFeatureId(id)))
     if (violations.length) {
       setNotice(`적용 범위가 다른 Feature와 연결된 의존 관계가 있어 저장하지 않았습니다. (${violations.length}건)`)
       return
     }
-    const permissions = registryEditPermissions(target.lifecycle)
+    const permissions = registryEditPermissions(target.lifecycle, role)
     const updated: RegistryItem = {
       ...target,
       ...(permissions.definition ? {
@@ -523,12 +619,21 @@ function App() {
       ...(permissions.sw ? { sw: draft.sw } : {}),
     }
     const nextRegistryItems = registryItems.map((entry) => (entry.key === key ? updated : entry))
-    applySnapshot({ registryItems: nextRegistryItems, liveBom, catalogs, approvedInDemo })
-    const message = target.lifecycle === 'PROPOSED'
-      ? `${updated.name}(${updated.featureId}) Feature 정보를 수정했습니다. 다음 승인 요청 시 G1~G3를 현재 입력값으로 일괄 판정합니다.`
+    // 승인 요청 중에 수정하면 그 요청은 취소한다(요청 시점의 입력으로 판정한 Gate 결과와 달라지므로 다시 요청해야 한다).
+    const cancelled = pendingRequestTypes(key)
+    const nextRequested = cancelled.length
+      ? requested.filter((entry) => !(entry.kind === 'FEAT' && entry.key === key && !entry.decision))
+      : requested
+    if (cancelled.length) setRequested(nextRequested)
+    applySnapshot({ registryItems: nextRegistryItems, liveBom, catalogs, approvedInDemo, requested: nextRequested })
+    const cancelNotice = cancelled.length
+      ? ` 승인 요청 중이던 ${cancelled.map((type) => (type === 'BOM' ? 'BOM 승인' : '정의 승인')).join('·')} 요청이 취소되었습니다. 수정 내용을 확인한 뒤 다시 요청하세요.`
+      : ''
+    const message = (target.lifecycle === 'PROPOSED'
+      ? `${updated.name}(${updated.featureId}) Feature 정보를 수정했습니다.`
       : target.lifecycle === 'APPROVED'
-        ? `${updated.name}(${updated.featureId})의 Control Point를 수정했습니다. 그 밖의 정보 변경은 새 버전에서 진행합니다.`
-        : `${updated.name}(${updated.featureId})의 SW 연결 정보를 수정했습니다. 그 밖의 정보 변경은 새 버전에서 진행합니다.`
+        ? `${updated.name}(${updated.featureId})의 Control Point를 수정했습니다.`
+        : `${updated.name}(${updated.featureId})의 SW 연결 정보를 수정했습니다.`) + cancelNotice
     go({ name: 'registry-detail', key }, message)
   }
 
@@ -539,15 +644,15 @@ function App() {
     sendApprovalRequest({ kind: 'FEAT', key, date: todayText() }, `${target.approver}님에게 ${target.name}(${target.featureId}) 정의 승인 요청을 보냈습니다.`)
   }
 
-  // Registry 상세의 `BOM 요청`(작성자): 정의 승인 뒤 BOM ID가 없는 Feature의 BOM 등록 승인을 임시 BOM 승인자(박승인)에게 요청한다.
+  // Registry 상세의 `BOM 등록 요청`(작성자): 정의 승인 뒤 BOM ID가 없는 Feature의 BOM 등록 승인을 임시 BOM 승인자(박승인)에게 요청한다.
   const requestBom = (key: string) => {
     const target = registryItems.find((entry) => entry.key === key && isBomPending(entry))
     if (!target || hasBomRequest(key)) return
-    sendApprovalRequest({ kind: 'FEAT', key, date: todayText(), type: 'BOM' }, `${REGISTRY_APPROVER}님에게 ${target.name}(${target.featureId}) BOM 승인 요청을 보냈습니다.`)
+    sendApprovalRequest({ kind: 'FEAT', key, date: todayText(), type: 'BOM' }, `${REGISTRY_APPROVER}님에게 ${target.name}(${target.featureId}) BOM 등록 요청을 보냈습니다.`)
   }
 
   // 승인하기의 `APPROVED`(Feature 승인자): G1~G3 Gate Record를 확인하고 PROPOSED → APPROVED로 전이한다. BOM ID는 BOM 승인에서 발급한다.
-  const approveFromMyApproval = (key: string) => {
+  const approveFromMyApproval = (key: string, reason = '') => {
     const target = registryItems.find((entry) => entry.key === key && entry.lifecycle === 'PROPOSED')
     if (!target) return
     const blockers = approvalGateBlockers(
@@ -562,14 +667,15 @@ function App() {
       registryItems: registryItems.map((entry) => (entry.key === key ? { ...entry, lifecycle: 'APPROVED' } : entry)),
       liveBom,
       catalogs,
-      approvedInDemo: [{ kind: 'FEAT', key, date: todayText() }, ...approvedInDemo],
+      approvedInDemo: [{ kind: 'FEAT', key, date: todayText(), ...(reason ? { reason } : {}) }, ...approvedInDemo],
+      notifications: [notifyResult('FEAT', key, 'LIFECYCLE', 'APPROVED'), ...notifications],
     })
-    setNotice(`${target.name}(${target.featureId}) 정의 승인을 완료했습니다. Lifecycle이 PROPOSED에서 APPROVED로 바뀌었습니다. 작성자가 BOM 요청을 보내면 BOM 승인 카드가 나타납니다.`)
+    setNotice(`${target.name}(${target.featureId}) 정의 승인을 완료했습니다. Lifecycle이 PROPOSED에서 APPROVED로 바뀌었습니다. 작성자가 BOM 등록 요청을 보내면 BOM 승인 카드가 나타납니다.`)
   }
 
   // BOM 승인(BOM 승인자): 정의 승인을 마친 Feature에 BOM ID를 발급하고 BOM 목록에 Snapshot을 추가한다.
   // Lifecycle은 바꾸지 않는다.
-  const registerBom = (key: string) => {
+  const registerBom = (key: string, reason = '') => {
     const target = registryItems.find((entry) => entry.key === key && isBomPending(entry))
     if (!target) return
     const updated: RegistryItem = { ...target, baselineId: nextApprovalBaselineId }
@@ -577,21 +683,52 @@ function App() {
       registryItems: registryItems.map((entry) => (entry.key === key ? updated : entry)),
       liveBom: [toBomItem(updated), ...liveBom],
       catalogs,
-      approvedInDemo: [{ kind: 'FEAT', key, date: todayText(), type: 'BOM' }, ...approvedInDemo],
+      approvedInDemo: [{ kind: 'FEAT', key, date: todayText(), type: 'BOM', ...(reason ? { reason } : {}) }, ...approvedInDemo],
+      notifications: [notifyResult('FEAT', key, 'BOM', 'APPROVED'), ...notifications],
     })
     setNotice(`${target.name}(${target.featureId})에 ${nextApprovalBaselineId} BOM ID를 발급하고 BOM 목록에 반영했습니다. Lifecycle은 ${target.lifecycle}로 유지됩니다.`)
+  }
+  // 반려: 승인 요청을 사유와 함께 닫는다. 요청 기록에 반려 결과를 남겨 카드에서 빠지고, 최근 승인에 `반려`로 남는다.
+  // 작성자는 Registry·상품 상세에서 반려 사유를 보고 수정한 뒤 다시 요청(BOM은 BOM 등록 요청)할 수 있다.
+  const rejectRequest = (kind: 'FEAT' | 'CAT', key: string, type: 'LIFECYCLE' | 'BOM', reason: string, subject: string) => {
+    const date = todayText()
+    const next = requested.map((entry) => (entry.kind === kind && entry.key === key && (entry.type ?? 'LIFECYCLE') === type && !entry.decision
+      ? { ...entry, decision: { result: 'REJECTED' as const, reason, date } }
+      : entry))
+    setRequested(next)
+    applySnapshot({
+      registryItems,
+      liveBom,
+      catalogs,
+      approvedInDemo: [{ kind, key, date, ...(type === 'BOM' ? { type: 'BOM' as const } : {}), result: 'REJECTED' as const, reason }, ...approvedInDemo],
+      requested: next,
+      notifications: [notifyResult(kind, key, type, 'REJECTED', reason), ...notifications],
+    })
+    setNotice(`${subject}을(를) 반려했습니다. 사유: ${reason}`)
+  }
+  const rejectFromMyApproval = (key: string, reason: string) => {
+    const target = registryItems.find((entry) => entry.key === key && entry.lifecycle === 'PROPOSED')
+    if (target) rejectRequest('FEAT', key, 'LIFECYCLE', reason, `${target.name}(${target.featureId}) 정의 승인 요청`)
+  }
+  const rejectBom = (key: string, reason: string) => {
+    const target = registryItems.find((entry) => entry.key === key && isBomPending(entry))
+    if (target) rejectRequest('FEAT', key, 'BOM', reason, `${target.name}(${target.featureId}) BOM 등록 요청`)
+  }
+  const rejectCatalogFromMyApproval = (id: string, reason: string) => {
+    const target = catalogs.find((entry) => entry.id === id && entry.lifecycle === 'PROPOSED')
+    if (target) rejectRequest('CAT', id, 'LIFECYCLE', reason, `${target.name}(${target.id}) 상품 승인 요청`)
   }
   // 승인 창을 연 요청의 승인자. 요청 정보가 도착하기 전에는 MY APPROVAL 목록의 기본 승인자를 쓴다.
   const approvalPersona = requested[0]?.kind === 'CAT' ? DEFAULT_APPROVER : REGISTRY_APPROVER
   // 데이터가 준비되고 최소 노출 시간이 지나기 전까지 승인 창 진입 화면을 보여 준다.
   const showApprovalLoading = approvalWindowOpened && (syncing || !approvalMinElapsed)
-  const recentApprovedInDemo: RecentApproval[] = approvedInDemo.flatMap(({ kind, key, date, type = 'LIFECYCLE' }): RecentApproval[] => {
+  const recentApprovedInDemo: RecentApproval[] = approvedInDemo.flatMap(({ kind, key, date, type = 'LIFECYCLE', result, reason }): RecentApproval[] => {
     if (kind === 'CAT') {
       const catalog = catalogs.find((entry) => entry.id === key)
-      return catalog ? [{ kind, type, id: catalog.id, name: catalog.name, version: catalog.version, baselineId: '-', owner: catalog.owner, date, status: catalog.lifecycle }] : []
+      return catalog ? [{ kind, type, id: catalog.id, name: catalog.name, version: catalog.version, baselineId: '-', owner: catalog.owner, date, status: catalog.lifecycle, result, reason }] : []
     }
     const item = registryItems.find((entry) => entry.key === key)
-    return item ? [{ kind, type, id: item.featureId, name: item.name, version: item.version, baselineId: item.baselineId, owner: item.owner, date, status: type === 'BOM' ? 'BOM 등록' : item.lifecycle }] : []
+    return item ? [{ kind, type, id: item.featureId, name: item.name, version: item.version, baselineId: item.baselineId, owner: item.owner, date, status: type === 'BOM' ? 'BOM 등록' : item.lifecycle, result, reason }] : []
   })
 
   const submitCatalog = () => {
@@ -600,6 +737,8 @@ function App() {
     const typeChanged = catalogDraft.catalogType !== catalogType
     const created: Catalog = {
       ...catalogDraft,
+      // 입력한 상품명 뒤에 상품 유형에 따른 꼬리표([n일 체험]·[월간 구독])를 붙여 등록한다.
+      name: catalogFullName(catalogDraft.name, catalogDraft),
       catalogType,
       // 처음 등록하는 1건은 시나리오의 ID, 그다음부터는 가장 큰 번호 다음 값
       id: catalogs.some((entry) => entry.id === DEMO_CATALOG_ID) ? getNextCatalogId(catalogs) : DEMO_CATALOG_ID,
@@ -626,14 +765,15 @@ function App() {
   }
 
   // Catalog 승인하기의 `승인하기`(상품 구성 승인): PROPOSED → APPROVED. 고객 출시 승인(RELEASED)은 별도 승인이다.
-  const approveCatalogFromMyApproval = (id: string) => {
+  const approveCatalogFromMyApproval = (id: string, reason = '') => {
     const target = catalogs.find((entry) => entry.id === id && entry.lifecycle === 'PROPOSED')
     if (!target) return
     applySnapshot({
       registryItems,
       liveBom,
       catalogs: catalogs.map((entry) => (entry.id === id ? { ...entry, lifecycle: 'APPROVED' } : entry)),
-      approvedInDemo: [{ kind: 'CAT', key: id, date: todayText() }, ...approvedInDemo],
+      approvedInDemo: [{ kind: 'CAT', key: id, date: todayText(), ...(reason ? { reason } : {}) }, ...approvedInDemo],
+      notifications: [notifyResult('CAT', id, 'LIFECYCLE', 'APPROVED'), ...notifications],
     })
     setNotice(`${target.name}(${target.id}) 상품 구성 승인을 완료했습니다. Lifecycle이 PROPOSED에서 APPROVED로 바뀌었습니다.`)
   }
@@ -752,11 +892,11 @@ function App() {
         return <RegistryListPage items={registryItems} notice={notice} onCloseNotice={() => setNotice('')} onOpen={(key) => go({ name: 'registry-detail', key })} onRegister={() => go({ name: 'registry-register' })} />
       case 'registry-detail': {
         const item = registryItems.find((entry) => entry.key === route.key)
-        return item ? <RegistryDetailPage item={item} notice={notice} onCloseNotice={() => setNotice('')} onBack={() => go({ name: 'registry-list' })} onRequestApproval={() => requestApproval(item.key)} onRequestBom={isBomPending(item) ? () => requestBom(item.key) : undefined} bomRequested={hasBomRequest(item.key)} onEdit={() => go({ name: 'registry-edit', key: item.key })} onOpenLifecycle={() => go({ name: 'registry-lifecycle', key: item.key })} /> : null
+        return item ? <RegistryDetailPage item={item} notice={notice} onCloseNotice={() => setNotice('')} onBack={() => go({ name: 'registry-list' })} onRequestApproval={() => requestApproval(item.key)} onRequestBom={isBomPending(item) ? () => requestBom(item.key) : undefined} pendingRequest={pendingRequestTypes(item.key).length > 0} sentRequest={item.lifecycle === 'PROPOSED' ? sentRequestOf('FEAT', item.key) : isBomPending(item) ? sentRequestOf('FEAT', item.key, 'BOM') : undefined} onEdit={() => go({ name: 'registry-edit', key: item.key })} onOpenLifecycle={() => go({ name: 'registry-lifecycle', key: item.key })} /> : null
       }
       case 'registry-edit': {
         const item = registryItems.find((entry) => entry.key === route.key)
-        return item ? <RegistryEditPage key={item.key} item={item} notice={notice} onCloseNotice={() => setNotice('')} onBack={() => go({ name: 'registry-detail', key: item.key })} onSubmit={(draft) => submitRegistryEdit(item.key, draft)} /> : null
+        return item ? <RegistryEditPage key={item.key} role={role} extraTargets={demoRelationTargets.filter((feature) => feature.id !== item.featureId)} item={item} notice={notice} onCloseNotice={() => setNotice('')} onBack={() => go({ name: 'registry-detail', key: item.key })} onSubmit={(draft) => submitRegistryEdit(item.key, draft)} /> : null
       }
       case 'registry-lifecycle': {
         const item = registryItems.find((entry) => entry.key === route.key)
@@ -791,7 +931,7 @@ function App() {
         ) : null
       }
       case 'registry-register':
-        return <RegistryRegisterPage notice={notice} onCloseNotice={() => setNotice('')} onBack={() => go({ name: 'registry-list' })} onSubmit={submitRegistry} />
+        return <RegistryRegisterPage role={role} extraTargets={demoRelationTargets} notice={notice} onCloseNotice={() => setNotice('')} onBack={() => go({ name: 'registry-list' })} onSubmit={submitRegistry} />
       case 'bom-list':
         return <BomListPage items={allBom} teams={registryItems.map((item) => item.owner)} filters={bomFilters} onFiltersChange={setBomFilters} onOpen={(baselineId) => go({ name: 'bom-detail', baselineId })} />
       case 'bom-detail': {
@@ -870,6 +1010,7 @@ function App() {
             onSelect={(id) => go({ name: 'catalog-detail', id })}
             onAdd={() => { setCatalogDraft(newCatalogDraft()); go({ name: 'catalog-register' }) }}
             onRequestApproval={requestCatalogApproval}
+            sentRequest={selected && selected.lifecycle === 'PROPOSED' ? sentRequestOf('CAT', selected.id) : undefined}
             onOpenPolicy={(id) => go({ name: 'policy-detail', id })}
             onOpenLifecycle={(id) => go({ name: 'catalog-lifecycle', id })}
           />
@@ -942,7 +1083,7 @@ function App() {
           <RegistryDetailPage item={item} notice={notice} onCloseNotice={() => setNotice('')} onBack={back}
             approvalOnly
             crumbs={[{ label: '승인 마스터', onClick: back }, { label: '승인 마스터 상세' }]}
-            topPanel={<ApprovalPanel item={item} requestedAt={requestedOn('FEAT', item.key)} onApprove={() => approveFromMyApproval(item.key)} onOpenGateDetail={(gateId) => go({ name: 'approval-gate', key: item.key, gateId })} />} />
+            topPanel={<ApprovalPanel item={item} requester={requesterOf('FEAT', item.key)} requestedAt={requestedOn('FEAT', item.key)} onApprove={(reason) => approveFromMyApproval(item.key, reason)} onReject={(reason) => rejectFromMyApproval(item.key, reason)} onOpenGateDetail={(gateId) => go({ name: 'approval-gate', key: item.key, gateId })} />} />
         ) : null
       }
       case 'approval-gate': {
@@ -970,12 +1111,15 @@ function App() {
             item={item}
             requestedAt={requestedOn('FEAT', item.key)}
             bomRequestedAt={requestedOn('FEAT', item.key, 'BOM')}
+            requester={requesterOf('FEAT', item.key, 'BOM')}
             nextBaselineId={nextApprovalBaselineId}
             notice={notice}
             onCloseNotice={() => setNotice('')}
             onBack={back}
             onOpenGateDetail={(gateId) => go({ name: 'approval-gate', key: item.key, gateId })}
-            onRegister={() => registerBom(item.key)}
+            previousBaselineId={registryItems.find((entry) => entry.featureId === item.featureId && entry.key !== item.key && entry.baselineId.startsWith('BL-'))?.baselineId}
+            onRegister={(reason) => registerBom(item.key, reason)}
+            onReject={(reason) => rejectBom(item.key, reason)}
           />
         ) : null
       }
@@ -984,14 +1128,22 @@ function App() {
         const back = () => go({ name: 'my-approval' })
         return catalog ? (
           <CatalogApprovalView notice={notice} onCloseNotice={() => setNotice('')} onBack={back}
-            panel={<CatalogApprovalPanel catalog={catalog} requestedAt={requestedOn('CAT', catalog.id)} featureState={currentFeatureState} onOpenDetail={() => go({ name: 'catalog-lifecycle', id: catalog.id, from: 'approval' })} onApprove={() => approveCatalogFromMyApproval(catalog.id)} />} />
+            panel={<CatalogApprovalPanel catalog={catalog} requestedAt={requestedOn('CAT', catalog.id)} featureState={currentFeatureState} onOpenDetail={() => go({ name: 'catalog-lifecycle', id: catalog.id, from: 'approval' })} onApprove={(reason) => approveCatalogFromMyApproval(catalog.id, reason)} onReject={(reason) => rejectCatalogFromMyApproval(catalog.id, reason)} />} />
         ) : null
       }
     }
   }
 
+  if (!loggedIn) return <LoginPage onLogin={handleLogin} />
+
   return (
     <div className="fp-app">
+      {switching && (
+        <div className="fp-boot" role="status" aria-live="polite">
+          <span className="fp-boot-spin" aria-hidden="true" />
+          <p className="fp-boot-title">{switching.from} 계정 로그아웃 후 {switching.to} 계정으로 로그인 중…</p>
+        </div>
+      )}
       {showApprovalLoading && (
         <div className="fp-boot" role="status" aria-live="polite">
           <span className="fp-boot-spin" aria-hidden="true" />
@@ -1003,12 +1155,17 @@ function App() {
         active={menuOfRoute(route)}
         role={role}
         persona={PERSONA_BY_ROLE[role]}
+        notifications={visibleNotifications}
+        readNotificationIds={readNotificationIds}
+        onCloseNotifications={markNotificationsRead}
+        onOpenNotification={openNotification}
         onSelect={(key) => go(MENU_HOME[key])}
         onResetDemo={resetDemo}
         onOpenRcSettings={() => setRcSettingsOpen(true)}
         onOpenUnleash={() => go({ name: 'ab-console' })}
         onSwitchAccount={switchAccount}
         onToggleMaster={toggleMaster}
+        onLogout={() => setLoggedIn(false)}
       />
       <BomNavProvider value={bomNav}>{renderPage()}</BomNavProvider>
       {/* 연동을 켜 두었어도 RC카가 실제로 동작할 때만 표시한다(마지막 이벤트 결과와 5초마다 서버 응답 확인). */}

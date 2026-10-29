@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { RequirementLinkSummary } from '../components/RequirementLinkPicker'
 import { Breadcrumb, FeatureBomLink, KeyValue, MultiSelectFilter, Pager, SearchGlyph, TagChips } from '../components/ui'
 import { BOM_LIFECYCLES, DEFAULT_BOM_LIST_FILTERS, filterBomList, type BomItem, type BomListFilters } from '../domain/bom'
-import { DEFAULT_APPROVER } from '../mocks/figmaFixtures'
+import { DEFAULT_APPROVER, upgPartName } from '../mocks/figmaFixtures'
+import { relationTargetVersion } from '../mocks/registryFixtures'
 
 const PAGE_SIZE = 15
 const uniqueSorted = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b))
@@ -69,7 +70,7 @@ export function BomListPage({ items, teams, filters, onFiltersChange, onOpen }: 
           </section>
           <section>
             <h3>Tag</h3>
-            <MultiSelectFilter placeholder="Tag 추가" options={tagOptions} value={filters.tags} onChange={(tags) => change({ tags })} />
+            <MultiSelectFilter placeholder="Tag 선택" options={tagOptions} value={filters.tags} onChange={(tags) => change({ tags })} />
           </section>
           <section>
             <button type="button" className="fp-reset" onClick={() => { onFiltersChange(DEFAULT_BOM_LIST_FILTERS); setPage(1) }}>초기화</button>
@@ -103,7 +104,7 @@ export function BomListPage({ items, teams, filters, onFiltersChange, onOpen }: 
 export function BomDetailPage({ item, onBack, onOpenLifecycle }: { item: BomItem; onBack: () => void; onOpenLifecycle: () => void }) {
   const [tab, setTab] = useState<'SW' | 'HW'>('SW')
   const swRows = item.functions
-  const hwRows = item.upgVc ? [{ upgVc: item.upgVc }] : []
+  const hwRows = (item.upgVcs ?? (item.upgVc ? [item.upgVc] : [])).map((upgVc) => ({ upgVc }))
   const total = tab === 'SW' ? swRows.length : hwRows.length
 
   return (
@@ -142,7 +143,7 @@ export function BomDetailPage({ item, onBack, onOpenLifecycle }: { item: BomItem
               <KeyValue label="Feature간 의존 관계" column>
                 {item.relations.length ? item.relations.map((relation) => (
                   <span className="fp-relation" key={`${relation.type}-${relation.targetFeatureId}`}>
-                    <span className="type">{relation.type}</span><span className="fp-arrow">→</span><span><FeatureBomLink featureId={relation.targetFeatureId}>{relation.targetFeatureId}</FeatureBomLink></span>
+                    <span className="type">{relation.type}</span><span className="fp-arrow">→</span><span><FeatureBomLink featureId={relation.targetFeatureId}>{relation.targetFeatureId}</FeatureBomLink> <span className="fp-relation-version">v{relationTargetVersion(relation)}</span></span>
                   </span>
                 )) : '의존관계 없음'}
               </KeyValue>
@@ -175,9 +176,9 @@ export function BomDetailPage({ item, onBack, onOpenLifecycle }: { item: BomItem
           </table>
         ) : (
           <table className="fp-table compact">
-            <thead><tr><th>UPG VC</th></tr></thead>
+            <thead><tr><th>UPG VC</th><th>부품 명칭</th></tr></thead>
             <tbody>
-              {hwRows.length ? hwRows.map((row) => <tr key={row.upgVc}><td>{row.upgVc}</td></tr>) : <tr><td>연결된 VC가 없습니다.</td></tr>}
+              {hwRows.length ? hwRows.map((row) => <tr key={row.upgVc}><td>{row.upgVc}</td><td>{upgPartName(row.upgVc)}</td></tr>) : <tr><td colSpan={2}>연결된 VC가 없습니다.</td></tr>}
             </tbody>
           </table>
         )}

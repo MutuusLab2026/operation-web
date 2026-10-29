@@ -74,7 +74,7 @@ export function PolicyListPage({ policies, notice, onCloseNotice, onOpen }: {
           </section>
           <section>
             <h3>Tag</h3>
-            <MultiSelectFilter placeholder="Tag 추가" options={tagOptions} value={tags} onChange={(value) => { setTags(value); setPage(1) }} />
+            <MultiSelectFilter placeholder="Tag 선택" options={tagOptions} value={tags} onChange={(value) => { setTags(value); setPage(1) }} />
           </section>
           <section>
             <button type="button" className="fp-reset" onClick={resetFilters}>초기화</button>
@@ -85,12 +85,12 @@ export function PolicyListPage({ policies, notice, onCloseNotice, onOpen }: {
           <div className="head"><h2>Policy</h2></div>
           <Notice message={notice} onClose={onCloseNotice} />
           <table className="fp-table pol">
-            <thead><tr><th>Policy ID</th><th>정책명</th><th>Catalog ID</th><th>상품명</th><th>상태</th><th>Owner</th><th>Feature Tag</th></tr></thead>
+            <thead><tr><th>Policy ID</th><th>정책명</th><th>상품명</th><th>Catalog ID</th><th>상태</th><th>Owner</th><th>Feature Tag</th></tr></thead>
             <tbody>
               {rows.map((policy) => (
                 <tr key={policy.id} className="clickable" onClick={() => onOpen(policy.id)}>
                   <td><button type="button" className="link-btn" onClick={(event) => { event.stopPropagation(); onOpen(policy.id) }}>{policy.id}</button></td>
-                  <td>{policy.name}</td><td>{policy.catalogId}</td><td>{policy.catalogName}</td>
+                  <td>{policy.name}</td><td>{policy.catalogName}</td><td>{policy.catalogId}</td>
                   <td>{statePill(policy)}</td><td>{policy.owner}</td>
                   <td><div className="chips"><TagChips tags={policy.tags} /></div></td>
                 </tr>
@@ -152,6 +152,7 @@ export function PolicyDetailPage({ policy, catalog, deploying, notice, onCloseNo
       <div className="fp-detail-box">
         <h1 className="fp-detail-id">{policy.id}</h1>
         <p className="fp-detail-name">{policy.name}</p>
+        <p className="fp-detail-desc">{policy.catalogName} · {policy.catalogId}</p>
         <div className="fp-tabs" role="tablist" style={{ marginTop: 22 }}>
           {TABS.map((label) => (
             <button type="button" role="tab" key={label} aria-selected={tab === label} className={tab === label ? 'on' : ''} onClick={() => setTab(label)}>{label}</button>

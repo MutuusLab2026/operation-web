@@ -187,6 +187,24 @@ export const trialPeriodLabel = (value?: string) => {
   return /^\d+$/.test(period) ? `${Number(period)}일` : period
 }
 
+// 상품명 꼬리표: 체험은 `[n일 체험]`, 구독은 `[월간 구독]`처럼 상품명 뒤에 자동으로 붙는다. 구매는 `[구매]`가 붙고, 구독·체험은 조건(주기·기간)이 아직 없으면 붙지 않는다.
+export const catalogNameSuffix = (catalog: Pick<Catalog, 'salesType' | 'billingCycle' | 'trialPeriod'>) => {
+  if (catalog.salesType === '구매') return '[구매]'
+  if (catalog.salesType === '구독' && catalog.billingCycle) return `[${catalog.billingCycle} 구독]`
+  if (catalog.salesType === '체험' && isTrialPeriodValid(catalog.trialPeriod)) return `[${Number(catalog.trialPeriod?.trim())}일 체험]`
+  return ''
+}
+
+// 입력한 상품명에 직접 적은 꼬리표(`[…구독]`·`[…체험]`·`[구매]`)가 있으면 떼어 낸다.
+export const stripCatalogNameSuffix = (name: string) => name.replace(/\s*\[[^\]]*(구독|체험|구매)\]\s*$/, '').trim()
+
+// 등록되는 최종 상품명 = 입력한 상품명 + 꼬리표
+export const catalogFullName = (name: string, catalog: Pick<Catalog, 'salesType' | 'billingCycle' | 'trialPeriod'>) => {
+  const base = stripCatalogNameSuffix(name)
+  const suffix = catalogNameSuffix(catalog)
+  return suffix ? `${base} ${suffix}` : base
+}
+
 // 상품 유형이 조건까지 채워졌는지: 구독은 결제 주기, 체험은 체험 기간이 필요하다.
 export const isSalesConditionComplete = (catalog: Catalog) =>
   catalog.salesType === '구매'

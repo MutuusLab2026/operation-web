@@ -9,18 +9,24 @@ import {
   type NavGroupKey,
   type RoleKey,
 } from '../domain/navigation'
+import { relativeTime, type AppNotification } from '../domain/notifications'
 import { USER_ACCOUNTS, type UserPersona } from '../mocks/userFixtures'
 
-export default function AppHeader({ active, role, persona, onSelect, onResetDemo, onOpenRcSettings, onOpenUnleash, onSwitchAccount, onToggleMaster }: {
+export default function AppHeader({ active, role, persona, notifications, readNotificationIds, onCloseNotifications, onOpenNotification, onSelect, onResetDemo, onOpenRcSettings, onOpenUnleash, onSwitchAccount, onToggleMaster, onLogout }: {
   active: MenuKey
   role: RoleKey
   persona: UserPersona
+  notifications: AppNotification[] // 지금 계정이 받은 알림(최근이 앞)
+  readNotificationIds: string[]
+  onCloseNotifications: () => void // 알림 패널을 닫을 때(읽음 처리)
+  onOpenNotification: (notification: AppNotification) => void
   onSelect: (key: MenuKey) => void
   onResetDemo: () => void
   onOpenRcSettings: () => void
   onOpenUnleash: () => void // A/B Test 정책을 저장하는 Unleash의 원본 관리 화면
   onSwitchAccount: (role: RoleKey) => void // 계정을 바꾸고 그 역할의 대표 화면으로 이동
   onToggleMaster: () => void // 데모 확인용 마스터 계정 전환(설정 하위)
+  onLogout: () => void // 로그인 화면으로 돌아간다(시연 데이터는 유지)
 }) {
   const accessibleMenus = ROLE_MENUS[role]
   const activeGroup = groupOfMenu(active)
@@ -29,13 +35,23 @@ export default function AppHeader({ active, role, persona, onSelect, onResetDemo
   // 사용자 메뉴의 `설정`에 마우스를 올리면(또는 누르면) 하위 항목을 펼친다.
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
+  const [bellOpen, setBellOpen] = useState(false)
+  const bellRef = useRef<HTMLDivElement>(null)
   const navRef = useRef<HTMLElement>(null)
   const userRef = useRef<HTMLDivElement>(null)
+
+  const closeBell = () => {
+    if (!bellOpen) return
+    setBellOpen(false)
+    onCloseNotifications()
+  }
+  const unread = notifications.some((entry) => !readNotificationIds.includes(entry.id))
 
   useEffect(() => {
     const onDown = (event: MouseEvent) => {
       const target = event.target as Node
       if (navRef.current && !navRef.current.contains(target)) setOpenGroup(null)
+      if (bellRef.current && !bellRef.current.contains(target)) closeBell()
       if (userRef.current && !userRef.current.contains(target)) { setMenuOpen(false); setSettingsOpen(false); setAccountOpen(false) }
     }
     const onKeyDown = (event: KeyboardEvent) => {
@@ -44,6 +60,7 @@ export default function AppHeader({ active, role, persona, onSelect, onResetDemo
       setMenuOpen(false)
       setSettingsOpen(false)
       setAccountOpen(false)
+      closeBell()
     }
     window.addEventListener('mousedown', onDown)
     window.addEventListener('keydown', onKeyDown)
@@ -51,7 +68,7 @@ export default function AppHeader({ active, role, persona, onSelect, onResetDemo
       window.removeEventListener('mousedown', onDown)
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [])
+  })
 
   const pickMenu = (key: MenuKey) => {
     setOpenGroup(null)
@@ -106,6 +123,39 @@ export default function AppHeader({ active, role, persona, onSelect, onResetDemo
           )
         })}
       </nav>
+      <div className="fp-right">
+      <div ref={bellRef} className="fp-bell-wrap">
+        <button type="button" className="fp-bell" aria-label={unread ? '알림 (읽지 않은 알림 있음)' : '알림'} aria-haspopup="dialog" aria-expanded={bellOpen} onClick={() => { if (bellOpen) closeBell(); else { setBellOpen(true); setMenuOpen(false); setSettingsOpen(false); setAccountOpen(false) } }}>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg>
+          {unread && <span className="fp-bell-dot" aria-hidden />}
+        </button>
+        {bellOpen && (
+          <div className="fp-notify" role="dialog" aria-label="알림">
+            <h2>알림</h2>
+            {notifications.length === 0 ? (
+              <p className="fp-notify-empty">새 알림이 없습니다.</p>
+            ) : (
+              <ul>
+                {notifications.map((entry) => (
+                  <li key={entry.id}>
+                    <button type="button" className={`fp-notify-item ${entry.tone}${readNotificationIds.includes(entry.id) ? '' : ' unread'}`} onClick={() => { closeBell(); onOpenNotification(entry) }}>
+                      <span className="fp-notify-icon" aria-hidden>
+                        {entry.tone === 'approved' && <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><polyline points="5 12.5 10 17.5 19 7.5" /></svg>}
+                        {entry.tone === 'request' && <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><line x1="12" y1="11" x2="12" y2="16.5" /><circle cx="12" cy="7.6" r="0.6" fill="currentColor" /></svg>}
+                        {entry.tone === 'rejected' && <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 3.2 22 20.5H2z" /><rect x="11.1" y="9.5" width="1.8" height="5.6" rx="0.9" fill="#fff" /><circle cx="12" cy="17.6" r="1.1" fill="#fff" /></svg>}
+                      </span>
+                      <span className="fp-notify-text">
+                        <span className="fp-notify-head"><b>{entry.title}</b><time>{relativeTime(entry.at)}</time></span>
+                        <span className="fp-notify-body">{entry.body}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
       <div ref={userRef} style={{ position: 'relative' }}>
         <button type="button" className="fp-user" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => { setMenuOpen((current) => !current); setSettingsOpen(false); setAccountOpen(false) }}>
           <span className="fp-avatar" style={{ background: persona.color }} aria-hidden>{persona.name.slice(0, 1)}</span>
@@ -160,8 +210,11 @@ export default function AppHeader({ active, role, persona, onSelect, onResetDemo
                 </div>
               )}
             </div>
+            <span className="fp-user-menu-line" aria-hidden />
+            <button type="button" role="menuitem" onClick={() => pickUserAction(onLogout)}>로그아웃</button>
           </div>
         )}
+      </div>
       </div>
     </header>
   )

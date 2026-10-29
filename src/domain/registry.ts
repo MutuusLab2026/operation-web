@@ -1,7 +1,9 @@
 import type { RequirementLink } from './requirement'
+import type { RoleKey } from './navigation'
 // Feature의 상태는 상세설계서 v0.81 기준 Lifecycle(PROPOSED~RETIRED)로만 표현한다.
 
-export type RegistryRelation = { type: 'REQUIRES' | 'EXCLUDES'; targetFeatureId: string }
+// targetVersion: 관계가 가리키는 대상 Feature의 Version(사양서 표 15·16: 대상은 Feature ID+Version으로 지정). 데이터셋 관계는 대상의 현재 Version으로 보여 준다.
+export type RegistryRelation = { type: 'REQUIRES' | 'EXCLUDES'; targetFeatureId: string; targetVersion?: string }
 // VC 연결 화면(2026-10-16 전달 이미지)은 UPG VC와 부품 명칭을 보여 준다. 부품 명칭은 데이터셋에 없어 mocks/figmaFixtures.ts의 시연용 값(upgPartName)을 쓴다.
 export type RegistryVc = { upgVc: string }
 export type RegistrySw = {
@@ -69,8 +71,10 @@ export type RegistryEditPermissions = {
 
 const NONE: RegistryEditPermissions = { definition: false, asil: false, controlPoints: false, hw: false, sw: false }
 
-export const registryEditPermissions = (lifecycle: string): RegistryEditPermissions => {
-  if (lifecycle === 'PROPOSED') return { definition: true, asil: true, controlPoints: true, hw: true, sw: true }
+// role: UPG-VC는 차량 사양/Variant 담당자만 연결한다(사양서 표 12·13). 역할을 주지 않으면 Lifecycle 기준만 적용한다.
+export const registryEditPermissions = (lifecycle: string, role?: RoleKey): RegistryEditPermissions => {
+  if (role === 'variant') return lifecycle === 'PROPOSED' ? { ...NONE, hw: true } : NONE
+  if (lifecycle === 'PROPOSED') return { definition: true, asil: true, controlPoints: true, hw: !role || role === 'master', sw: true }
   if (lifecycle === 'APPROVED') return { ...NONE, controlPoints: true }
   if (lifecycle === 'DEVELOPING') return { ...NONE, sw: true }
   return NONE

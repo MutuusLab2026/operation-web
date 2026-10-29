@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { BomLink, Breadcrumb, FeatureBomLink, KeyValue, Modal, MultiSelectFilter, Notice, Pager, SearchGlyph, TagChips } from '../components/ui'
+import { BomLink, Breadcrumb, FeatureBomLink, KeyValue, Modal, MultiSelectFilter, Notice, Pager, RequestSentButton, SearchGlyph, TagChips } from '../components/ui'
 import {
   createEmptyRegistryDraft,
   findRegistryRelationScopeViolations,
@@ -14,13 +14,15 @@ import {
   type RegistrySw,
   type RegistryVc,
 } from '../domain/registry'
+import type { Feature } from '../domain/catalog'
+import type { RoleKey } from '../domain/navigation'
 import { bomItems } from '../mocks/bomFixtures'
 import { swCandidates, upgPartName, vcCandidates } from '../mocks/figmaFixtures'
 import RequirementLinkPicker, { RequirementLinkSummary } from '../components/RequirementLinkPicker'
 import FeatureSearchSelect from '../components/FeatureSearchSelect'
 import { FEATURE_USER } from '../mocks/userFixtures'
 import InfoTooltip from '../components/InfoTooltip'
-import { REGISTRY_APPROVER, registryRelationTargets, registryScopeById } from '../mocks/registryFixtures'
+import { REGISTRY_APPROVER, registryRelationTargets, registryScopeById, relationTargetVersion } from '../mocks/registryFixtures'
 
 const uniqueSorted = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b))
 const ASIL_OPTIONS = ['QM', 'A', 'B', 'C', 'D']
@@ -98,7 +100,7 @@ export function RegistryListPage({ items, notice, onCloseNotice, onOpen, onRegis
           </section>
           <section>
             <h3>Tag</h3>
-            <MultiSelectFilter placeholder="Tag 추가" options={tagOptions} value={tags} onChange={(value) => { setTags(value); setPage(1) }} />
+            <MultiSelectFilter placeholder="Tag 선택" options={tagOptions} value={tags} onChange={(value) => { setTags(value); setPage(1) }} />
           </section>
           <section>
             <button type="button" className="fp-reset" onClick={resetFilters}>초기화</button>
@@ -135,13 +137,14 @@ export function RegistryListPage({ items, notice, onCloseNotice, onOpen, onRegis
 
 // ---------- 상세 ----------
 // MY APPROVAL의 승인하기는 같은 상세 화면 위에 승인 패널(`topPanel`)을 붙이고 경로 표시만 바꿔 쓴다.
-export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequestApproval, onRequestBom, bomRequested = false, onEdit, onOpenLifecycle, crumbs, topPanel, approvalOnly = false }: {
+export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequestApproval, onRequestBom, sentRequest, pendingRequest = false, onEdit, onOpenLifecycle, crumbs, topPanel, approvalOnly = false }: {
   item: RegistryItem
   notice: string
   onCloseNotice: () => void
   onBack: () => void
-  onRequestBom?: () => void // 정의 승인(APPROVED) 뒤 BOM ID가 없을 때의 `BOM 요청`: 승인자(박승인)에게 BOM 승인을 요청한다
-  bomRequested?: boolean // 이미 BOM 요청을 보냈으면 버튼을 비활성(`BOM 요청됨`)으로 둔다
+  onRequestBom?: () => void // 정의 승인(APPROVED) 뒤 BOM ID가 없을 때의 `BOM 등록 요청`: 승인자(박승인)에게 BOM 승인을 요청한다
+  pendingRequest?: boolean // 처리되지 않은 승인 요청(정의 승인·BOM 승인)이 있으면 수정 전에 요청 취소를 안내한다
+  sentRequest?: { type: 'LIFECYCLE' | 'BOM'; by: string; date: string } // 보낸 요청(처리 전): 버튼을 `승인 요청 완료`로 바꾼다
   onRequestApproval?: () => void // PROPOSED의 `승인 요청`: 승인자 시점의 승인하기 화면으로 넘어간다. 없으면 버튼을 보이지 않는다
   onEdit?: () => void // Registry 수정 화면으로 넘어간다. 수정 가능 범위는 Lifecycle에 따라 달라진다.
   onOpenLifecycle?: () => void // Lifecycle history 확인 링크. 승인 화면(MY APPROVAL)에서는 감춘다
@@ -151,6 +154,7 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
 }) {
   const [tab, setTab] = useState<'SW' | 'HW'>('SW')
   const [confirmingRequest, setConfirmingRequest] = useState(false)
+  const [confirmingEdit, setConfirmingEdit] = useState(false)
   const total = tab === 'SW' ? item.sw.length : item.hwVcs.length
 
   if (approvalOnly) {
@@ -177,9 +181,13 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
         </div>
         {(onEdit || (onRequestApproval && item.lifecycle === 'PROPOSED') || onRequestBom) && (
           <div className="fp-detail-actions">
-            {onEdit && <button type="button" className="fp-btn light" onClick={onEdit}>Feature 정보 수정</button>}
-            {onRequestApproval && item.lifecycle === 'PROPOSED' && <button type="button" className="fp-btn primary" onClick={() => setConfirmingRequest(true)}>승인 요청</button>}
-            {onRequestBom && <button type="button" className="fp-btn primary" disabled={bomRequested} onClick={() => setConfirmingRequest(true)}>{bomRequested ? 'BOM 요청됨' : 'BOM 요청'}</button>}
+            {onEdit && <button type="button" className="fp-btn light" onClick={() => (pendingRequest ? setConfirmingEdit(true) : onEdit())}>Feature 정보 수정</button>}
+            {onRequestApproval && item.lifecycle === 'PROPOSED' && (sentRequest?.type === 'LIFECYCLE'
+              ? <RequestSentButton label="승인 요청 완료" by={sentRequest.by} date={sentRequest.date} />
+              : <button type="button" className="fp-btn primary" onClick={() => setConfirmingRequest(true)}>승인 요청</button>)}
+            {onRequestBom && (sentRequest?.type === 'BOM'
+              ? <RequestSentButton label="BOM 등록 요청 완료" by={sentRequest.by} date={sentRequest.date} />
+              : <button type="button" className="fp-btn primary" onClick={() => setConfirmingRequest(true)}>BOM 등록 요청</button>)}
           </div>
         )}
       </div>
@@ -218,7 +226,7 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
               <KeyValue label="Feature간 의존 관계" column>
                 {item.relations.length ? item.relations.map((relation) => (
                   <span className="fp-relation" key={`${relation.type}-${relation.targetFeatureId}`}>
-                    <span className="type">{relation.type}</span><span className="fp-arrow">→</span><span><FeatureBomLink featureId={relation.targetFeatureId}>{relation.targetFeatureId}</FeatureBomLink></span>
+                    <span className="type">{relation.type}</span><span className="fp-arrow">→</span><span><FeatureBomLink featureId={relation.targetFeatureId}>{relation.targetFeatureId}</FeatureBomLink> <span className="fp-relation-version">v{relationTargetVersion(relation)}</span></span>
                   </span>
                 )) : '-'}
               </KeyValue>
@@ -262,9 +270,18 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
           </table>
         )}
       </section>
+      {confirmingEdit && onEdit && (
+        <Modal title="Feature 정보 수정" small onClose={() => setConfirmingEdit(false)}>
+          <p className="rg-request-text">승인 요청 중인 Feature입니다.<br />수정 내용을 저장하면 승인 요청이 취소되며, 저장 후 다시 승인 요청해야 합니다.</p>
+          <div className="fp-modal-actions">
+            <button type="button" className="fp-btn light" onClick={() => setConfirmingEdit(false)}>취소</button>
+            <button type="button" className="fp-btn primary" onClick={() => { setConfirmingEdit(false); onEdit() }}>수정하기</button>
+          </div>
+        </Modal>
+      )}
       {confirmingRequest && (onRequestApproval || onRequestBom) && (
-        <Modal title={item.lifecycle === 'PROPOSED' ? '승인 요청' : 'BOM 요청'} small onClose={() => setConfirmingRequest(false)}>
-          <p className="rg-request-text"><b>{item.lifecycle === 'PROPOSED' ? item.approver : REGISTRY_APPROVER}</b>님에게 <b>{item.name}</b>({item.featureId}) {item.lifecycle === 'PROPOSED' ? '승인' : 'BOM 승인'} 요청을 보내시겠습니까?</p>
+        <Modal title={item.lifecycle === 'PROPOSED' ? '승인 요청' : 'BOM 등록 요청'} small onClose={() => setConfirmingRequest(false)}>
+          <p className="rg-request-text"><b>{item.lifecycle === 'PROPOSED' ? item.approver : REGISTRY_APPROVER}</b>님에게 <b>{item.name}</b>({item.featureId}) {item.lifecycle === 'PROPOSED' ? '승인' : 'BOM 등록'} 요청을 보내시겠습니까?</p>
           <div className="fp-modal-actions">
             <button type="button" className="fp-btn light" onClick={() => setConfirmingRequest(false)}>취소</button>
             <button type="button" className="fp-btn primary" onClick={() => { setConfirmingRequest(false); if (item.lifecycle === 'PROPOSED') onRequestApproval?.(); else onRequestBom?.() }}>확인</button>
@@ -414,7 +431,7 @@ function ControlPointSelect({ options, values, onChange, disabled = false }: { o
     <div className={`fp-cp-select${disabled ? ' is-disabled' : ''}`} ref={rootRef} onKeyDown={(event) => { if (event.key === 'Escape') setOpen(false) }}>
       <button type="button" className="trigger" disabled={disabled} aria-haspopup="listbox" aria-expanded={open} aria-controls="control-point-options" onClick={() => setOpen((current) => !current)}>
         {values.length ? <span className="values">{values.map((value) => <span className="value-chip" key={value}>{value}</span>)}</span> : <span className="placeholder">Control Point 선택</span>}
-        <span className="arrow" aria-hidden="true">⌄</span>
+        <svg className="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
       </button>
       {open && (
         <div className="panel" id="control-point-options" role="listbox" aria-label="Control Point" aria-multiselectable="true">
@@ -551,31 +568,17 @@ const registryDraftFromItem = (item: RegistryItem): RegistryDraft => ({
   sw: [...item.sw],
 })
 
-const registryEditScope = (lifecycle: string) => {
-  if (lifecycle === 'PROPOSED') {
-    return { editable: '전체 정보', note: '승인 요청 전까지 정의 정보를 수정할 수 있습니다. 승인 후 변경은 새 버전에서 진행합니다.' }
-  }
-  if (lifecycle === 'APPROVED') {
-    return { editable: 'Control Point', note: 'G1~G3 판정·승인이 완료되어 정의 정보·ASIL·UPG-VC는 읽기 전용입니다. Control Point는 DEVELOPING 진입 전까지 구현 담당자(제어 설계) 검토로 수정할 수 있으며, 그 밖의 변경은 새 버전에서 진행합니다.' }
-  }
-  if (lifecycle === 'DEVELOPING') {
-    return { editable: 'SW', note: 'Function·SW ID·SW 버전·제어기 P/No.만 연결할 수 있습니다. 정의 정보·ASIL·UPG-VC·Control Point 변경은 새 버전에서 진행합니다.' }
-  }
-  if (lifecycle === 'VERIFIED' || lifecycle === 'RELEASED') {
-    return { editable: '없음', note: '확정된 버전은 읽기 전용입니다. 변경이 필요하면 새 버전을 생성한 뒤 승인 절차를 진행합니다.' }
-  }
-  return { editable: '없음', note: '종료된 버전은 수정할 수 없습니다. 변경이 필요하면 후속 버전을 생성합니다.' }
+export function RegistryRegisterPage({ onBack, onSubmit, notice, onCloseNotice, extraTargets, role }: { onBack: () => void; onSubmit: (draft: RegistryDraft) => void; notice: string; onCloseNotice: () => void; extraTargets?: Feature[]; role?: RoleKey }) {
+  return <RegistryFeatureForm mode="register" role={role} extraTargets={extraTargets} notice={notice} onCloseNotice={onCloseNotice} onBack={onBack} onSubmit={onSubmit} />
 }
 
-export function RegistryRegisterPage({ onBack, onSubmit, notice, onCloseNotice }: { onBack: () => void; onSubmit: (draft: RegistryDraft) => void; notice: string; onCloseNotice: () => void }) {
-  return <RegistryFeatureForm mode="register" notice={notice} onCloseNotice={onCloseNotice} onBack={onBack} onSubmit={onSubmit} />
+export function RegistryEditPage({ item, onBack, onSubmit, notice, onCloseNotice, extraTargets, role }: { item: RegistryItem; onBack: () => void; onSubmit: (draft: RegistryDraft) => void; notice: string; onCloseNotice: () => void; extraTargets?: Feature[]; role?: RoleKey }) {
+  return <RegistryFeatureForm mode="edit" role={role} extraTargets={extraTargets} notice={notice} onCloseNotice={onCloseNotice} featureId={item.featureId} lifecycle={item.lifecycle} initialDraft={registryDraftFromItem(item)} onBack={onBack} onSubmit={onSubmit} />
 }
 
-export function RegistryEditPage({ item, onBack, onSubmit, notice, onCloseNotice }: { item: RegistryItem; onBack: () => void; onSubmit: (draft: RegistryDraft) => void; notice: string; onCloseNotice: () => void }) {
-  return <RegistryFeatureForm mode="edit" notice={notice} onCloseNotice={onCloseNotice} featureId={item.featureId} lifecycle={item.lifecycle} initialDraft={registryDraftFromItem(item)} onBack={onBack} onSubmit={onSubmit} />
-}
-
-function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialDraft, notice, onCloseNotice, onBack, onSubmit }: {
+function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialDraft, notice, onCloseNotice, onBack, onSubmit, extraTargets = [], role }: {
+  role?: RoleKey // 로그인 역할: 역할별 수정 범위(UPG-VC는 차량 사양 담당자)
+  extraTargets?: Feature[] // 시연 중 등록한 Feature: 의존 관계 후보에 더한다
   mode: 'register' | 'edit'
   featureId?: string
   lifecycle?: string
@@ -589,8 +592,7 @@ function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialD
   const [draft, setDraft] = useState<RegistryDraft>(() => initialDraft ?? { ...createEmptyRegistryDraft(), owner: REGISTRY_OWNER })
   const [vcOpen, setVcOpen] = useState(false)
   const [swOpen, setSwOpen] = useState(false)
-  const permissions = registryEditPermissions(lifecycle)
-  const scope = registryEditScope(lifecycle)
+  const permissions = registryEditPermissions(lifecycle, role)
   const hasEditableField = permissions.definition || permissions.asil || permissions.controlPoints || permissions.hw || permissions.sw
 
   const update = <K extends keyof RegistryDraft>(key: K, value: RegistryDraft[K]) => setDraft((current) => ({ ...current, [key]: value }))
@@ -605,13 +607,14 @@ function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialD
     [draft.country, draft.vehicleModel, draft.trim],
   )
   const scopeReady = Boolean(relationScope.country && relationScope.vehicleModel && relationScope.trim)
+  const allRelationTargets = useMemo(() => [...registryRelationTargets, ...extraTargets.filter((extra) => !registryRelationTargets.some((feature) => feature.id === extra.id))], [extraTargets])
   const scopedRelationTargets = useMemo(
-    () => (scopeReady ? registryRelationTargets.filter((feature) => isFeatureInRegistryScope(feature, relationScope)) : []),
-    [relationScope, scopeReady],
+    () => (scopeReady ? allRelationTargets.filter((feature) => isFeatureInRegistryScope(feature, relationScope)) : []),
+    [allRelationTargets, relationScope, scopeReady],
   )
   const relationIssues = useMemo(
-    () => new Map(findRegistryRelationScopeViolations(draft.relations, relationScope, (id) => registryScopeById.get(id)).map((violation) => [violation.index, violation])),
-    [draft.relations, relationScope],
+    () => new Map(findRegistryRelationScopeViolations(draft.relations, relationScope, (id) => registryScopeById.get(id) ?? allRelationTargets.find((feature) => feature.id === id)).map((violation) => [violation.index, violation])),
+    [allRelationTargets, draft.relations, relationScope],
   )
 
   const updateRelation = (index: number, patch: Partial<RegistryRelation>) =>
@@ -632,13 +635,6 @@ function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialD
           : [{ label: 'Registry', onClick: onBack }, { label: 'Feature 등록' }]}
       />
       {notice && <Notice message={notice} onClose={onCloseNotice} />}
-      {mode === 'edit' && (
-        <section className="rg-edit-scope" aria-label="Lifecycle별 수정 범위">
-          <div><span>Lifecycle</span><b>{lifecycle}</b></div>
-          <div><span>수정 가능</span><b>{scope.editable}</b></div>
-          <p>{scope.note}</p>
-        </section>
-      )}
       <section className="fp-form-section">
         <h2>기본 정보 입력</h2>
         <div className="fp-form-grid">
@@ -689,7 +685,7 @@ function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialD
                         <option value="REQUIRES">REQUIRES</option><option value="EXCLUDES">EXCLUDES</option>
                       </select>
                       <span className="fp-arrow">→</span>
-                      <FeatureSearchSelect value={relation.targetFeatureId} selectedFeature={relationTargetById.get(relation.targetFeatureId)} features={scopedRelationTargets} excludeIds={[...(featureId ? [featureId] : []), ...draft.relations.filter((_, position) => position !== index).map((entry) => entry.targetFeatureId).filter(Boolean)]} onChange={(featureId) => updateRelation(index, { targetFeatureId: featureId })} disabled={!permissions.definition} />
+                      <FeatureSearchSelect value={relation.targetFeatureId} selectedFeature={relationTargetById.get(relation.targetFeatureId) ?? allRelationTargets.find((feature) => feature.id === relation.targetFeatureId)} features={scopedRelationTargets} excludeIds={[...(featureId ? [featureId] : []), ...draft.relations.filter((_, position) => position !== index).map((entry) => entry.targetFeatureId).filter(Boolean)]} onChange={(featureId) => updateRelation(index, { targetFeatureId: featureId, targetVersion: allRelationTargets.find((feature) => feature.id === featureId)?.version ?? '' })} disabled={!permissions.definition} />
                       <button type="button" className="fp-icon-btn" disabled={!permissions.definition} aria-label="관계 삭제" onClick={() => update('relations', draft.relations.filter((_, position) => position !== index))}>×</button>
                       {issue && <span className="rg-relation-error">적용 범위 불일치 · {registryScopeText(issue.targetScope)}</span>}
                     </div>
@@ -713,7 +709,7 @@ function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialD
       <section className="fp-form-section">
         <div className="fp-table-section-head">
           <h2 style={{ margin: 0, padding: 0, border: 0 }}>HW UPG</h2>
-          <button type="button" className="fp-plus-link" disabled={!permissions.hw} onClick={() => setVcOpen(true)}>VC 불러오기 <span aria-hidden>+</span></button>
+          <button type="button" className="fp-plus-link" disabled={!permissions.hw} title={!permissions.hw && lifecycle === 'PROPOSED' ? '차량 사양 담당자가 연결합니다' : undefined} onClick={() => setVcOpen(true)}>VC 불러오기 <span aria-hidden>+</span></button>
         </div>
         <table className="fp-table compact">
           <thead><tr><th>UPG VC</th><th>부품 명칭</th><th style={{ width: 80 }}>삭제</th></tr></thead>

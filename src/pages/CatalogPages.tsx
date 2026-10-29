@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { BomLink, Breadcrumb, KeyValue, Modal, Notice, SearchGlyph, StatusPill, TagChips } from '../components/ui'
+import { BomLink, Breadcrumb, KeyValue, MarqueeText, Modal, Notice, RequestSentButton, SearchGlyph, StatusPill, TagChips } from '../components/ui'
 import { useBomNav } from '../bomNav'
 import { catalogLifecycleLimiters, effectiveCatalogLifecycle, trialPeriodLabel, type Catalog, type Feature } from '../domain/catalog'
 import type { Policy } from '../domain/policy'
@@ -208,7 +208,7 @@ function CatalogLookupPanel({ catalogs, activeId, onSelect, onAddProduct }: { ca
                 {/* 상품(폴더)을 누르면 선택하고 펼친다. 이미 선택해 펼쳐진 상품을 한 번 더 누르면 접는다. */}
                 <button type="button" className="cr-tree-row" role="treeitem" aria-selected={catalog.id === activeId} onClick={() => { onSelect(catalog.id); if (expandable && (!expanded || catalog.id === activeId)) toggle(catalog.id) }}>
                   {expandable ? <FolderIcon /> : <DocIcon />}
-                  <span className="nm" title={`${catalog.name} (${catalog.id})`}>{catalog.name}</span>
+                  <MarqueeText className="nm">{catalog.name}</MarqueeText>
                 </button>
               </div>
               {expanded && (
@@ -216,8 +216,8 @@ function CatalogLookupPanel({ catalogs, activeId, onSelect, onAddProduct }: { ca
                   {catalog.features.map((feature) => {
                     const baselineId = nav?.baselineOf(feature.id, feature.version)
                     return baselineId
-                      ? <button type="button" className="cr-tree-row child" role="treeitem" key={`${catalog.id}-${feature.id}`} title={`${baselineId} Feature BOM 상세로 이동`} onClick={() => nav?.openBom(baselineId)}><DocIcon /><span>{feature.name}</span></button>
-                      : <div className="cr-tree-row child" role="treeitem" key={`${catalog.id}-${feature.id}`}><DocIcon /><span>{feature.name}</span></div>
+                      ? <button type="button" className="cr-tree-row child" role="treeitem" key={`${catalog.id}-${feature.id}`} title={`${baselineId} Feature BOM 상세로 이동`} onClick={() => nav?.openBom(baselineId)}><DocIcon /><MarqueeText>{feature.name}</MarqueeText></button>
+                      : <div className="cr-tree-row child" role="treeitem" key={`${catalog.id}-${feature.id}`}><DocIcon /><MarqueeText>{feature.name}</MarqueeText></div>
                   })}
                 </div>
               )}
@@ -234,7 +234,8 @@ function CatalogLookupPanel({ catalogs, activeId, onSelect, onAddProduct }: { ca
 // - empty: 상품을 선택하기 전(`상품 조회` 안내) / view: 선택한 상품의 상세 / create: 상품 등록 입력
 export type CatalogWorkspaceMode = 'empty' | 'view' | 'register'
 
-export function CatalogWorkspacePage({ mode, catalogs, selected, policies, notice, onCloseNotice, onSelect, onAdd, onRequestApproval, onOpenPolicy, onOpenLifecycle, registerForm }: {
+export function CatalogWorkspacePage({ mode, catalogs, selected, policies, notice, onCloseNotice, onSelect, onAdd, onRequestApproval, onOpenPolicy, onOpenLifecycle, registerForm, sentRequest }: {
+  sentRequest?: { by: string; date: string } // 보낸 승인 요청(처리 전): 버튼을 `승인 요청 완료`로 바꾼다
   mode: CatalogWorkspaceMode
   registerForm?: ReactNode // mode가 register일 때 오른쪽에 여는 상품 등록 양식
   catalogs: Catalog[]
@@ -280,7 +281,9 @@ export function CatalogWorkspacePage({ mode, catalogs, selected, policies, notic
                   <p className="fp-detail-name">{selected.name}</p>
                   <p className="fp-detail-desc">{selected.description}</p>
                 </div>
-                {selected.lifecycle === 'PROPOSED' && <button type="button" className="fp-btn primary" onClick={() => setConfirmingRequest(true)}>승인 요청</button>}
+                {selected.lifecycle === 'PROPOSED' && (sentRequest
+                  ? <RequestSentButton label="승인 요청 완료" by={sentRequest.by} date={sentRequest.date} />
+                  : <button type="button" className="fp-btn primary" onClick={() => setConfirmingRequest(true)}>승인 요청</button>)}
               </div>
               <CatalogInfoCards catalog={selected} policies={policies} onOpenPolicy={onOpenPolicy} onOpenLifecycle={onOpenLifecycle ? () => onOpenLifecycle(selected.id) : undefined} />
             </div>

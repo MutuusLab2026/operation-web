@@ -3,7 +3,7 @@ import type { Catalog } from '../domain/catalog'
 import { initialCatalogs } from './catalogFixtures'
 
 // 정책은 데이터셋(v0.81)에 없다. 그래서 값은 두 가지로 나뉜다.
-//  - 시연 정책 `PL-00025`: Figma Demo > Policy 상세 화면의 값. Catalog 정보는 데이터셋 CAT-00019 `Beginner Care Pass 1회 체험` 행의 값이다.
+//  - 시연 정책 `PL-00025`: Figma Demo > Policy 상세 화면의 값. Catalog 정보는 데이터셋 CAT-00019 행의 값이고, 상품명은 등록 때 붙는 꼬리표를 포함해 `Beginner Care Pass [1일 체험]`이다.
 //  - 목록의 나머지 정책: 데이터셋 Catalog마다 하나씩 만든다. 정책명·Catalog·Owner·Tag·유효기간은 해당 Catalog의 값이고,
 //    세그먼트는 상품 화면의 국가·차종·트림·상품명과 판매 유형으로 만든다.
 // 상태(`미배포`/`배포완료`)는 Catalog Lifecycle이 RELEASED이면 `배포완료`로 둔다.
@@ -12,7 +12,8 @@ const DEMO_POLICY_ID = 'PL-00025'
 // 정책 배포 승인자(데이터셋에 없어 별도 시연용 값으로 둔다. 운영자 요청 2026-10-19)
 export const POLICY_APPROVER = '박지원 책임연구원'
 
-const salesTypeLabel = (catalog: Catalog) => (catalog.salesType === '구독' ? '구독권' : catalog.salesType === '체험' ? '체험권' : '구매')
+// 정책명은 정책의 성격(대상·배포 방식)을 쓴다. 상품명은 목록의 상품명 열과 상세 제목 아래에 따로 보이므로 되풀이하지 않는다.
+const policyNameFor = (catalog: Catalog) => (catalog.salesType === '체험' ? `${catalog.country} 체험 대상 한정` : `${catalog.country} 전체 배포`)
 
 const featureFlagsFor = (catalog: Catalog, enabled: boolean) => (
   enabled ? Object.fromEntries(catalog.features.map((feature) => [feature.id, true])) : {}
@@ -22,7 +23,7 @@ const fromCatalog = (catalog: Catalog, index: number): Policy => {
   const deployed = catalog.lifecycle === 'RELEASED'
   return {
     id: `PL-${String(index + 1).padStart(5, '0')}`,
-    name: `${catalog.name} ${salesTypeLabel(catalog)}`,
+    name: policyNameFor(catalog),
     deployState: deployed ? '배포완료' : '미배포',
     enabled: deployed,
     featureFlags: featureFlagsFor(catalog, deployed),
@@ -45,24 +46,29 @@ const fromCatalog = (catalog: Catalog, index: number): Policy => {
 export const createInitialPolicies = (): Policy[] => {
   const demo: Policy = {
     id: DEMO_POLICY_ID,
-    name: 'Beginner Care Pass 1회 체험권',
+    name: 'KR 체험 대상 한정',
     deployState: '미배포',
     enabled: false,
     featureFlags: {},
     approver: '--',
     deployedAt: '',
     catalogId: 'CAT-00019',
-    catalogName: 'Beginner Care Pass 1회 체험',
+    catalogName: 'Beginner Care Pass [1일 체험]',
     catalogVersion: '1.0.0',
     owner: '선행상품기획팀',
     tags: ['care', 'safety', 'highway'],
     lifecycle: 'APPROVED',
-    segments: policySegmentsForCatalog({ name: 'Beginner Care Pass 1회 체험', country: 'KR', vehicleModel: 'NX4 PE', trim: 'Premium', salesType: '체험' }),
+    segments: policySegmentsForCatalog({ name: 'Beginner Care Pass [1일 체험]', country: 'KR', vehicleModel: 'NX4 PE', trim: 'Premium', salesType: '체험' }),
     provisionRule: '조건 충족 대상',
     provisionRate: 100,
     validFrom: '2026-10-01',
     validTo: '2026-10-31',
   }
-  return [...initialCatalogs.map(fromCatalog), demo].sort((a, b) => a.id.localeCompare(b.id))
+  // 한 상품에 정책이 여러 개 붙을 수 있음을 보이기 위해 CAT-00013에는 단계 배포 정책을 하나 더 둔다.
+  const phased = initialCatalogs.find((catalog) => catalog.id === 'CAT-00013')
+  const extra: Policy[] = phased
+    ? [{ ...fromCatalog(phased, 25), id: 'PL-00026', name: `${phased.country} 단계 배포 30%`, deployState: '미배포', enabled: false, featureFlags: {}, approver: '--', deployedAt: '', provisionRate: 30 }]
+    : []
+  return [...initialCatalogs.map(fromCatalog), demo, ...extra].sort((a, b) => a.id.localeCompare(b.id))
 }
 

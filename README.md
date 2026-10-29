@@ -16,6 +16,20 @@ fixture를 다시 만들려면 `python scripts/generate_mock_fixtures.py "<데�
 
 상단 사용자 메뉴의 `설정`에서 `데모 초기화`를 누르면 모든 Mock 상태가 처음으로 돌아갑니다.
 
+## 로그인 (시연 계정)
+
+창을 처음 열면 로그인 화면이 나옵니다. 실제 인증은 없고 `src/mocks/loginFixtures.ts`의 시연 계정만 확인합니다(공통 비밀번호 `1234`). 사번 칸을 누르면 계정 목록(`10000001 (김피처)`)이 뜨고 고르면 비밀번호까지 채워집니다. 로그인하면 그 계정의 대표 화면으로 이동하고, 사용자 메뉴의 `로그아웃`으로 돌아옵니다. 승인 창(`?approval`)은 로그인 없이 승인자 계정으로 열립니다.
+
+| 사번 | 계정 |
+| --- | --- |
+| 10000001 | 김피처(Feature 작성자) |
+| 10000002 | 김상품(상품 작성자) |
+| 10000003 | 박승인(승인자) |
+| 10000004 | 김정책(정책 운영) |
+| 10000005 | 김긴급(Kill Switch 운영) |
+| 10000006 | 김운영(A/B Test 운영) |
+| 10000007 | 이사양(차량 사양 담당자, UPG-VC 연결) |
+
 ## 화면 구성
 
 | 메뉴 | 화면 |
@@ -109,4 +123,6 @@ cd unleash && docker compose --env-file ../.env up -d
 
 ## MY APPROVAL (임시)
 
-2026-10-16 전달 이미지의 `MY APPROVAL` 화면(`/my-approval`)을 화면만 먼저 추가했다. 헤더 메뉴에는 아직 넣지 않았고 상단 사용자 메뉴의 `승인 마스터 바로가기`로 연다. `NEW APPROVAL` 카드는 실제로 `승인 요청`을 보낸 건만(최근 요청이 앞, 시연 중 등록한 건은 `New`) 보여 주고(PROPOSED라고 해서 승인 요청된 것은 아님, 운영자 요청 2026-10-16), Registry 상세의 `승인 요청`은 이 대시보드를 새 창으로 열고 방금 요청한 건을 첫 카드로 둔다. 카드를 누르면 승인자 시점의 `승인하기` 화면(`/my-approval/<키>`, Registry 상세 위에 승인 패널)이 열린다. G1 Feature·G2 Requirement·G3 Variant Gate 통과 여부를 확인하고 `승인하기` → 확인 창(Feature 명칭·현재 상태·Gate 통과 요약, "승인 시 PROPOSED → APPROVED로 상태가 변경됩니다")에서 `확인`을 누르면 Lifecycle이 APPROVED로 바뀌고, 정의 승인 후 BOM ID가 없는 Feature는 Registry 상세에서 작성자가 `BOM 요청`을 보내야 NEW APPROVAL에 `BOM 승인` 카드(승인자는 임시로 박승인)로 나오고, BOM 승인 화면의 `BOM 등록`으로 BOM ID를 확정해 BOM에 반영한다(Lifecycle은 그대로). NEW APPROVAL 카드와 RECENT APPROVAL 표는 대상(Feature/Catalog)과 승인 종류(Lifecycle/BOM)를 색으로 구분하고, 오른쪽에 `승인 대기 현황`(전체·Lifecycle·BOM 건수)을 둔다(2026-10-27 전달 이미지, Gate는 별도 승인이 없어 제외). 승인한 건은 `RECENT APPROVAL` 맨 앞에 남는다(데모 초기화로 되돌림). `RECENT APPROVAL`(데이터셋의 RELEASED Catalog·Feature, 날짜는 오늘이 가장 최근이 되도록 옮김)과 `WEEKLY APPROVAL`(이미지 값, 오늘까지 최근 7일에 시연 중 승인 건수를 더함), Gate 통과일(이미지 값)은 `src/mocks/approvalFixtures.ts`에 있다. `전체보기`는 목록 화면이 없어 비활성이다.
+헤더의 종 아이콘은 알림이다(승인 요청은 승인자에게, 승인·반려 결과는 요청자에게 간다. 계정별로 보이고 누르면 관련 화면으로 이동, 자세한 규칙은 `docs/scenario-map.md`). 승인 화면 오른쪽 아래 카드는 사유 입력칸과 `반려`·`승인` 버튼으로 Feature·BOM·상품 승인이 같은 모양이다.
+
+2026-10-16 전달 이미지의 `MY APPROVAL` 화면(`/my-approval`)을 화면만 먼저 추가했다. 헤더 메뉴에는 아직 넣지 않았고 상단 사용자 메뉴의 `승인 마스터 바로가기`로 연다. `NEW APPROVAL` 카드는 실제로 `승인 요청`을 보낸 건만(최근 요청이 앞, 시연 중 등록한 건은 `New`) 보여 주고(PROPOSED라고 해서 승인 요청된 것은 아님, 운영자 요청 2026-10-16), Registry 상세의 `승인 요청`은 이 대시보드를 새 창으로 열고 방금 요청한 건을 첫 카드로 둔다. 카드를 누르면 승인자 시점의 `승인하기` 화면(`/my-approval/<키>`, Registry 상세 위에 승인 패널)이 열린다. G1 Feature·G2 Requirement·G3 Variant Gate 통과 여부를 확인하고 `승인하기` → 확인 창(Feature 명칭·현재 상태·Gate 통과 요약, "승인 시 PROPOSED → APPROVED로 상태가 변경됩니다")에서 `확인`을 누르면 Lifecycle이 APPROVED로 바뀌고, 정의 승인 후 BOM ID가 없는 Feature는 Registry 상세에서 작성자가 `BOM 등록 요청`을 보내야 NEW APPROVAL에 `BOM 승인` 카드(승인자는 임시로 박승인)로 나오고, BOM 승인 화면의 `BOM 등록`으로 BOM ID를 확정해 BOM에 반영한다(Lifecycle은 그대로). NEW APPROVAL 카드와 RECENT APPROVAL 표는 대상(Feature/Catalog)과 승인 종류(Lifecycle/BOM)를 색으로 구분하고, 오른쪽에 `승인 대기 현황`(전체·Lifecycle·BOM 건수)을 둔다(2026-10-27 전달 이미지, Gate는 별도 승인이 없어 제외). 승인한 건은 `RECENT APPROVAL` 맨 앞에 남는다(데모 초기화로 되돌림). `RECENT APPROVAL`(데이터셋의 RELEASED Catalog·Feature, 날짜는 오늘이 가장 최근이 되도록 옮김)과 `WEEKLY APPROVAL`(이미지 값, 오늘까지 최근 7일에 시연 중 승인 건수를 더함), Gate 통과일(이미지 값)은 `src/mocks/approvalFixtures.ts`에 있다. `전체보기`는 목록 화면이 없어 비활성이다.

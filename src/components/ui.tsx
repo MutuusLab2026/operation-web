@@ -1,6 +1,42 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useBomNav } from '../bomNav'
 
+// 좁은 칸에서 `…`로 잘린 글자를 가리고 있는 줄에 마우스(또는 키보드 포커스)를 올리면 왼쪽으로 흘려 전체를 보여 준다.
+// 잘리지 않은 글자는 움직이지 않고, 줄에서 벗어나면 원래 자리로 돌아간다.
+export function MarqueeText({ children, className = '' }: { children: string; className?: string }) {
+  const boxRef = useRef<HTMLSpanElement>(null)
+  const textRef = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const box = boxRef.current
+    const text = textRef.current
+    const row = box?.closest<HTMLElement>('.cr-tree-row, button, a')
+    if (!box || !text || !row) return
+    const slide = () => {
+      const distance = text.scrollWidth - box.clientWidth
+      if (distance <= 0) return
+      box.classList.add('sliding')
+      text.style.transition = `transform ${Math.max(distance / 45, 0.8)}s linear`
+      text.style.transform = `translateX(-${distance}px)`
+    }
+    const reset = () => {
+      box.classList.remove('sliding')
+      text.style.transition = 'transform 0.25s ease'
+      text.style.transform = 'translateX(0)'
+    }
+    row.addEventListener('mouseenter', slide)
+    row.addEventListener('mouseleave', reset)
+    row.addEventListener('focus', slide)
+    row.addEventListener('blur', reset)
+    return () => {
+      row.removeEventListener('mouseenter', slide)
+      row.removeEventListener('mouseleave', reset)
+      row.removeEventListener('focus', slide)
+      row.removeEventListener('blur', reset)
+    }
+  }, [children])
+  return <span ref={boxRef} className={`marquee ${className}`}><span ref={textRef} className="marquee-text">{children}</span></span>
+}
+
 export const TagChips = ({ tags }: { tags: string[] }) => (
   <>{tags.length ? tags.map((tag) => <span className="fp-chip" key={tag}>{tag}</span>) : '-'}</>
 )
@@ -37,6 +73,14 @@ export const Breadcrumb = ({ items, onBack }: { items: Crumb[]; onBack?: () => v
 )
 
 // 화면 위에 떠서 몇 초 뒤 사라지는 toast. 문서 흐름에 끼지 않아 아래 내용을 밀어내지 않는다.
+// 요청을 보낸 뒤의 버튼: 회색 비활성 `승인 요청 완료`와 그 아래 요청한 계정·요청일
+export const RequestSentButton = ({ label, by, date }: { label: string; by: string; date: string }) => (
+  <span className="fp-request-sent">
+    <button type="button" className="fp-btn" disabled>{label}</button>
+    <small>{by} {date}</small>
+  </span>
+)
+
 export const Notice = ({ message, onClose }: { message: string; onClose: () => void }) => {
   const closeRef = useRef(onClose)
   useEffect(() => { closeRef.current = onClose })
@@ -120,7 +164,8 @@ export const MultiSelectFilter = ({ placeholder, options, value, onChange }: {
   return (
     <div className="fp-multiselect" ref={wrapRef}>
       <button type="button" className="trigger" onClick={() => { setDraft(value); setQuery(''); setOpen((current) => !current) }}>
-        <span>{placeholder}</span><span aria-hidden>⌄</span>
+        <span>{placeholder}</span>
+        <svg className="caret" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
       </button>
       {open && (
         <div className="panel">
