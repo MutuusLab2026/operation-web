@@ -74,7 +74,7 @@ export function PolicyListPage({ policies, notice, onCloseNotice, onOpen }: {
           </section>
           <section>
             <h3>Tag</h3>
-            <MultiSelectFilter placeholder="Tag 추가" options={tagOptions} value={tags} onChange={(value) => { setTags(value); setPage(1) }} />
+            <MultiSelectFilter placeholder="Tag 선택" options={tagOptions} value={tags} onChange={(value) => { setTags(value); setPage(1) }} />
           </section>
           <section>
             <button type="button" className="fp-reset" onClick={resetFilters}>초기화</button>

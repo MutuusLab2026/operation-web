@@ -69,7 +69,7 @@ export function BomListPage({ items, teams, filters, onFiltersChange, onOpen }: 
           </section>
           <section>
             <h3>Tag</h3>
-            <MultiSelectFilter placeholder="Tag 추가" options={tagOptions} value={filters.tags} onChange={(tags) => change({ tags })} />
+            <MultiSelectFilter placeholder="Tag 선택" options={tagOptions} value={filters.tags} onChange={(tags) => change({ tags })} />
           </section>
           <section>
             <button type="button" className="fp-reset" onClick={() => { onFiltersChange(DEFAULT_BOM_LIST_FILTERS); setPage(1) }}>초기화</button>
