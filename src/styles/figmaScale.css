@@ -167,7 +167,6 @@
 .fp-detail-actions { display: flex; align-items: flex-start; gap: 8px; flex: 0 0 auto; }
 .fp-request-sent { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .fp-request-sent .fp-btn:disabled { border: 0; background: #e4e7ec; color: #667085; opacity: 1; cursor: default; }
-.fp-request-sent small { color: #8a94a6; font-size: 11px; white-space: nowrap; }
 
 /* ---------- Catalog 조회 화면: 이전 UI 디자인 (design/previous-ui/catalog-lookup-*.webp, 1440px 프레임 실측) ---------- */
 .cr-layout { width: 1376px; max-width: 100%; margin: 0 auto; display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 12px; align-items: stretch; }
@@ -1184,3 +1183,15 @@
 .audit-summary > div { display: flex; flex-direction: column; gap: 6px; padding: 16px 22px; background: #fff; border: 1px solid var(--fp-card-border); border-radius: 4px; }
 .audit-summary span { font-size: 13px; color: var(--fp-muted); }
 .audit-summary b { font-size: 22px; line-height: 1.2; color: var(--fp-text); }
+/* 상세 `승인 이력` 표의 결과 */
+.rg-result { font-weight: 600; }
+.rg-result.rejected { color: #c0392b; }
+.rg-result.approved { color: #16a34a; }
+.rg-result.pending { color: #8a94a6; font-weight: 500; }
+/* 승인 이력 표: 결과·시점 열은 좁게, 사유 열이 남는 폭을 쓴다 */
+.rg-history { table-layout: fixed; width: 100%; }
+.rg-history th:nth-child(1) { width: 10%; }
+.rg-history th:nth-child(2), .rg-history th:nth-child(3), .rg-history th:nth-child(4), .rg-history th:nth-child(5) { width: 12%; }
+.rg-history th:nth-child(6) { width: 6%; }
+.rg-history td:nth-child(-n + 6) { white-space: nowrap; }
+.rg-history td:nth-child(7) { word-break: keep-all; }

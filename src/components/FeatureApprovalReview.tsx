@@ -1,3 +1,4 @@
+import type { ApprovalResultView } from '../domain/approvalResult'
 import { useState } from 'react'
 import { BomLink, Modal } from '../components/ui'
 import type { RegistryItem } from '../domain/registry'
@@ -22,9 +23,10 @@ const criterionLabel = (criterion: string) => CRITERION_LABELS[criterion] ?? cri
 
 // variant 'bom': 정의 승인 뒤 BOM ID를 발급하는 BOM 승인. Lifecycle 승인과 같은 구성이고,
 // 오른쪽 카드가 `BOM 등록`이며 Gate 이력 아래에 Lifecycle 이력이 더 있고 확인 창이 BOM ID 발급 내용을 보인다.
-export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDetail, onApprove, onReject, variant = 'lifecycle', nextBaselineId = '', summaryRequestedAt, previousBaselineId, requester = FEATURE_USER }: {
+export function FeatureApprovalReview({ item, history, requestedAt, gates, onOpenGateDetail, onApprove, onReject, variant = 'lifecycle', nextBaselineId = '', summaryRequestedAt, previousBaselineId, requester = FEATURE_USER }: {
   requester?: UserPersona // 승인 요청을 보낸 계정
   item: RegistryItem
+  history?: ApprovalResultView[] // `승인 이력 보기` 팝업의 이력
   requestedAt?: string
   summaryRequestedAt?: string // 요약 헤더의 요청일(BOM 승인은 BOM 요청일)
   gates: GateView[]
@@ -111,6 +113,7 @@ export function FeatureApprovalReview({ item, requestedAt, gates, onOpenGateDeta
         target={proposed ? 'APPROVED' : undefined}
         selectedStage={shownState}
         onSelectStage={setViewStage}
+        history={history}
       >
         <FeatureProperties feature={approvalFeatureOf(item)} open={propsOpen} onToggle={() => setPropsOpen((open) => !open)} />
       </ApprovalSummary>

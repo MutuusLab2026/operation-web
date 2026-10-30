@@ -181,3 +181,8 @@
   color: #2f6ed8;
   font-weight: 700;
 }
+
+/* 요약 영역 오른쪽 아래의 `승인 이력 보기` 링크 */
+.aps-history-link { display: flex; justify-content: flex-end; margin: 6px 0 -4px; }
+.aps-history-link button { padding: 4px 2px; border: 0; background: none; color: #667085; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.aps-history-link button:hover { color: #3563e9; }

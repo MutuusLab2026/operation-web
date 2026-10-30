@@ -183,10 +183,10 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
           <div className="fp-detail-actions">
             {onEdit && <button type="button" className="fp-btn light" onClick={() => (pendingRequest ? setConfirmingEdit(true) : onEdit())}>Feature 정보 수정</button>}
             {onRequestApproval && item.lifecycle === 'PROPOSED' && (sentRequest?.type === 'LIFECYCLE'
-              ? <RequestSentButton label="승인 요청 완료" by={sentRequest.by} date={sentRequest.date} />
+              ? <RequestSentButton label="승인 요청 완료" />
               : <button type="button" className="fp-btn primary" onClick={() => setConfirmingRequest(true)}>승인 요청</button>)}
             {onRequestBom && (sentRequest?.type === 'BOM'
-              ? <RequestSentButton label="BOM 등록 요청 완료" by={sentRequest.by} date={sentRequest.date} />
+              ? <RequestSentButton label="BOM 등록 요청 완료" />
               : <button type="button" className="fp-btn primary" onClick={() => setConfirmingRequest(true)}>BOM 등록 요청</button>)}
           </div>
         )}
@@ -206,7 +206,6 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
             <KeyValue label="Owner">{item.owner}</KeyValue>
             <KeyValue label="Tag"><TagChips tags={item.tags} /></KeyValue>
             <KeyValue label="Lifecycle">{item.lifecycle}</KeyValue>
-            <KeyValue label="승인자">{item.approver}</KeyValue>
             <KeyValue label="ASIL">{item.asil}</KeyValue>
             <KeyValue label="Control Point">{item.controlPoints.join(', ') || '-'}</KeyValue>
           </dl>

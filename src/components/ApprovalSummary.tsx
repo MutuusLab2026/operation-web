@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import type { ApprovalResultView } from '../domain/approvalResult'
+import { Modal } from './ui'
 import '../styles/approvalSummary.css'
 
 const APPROVAL_LIFECYCLE_STEPS = [
@@ -83,7 +85,7 @@ function ApprovalLifecycleProgress({ current, target, selected, onSelect }: {
   )
 }
 
-export function ApprovalSummary({ id, version, name, description, requesterName, requesterTeam, requesterLabel = '요청자', requestedLabel = '요청일', requestedValue, owner, status, requestedAt, current, target, selectedStage, onSelectStage, children }: {
+export function ApprovalSummary({ history, id, version, name, description, requesterName, requesterTeam, requesterLabel = '요청자', requestedLabel = '요청일', requestedValue, owner, status, requestedAt, current, target, selectedStage, onSelectStage, children }: {
   id: string
   version: string
   name: string
@@ -100,8 +102,10 @@ export function ApprovalSummary({ id, version, name, description, requesterName,
   target?: string
   selectedStage?: string
   onSelectStage?: (state: string) => void
+  history?: ApprovalResultView[] // 있으면 오른쪽 아래에 `승인 이력 보기` 링크를 두고 팝업으로 보인다(최근이 위)
   children: ReactNode
 }) {
+  const [historyOpen, setHistoryOpen] = useState(false)
   return (
     <section className="lgw-top-card aps-card">
       <header className="lgw-hero aps-hero">
@@ -121,9 +125,34 @@ export function ApprovalSummary({ id, version, name, description, requesterName,
             <div><dt>Status</dt><dd><span className={`lgw-life-badge ${status}`}>{status}</span></dd></div>
           </dl>
         </div>
+        {history && (
+          <div className="aps-history-link">
+            <button type="button" onClick={() => setHistoryOpen(true)}>승인 이력 보기</button>
+          </div>
+        )}
         <ApprovalLifecycleProgress current={current} target={target} selected={selectedStage} onSelect={onSelectStage} />
       </header>
       {children}
+      {historyOpen && history && (
+        <Modal title="승인이력" onClose={() => setHistoryOpen(false)}>
+          <table className="fp-table compact rg-history">
+            <thead><tr><th>구분</th><th>요청자</th><th>요청시점</th><th>승인자</th><th>승인시점</th><th>결과</th><th>사유</th></tr></thead>
+            <tbody>
+              {history.length ? history.map((row) => (
+                <tr key={`${row.title}-${row.requestedAt}`}>
+                  <td>{row.title}</td>
+                  <td>{row.requester}</td>
+                  <td>{row.requestedAt || '-'}</td>
+                  <td>{row.decidedAt ? row.approver : '-'}</td>
+                  <td>{row.decidedAt || '-'}</td>
+                  <td><span className={`rg-result ${row.result.toLowerCase()}`}>{row.result === 'REJECTED' ? '반려' : row.result === 'APPROVED' ? '승인' : '승인 대기'}</span></td>
+                  <td>{row.reason || '-'}</td>
+                </tr>
+              )) : <tr><td colSpan={7}>승인 이력이 없습니다.</td></tr>}
+            </tbody>
+          </table>
+        </Modal>
+      )}
     </section>
   )
 }

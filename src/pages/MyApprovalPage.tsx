@@ -1,3 +1,4 @@
+import type { ApprovalResultView } from '../domain/approvalResult'
 import { useLayoutEffect, useRef } from 'react'
 import { recentWeekLabels } from '../domain/demoClock'
 import { BomLink, Breadcrumb, Notice } from '../components/ui'
@@ -189,8 +190,9 @@ function WeeklyChart({ weeks }: { weeks: { label: string; feature: number; catal
 // 작성자가 정의 승인을 요청하면 Topology가 G1~G3를 판정하고(Gate 통과 여부), Feature 승인자가 `승인하기` → 확인 창에서 승인해
 // PROPOSED → APPROVED로 전이한다. BOM ID 발급(BOM 승인)은 정의 승인과 별도의 승인 요청으로 진행한다.
 // requestedAt: 승인 요청을 보낸 날. Gate 판정도 요청 때 이뤄진 것으로 보고 같은 날로 표시한다. 없으면 시연용 고정 값.
-export function ApprovalPanel({ item, requester, requestedAt, onApprove, onReject, onOpenGateDetail }: {
+export function ApprovalPanel({ item, history, requester, requestedAt, onApprove, onReject, onOpenGateDetail }: {
   item: RegistryItem
+  history?: ApprovalResultView[]
   requester?: UserPersona // 승인 요청을 보낸 계정
   requestedAt?: string
   onApprove: (reason: string) => void
@@ -212,6 +214,7 @@ export function ApprovalPanel({ item, requester, requestedAt, onApprove, onRejec
     <section className="ma-approve ma-review-plain">
       <FeatureApprovalReview
         item={item}
+        history={history}
         requestedAt={requestedAt}
         gates={gates}
         onOpenGateDetail={onOpenGateDetail}
@@ -252,8 +255,9 @@ export function CatalogApprovalPanel({ catalog, requestedAt, featureState, onOpe
 }
 
 // BOM 승인: 정의 승인 뒤 BOM ID가 없는 Feature의 BOM ID를 발급한다. Lifecycle 승인 화면과 같은 구성 요소를 쓴다.
-export function BomApprovalView({ item, requester, requestedAt, bomRequestedAt, nextBaselineId, previousBaselineId, notice, onCloseNotice, onBack, onOpenGateDetail, onRegister, onReject }: {
+export function BomApprovalView({ item, history, requester, requestedAt, bomRequestedAt, nextBaselineId, previousBaselineId, notice, onCloseNotice, onBack, onOpenGateDetail, onRegister, onReject }: {
   item: RegistryItem
+  history?: ApprovalResultView[]
   requestedAt?: string // 정의 승인 요청일(Gate 판정일 기준)
   bomRequestedAt?: string // BOM 승인 요청일
   requester?: UserPersona // BOM 요청을 보낸 계정
@@ -285,6 +289,7 @@ export function BomApprovalView({ item, requester, requestedAt, bomRequestedAt, 
         <FeatureApprovalReview
           variant="bom"
           item={item}
+          history={history}
           requestedAt={requestedAt}
           summaryRequestedAt={bomRequestedAt}
           gates={gates}

@@ -1,3 +1,4 @@
+import type { ApprovalResultView } from '../domain/approvalResult'
 import { useState } from 'react'
 import { Breadcrumb } from './ui'
 import { FEATURE_USER } from '../mocks/userFixtures'
@@ -23,8 +24,9 @@ const CRITERION_LABELS: Record<string, string> = {
 
 const criterionLabel = (criterion: string) => CRITERION_LABELS[criterion] ?? criterion
 
-export function FeatureLifecycleHistoryPage({ feature, requestedAt, origin = 'registry', backLabel, onBack, onOpenList, onOpenDetail, onOpenGateDetail }: {
+export function FeatureLifecycleHistoryPage({ feature, history, requestedAt, origin = 'registry', backLabel, onBack, onOpenList, onOpenDetail, onOpenGateDetail }: {
   feature: GateFeature
+  history?: ApprovalResultView[] // `승인 이력 보기` 팝업의 이력
   requestedAt?: string
   origin?: 'registry' | 'bom'
   backLabel?: string
@@ -105,6 +107,7 @@ export function FeatureLifecycleHistoryPage({ feature, requestedAt, origin = 're
           current={lifecycle}
           selectedStage={stageState}
           onSelectStage={setViewStage}
+          history={history}
         >
           <FeatureProperties feature={workspaceFeature} open={propsOpen} onToggle={() => setPropsOpen((open) => !open)} />
         </ApprovalSummary>
@@ -163,7 +166,7 @@ export function FeatureLifecycleHistoryPage({ feature, requestedAt, origin = 're
 
                     {onOpenGateDetail && (
                       <footer className="far-gate__footer">
-                        <button type="button" className="far-gate__detail" onClick={() => onOpenGateDetail(gate.gateId)}>
+                        <button type="button" className="far-gate__detail" disabled={pending} title={pending ? '아직 도달하지 않은 Gate입니다.' : undefined} onClick={() => onOpenGateDetail(gate.gateId)}>
                           Gate 상세 보기 <span aria-hidden="true">→</span>
                         </button>
                       </footer>
