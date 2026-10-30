@@ -118,18 +118,20 @@ export function ApprovalSummary({ history, id, version, name, description, reque
             <h1>{name}</h1>
             <p>{description || '설명이 없습니다.'}</p>
           </div>
-          <dl className="lgw-hero-meta aps-meta">
-            <div><dt>{requesterLabel}</dt><dd>{requesterName}<span>{requesterTeam}</span></dd></div>
-            <div><dt>{requestedLabel}</dt><dd>{requestedValue ?? formatRequestedAt(requestedAt)}</dd></div>
-            <div><dt>Owner</dt><dd>{owner}</dd></div>
-            <div><dt>Status</dt><dd><span className={`lgw-life-badge ${status}`}>{status}</span></dd></div>
-          </dl>
+          {history ? (
+            // Feature 화면: 등록자·요청일·Owner·Status 대신 `승인 이력 보기` 링크만 둔다(요청자·시점은 팝업에서 본다).
+            <div className="aps-history-link">
+              <button type="button" onClick={() => setHistoryOpen(true)}>승인 이력 보기</button>
+            </div>
+          ) : (
+            <dl className="lgw-hero-meta aps-meta">
+              <div><dt>{requesterLabel}</dt><dd>{requesterName}<span>{requesterTeam}</span></dd></div>
+              <div><dt>{requestedLabel}</dt><dd>{requestedValue ?? formatRequestedAt(requestedAt)}</dd></div>
+              <div><dt>Owner</dt><dd>{owner}</dd></div>
+              <div><dt>Status</dt><dd><span className={`lgw-life-badge ${status}`}>{status}</span></dd></div>
+            </dl>
+          )}
         </div>
-        {history && (
-          <div className="aps-history-link">
-            <button type="button" onClick={() => setHistoryOpen(true)}>승인 이력 보기</button>
-          </div>
-        )}
         <ApprovalLifecycleProgress current={current} target={target} selected={selectedStage} onSelect={onSelectStage} />
       </header>
       {children}
