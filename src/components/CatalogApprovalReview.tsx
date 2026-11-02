@@ -5,6 +5,7 @@ import { useBomNav } from '../bomNav'
 import { CATALOG_COMPOSABLE_FEATURE_STATES, getFeatureRelationIssues, trialPeriodLabel, type Catalog, type LifecycleState } from '../domain/catalog'
 import { PRODUCT_USER } from '../mocks/userFixtures'
 import { ApprovalDecisionPanel, RejectConfirmModal } from './ApprovalDecision'
+import type { ApprovalResultView } from '../domain/approvalResult'
 import { ApprovalSummary } from './ApprovalSummary'
 
 export type CatalogApprovalFeature = { id: string; name: string; state: string }
@@ -58,7 +59,7 @@ export function CatalogFeatureValidationCard({ rows }: { rows: CatalogFeatureRow
 export function CatalogConditionsCard({ featureCount, relationOk, stage, stageNote }: { featureCount: number; relationOk: boolean; stage: string; stageNote?: string }) {
   return (
     <section className="car-side-card" aria-labelledby="car-conditions-title">
-      <h3 className="car-side-title" id="car-conditions-title">Lifecycle 변경 조건</h3>
+      <h3 className="car-side-title" id="car-conditions-title">Lifecycle 전이 조건</h3>
       <dl className="car-condition-list">
         <div className="car-condition-row">
           <dt className="car-condition-label">구성 Feature</dt>
@@ -135,8 +136,9 @@ export function CatalogApprovalProperties({ catalog, open, onToggle }: { catalog
   )
 }
 
-export function CatalogApprovalReview({ catalog, requestedAt, features, onOpenDetail, onApprove, onReject }: {
+export function CatalogApprovalReview({ catalog, history, requestedAt, features, onOpenDetail, onApprove, onReject }: {
   catalog: Catalog
+  history?: ApprovalResultView[]
   requestedAt?: string
   features: CatalogApprovalFeature[]
   onOpenDetail?: () => void
@@ -210,6 +212,7 @@ export function CatalogApprovalReview({ catalog, requestedAt, features, onOpenDe
         requestedAt={requestedAt}
         current={catalog.lifecycle}
         target={proposed ? 'APPROVED' : undefined}
+        history={history}
       >
         <CatalogApprovalProperties catalog={catalog} open={propsOpen} onToggle={() => setPropsOpen((open) => !open)} />
       </ApprovalSummary>

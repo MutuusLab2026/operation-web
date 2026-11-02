@@ -8,6 +8,7 @@ import {
   type Catalog,
 } from '../domain/catalog'
 import { PRODUCT_USER } from '../mocks/userFixtures'
+import type { ApprovalResultView } from '../domain/approvalResult'
 import { ApprovalSummary } from './ApprovalSummary'
 import { CatalogApprovalProperties, CatalogConditionsCard, CatalogFeatureValidationCard, type CatalogFeatureRow } from './CatalogApprovalReview'
 import '../styles/featureApprovalReview.css'
@@ -19,8 +20,9 @@ const formatDate = (value?: string) => {
   return iso ? iso.replace(/-/g, '.') : value
 }
 
-export function CatalogLifecycleHistoryPage({ catalog, origin = 'catalog', onBack, onOpenList, onOpenDetail }: {
+export function CatalogLifecycleHistoryPage({ catalog, history, origin = 'catalog', onBack, onOpenList, onOpenDetail }: {
   catalog: Catalog
+  history?: ApprovalResultView[]
   approvedAt?: string
   releasedAt?: string
   origin?: 'catalog' | 'approval'
@@ -83,6 +85,7 @@ export function CatalogLifecycleHistoryPage({ catalog, origin = 'catalog', onBac
           status={effective || '-'}
           requestedAt={undefined}
           current={effective || '-'}
+          history={history}
         >
           <CatalogApprovalProperties catalog={catalog} open={propsOpen} onToggle={() => setPropsOpen((open) => !open)} />
         </ApprovalSummary>
@@ -95,7 +98,7 @@ export function CatalogLifecycleHistoryPage({ catalog, origin = 'catalog', onBac
             </header>
             <CatalogFeatureValidationCard rows={featureRows} />
           </div>
-          <aside className="car-sidebar" aria-label="Lifecycle 변경 조건">
+          <aside className="car-sidebar" aria-label="Lifecycle 전이 조건">
             <CatalogConditionsCard featureCount={catalog.features.length} relationOk={relationIssues.length === 0} stage={transitionState || '-'} />
           </aside>
         </div>
