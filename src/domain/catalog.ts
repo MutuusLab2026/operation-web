@@ -90,6 +90,13 @@ export const catalogLifecycleHistoryRank = (state: LifecycleState): number =>
 export const catalogLifecycleLimit = (features: Pick<Feature, 'lifecycle'>[]): LifecycleState =>
   features.some((feature) => feature.lifecycle !== 'RELEASED') ? 'DEVELOPING' : 'RELEASED'
 
+// 진행 가능 단계: 구성 Feature가 모두 RELEASED면 RELEASED, 하나라도 RELEASED가 아니면 DEVELOPING, 구성할 수 없는 상태가 있거나 없으면 `-`
+export const catalogProgressStage = (states: string[]) => {
+  if (states.length === 0) return '-'
+  if (states.some((state) => !CATALOG_COMPOSABLE_FEATURE_STATES.includes(state as LifecycleState))) return '-'
+  return states.every((state) => state === 'RELEASED') ? 'RELEASED' : 'DEVELOPING'
+}
+
 // 구성 Feature 중 아직 RELEASED가 아닌 Feature. 화면에서 제한 사유를 설명할 때 쓴다.
 export const catalogLifecycleLimiters = (features: Pick<Feature, 'id' | 'lifecycle'>[]) =>
   features.filter((feature) => feature.lifecycle !== 'RELEASED')

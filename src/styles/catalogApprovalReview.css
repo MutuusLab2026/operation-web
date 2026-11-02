@@ -473,3 +473,21 @@
     min-width: 640px;
   }
 }
+
+/* 구성 Feature 검증 표의 Lifecycle은 파란 글씨 */
+.car-feature-table td.car-lifecycle {
+  color: #2f5ce0;
+  font-weight: 500;
+}
+
+/* 구성 Feature 검증 카드: 전달 이미지 모양(연한 카드 안에 회색 머리글 줄과 구분선 있는 행) */
+.car-validation-card { background: #fafbfc; border-color: #eceff4; }
+.car-validation-card .car-table-wrap { border: 0; border-radius: 0; overflow: visible; background: transparent; }
+.car-validation-card .car-feature-table { font-size: 14px; }
+.car-validation-card .car-feature-table thead th { padding: 14px 16px; border-bottom: 0; background: #f2f4f8; color: #1f2937; font-size: 14px; font-weight: 500; }
+.car-validation-card .car-feature-table thead th:first-child { border-radius: 4px 0 0 4px; }
+.car-validation-card .car-feature-table thead th:last-child { border-radius: 0 4px 4px 0; }
+.car-validation-card .car-feature-table tbody td { padding: 16px; border-bottom: 1px solid #eceff4; background: #fff; color: #1f2937; font-size: 14px; }
+.car-validation-card .car-feature-table tbody tr:last-child td { border-bottom: 1px solid #eceff4; }
+.car-validation-card .car-status { font-size: 14px; }
+.car-validation-card .car-feature-table tbody td.car-lifecycle { color: #2f5ce0; }
