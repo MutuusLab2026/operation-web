@@ -479,6 +479,9 @@
 }
 
 /* A/B 정책 삭제 */
+/* 정책 비활성화: 흰 바탕에 회색 테두리 */
+.ab-deactivate-btn { background: #fff; border: 1px solid var(--fp-line); color: var(--fp-text); }
+.ab-deactivate-btn:hover:not(:disabled) { background: #f7f9fc; }
 .ab-delete-btn { margin-top: 10px; color: #d64545; border-color: #f0c9c9; }
 .ab-delete-btn:hover:not(:disabled) { background: #fff5f5; }
 .ab-delete-confirm { padding: 4px 2px 0; font-size: 15px; line-height: 1.6; color: var(--fp-text); }

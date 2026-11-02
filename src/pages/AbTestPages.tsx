@@ -371,7 +371,7 @@ export function AbTestDetailPage({ id, featureName, notice, onCloseNotice, onBac
                   <KeyValue label="등록일">{policy.createdAt}</KeyValue>
                 </dl>
                 <div style={{ borderTop: '1px solid #edf1f7', marginTop: 24, paddingTop: 28 }}>
-                  <button type="button" className={`fp-btn block ${policy.enabled ? 'light' : 'primary'}`} disabled={busy} onClick={() => void toggle()}>
+                  <button type="button" className={`fp-btn block ${policy.enabled ? 'ab-deactivate-btn' : 'primary'}`} disabled={busy} onClick={() => void toggle()}>
                     {busy ? '적용 중…' : policy.enabled ? '정책 비활성화' : '정책 활성화'}
                   </button>
                   <button type="button" className="fp-btn block ghost ab-delete-btn" disabled={busy || deleting} onClick={() => setConfirmingDelete(true)}>
