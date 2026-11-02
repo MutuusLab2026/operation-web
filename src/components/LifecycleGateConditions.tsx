@@ -12,7 +12,7 @@ type Props = {
 
 const conditionStatus = (gate: GateView) => {
   if (gate.result === 'PASS') return { label: 'PASS', tone: 'far-status--pass' }
-  if (gate.result === '예정') return { label: '예정', tone: 'far-status--muted' }
+  if (gate.result === '예정') return { label: '미판정', tone: 'far-status--muted' }
   return { label: 'FAIL', tone: 'far-status--fail' }
 }
 

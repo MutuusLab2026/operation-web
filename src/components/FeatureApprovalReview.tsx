@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { BomLink, Modal } from '../components/ui'
 import type { RegistryItem } from '../domain/registry'
 import { FEATURE_USER, type UserPersona } from '../mocks/userFixtures'
-import { approvalGateBlockers, buildLifecycleHistory, formatGateDate, type GateView } from '../mocks/gateRecordFixtures'
+import { approvalGateBlockers, buildLifecycleHistory, formatGateDate, isGateReached, type GateView } from '../mocks/gateRecordFixtures'
 import { ApprovalDecisionPanel, RejectConfirmModal } from './ApprovalDecision'
 import { ApprovalSummary } from './ApprovalSummary'
 import { LifecycleGateConditions } from './LifecycleGateConditions'
@@ -136,7 +136,7 @@ export function FeatureApprovalReview({ item, history, requestedAt, gates, onOpe
           {shownGates.map((gate) => {
             // 판정 전 Gate는 요청일을 판정일처럼 보여 주지 않고 `예정`으로 표시한다.
             const unjudged = gate.result === '예정'
-            const judgedAt = unjudged ? '예정' : formatGateDate(gate.judgedAt || requestedAt || '')
+            const judgedAt = unjudged ? '미판정' : formatGateDate(gate.judgedAt || requestedAt || '')
             const basisItems = gate.basisItems ?? []
             const metaText = [judgedAt === '-' ? '' : judgedAt, gate.judgeRole].filter(Boolean).join(' · ')
 
@@ -173,7 +173,7 @@ export function FeatureApprovalReview({ item, history, requestedAt, gates, onOpe
 
                 {onOpenGateDetail && (
                   <footer className="far-gate__footer">
-                    <button type="button" className="far-gate__detail" disabled={unjudged} title={unjudged ? '아직 도달하지 않은 Gate입니다.' : undefined} onClick={() => onOpenGateDetail(gate.gateId)}>
+                    <button type="button" className="far-gate__detail" disabled={!isGateReached(gate, gates)} title={isGateReached(gate, gates) ? undefined : '아직 도달하지 않은 Gate입니다.'} onClick={() => onOpenGateDetail(gate.gateId)}>
                       Gate 상세 보기 <span aria-hidden="true">→</span>
                     </button>
                   </footer>

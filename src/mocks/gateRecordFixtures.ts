@@ -96,6 +96,15 @@ const LIFECYCLE_PAST_PROPOSED = new Set(['APPROVED', 'DEVELOPING', 'VERIFIED', '
 const BLOCKED_BASIS = '앞선 Gate 통과 후 판정합니다.'
 const isBlockedByEarlierGate = (gate: GateView) => gate.basis === BLOCKED_BASIS
 
+// 도달한 Gate인지: 판정 전(`예정`)이어도 바로 앞 Gate가 PASS이면 다음에 판정할 차례라 도달한 것이다.
+// 앞 Gate가 PASS가 아니면 아직 도달하지 않아 상세를 열 수 없다(첫 Gate와 판정이 끝난 Gate는 항상 도달).
+export const isGateReached = (gate: GateView, allGates: GateView[]) => {
+  if (gate.result !== '예정') return true
+  const number = Number(gate.gateId.slice(1))
+  if (number <= 1) return true
+  return allGates.filter((candidate) => candidate.gateId === `G${number - 1}`).at(-1)?.result === 'PASS'
+}
+
 // 정의 승인(PROPOSED → APPROVED)은 G1~G3가 모두 PASS일 때만 진행한다.
 // 화면의 승인 버튼과 실제 승인 처리 양쪽에서 같은 판단을 쓰도록 여기서 모은다.
 export const approvalGateBlockers = (gates: GateView[]): ApprovalGateBlocker[] =>
