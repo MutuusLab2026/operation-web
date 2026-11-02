@@ -6,7 +6,6 @@ import {
   GATE_STAGE_LABELS,
   buildLifecycleHistory,
   formatGateDate,
-  isGateReached,
 } from '../mocks/gateRecordFixtures'
 import type { GateFeature } from './GateRecordPanel'
 import { ApprovalSummary } from './ApprovalSummary'
@@ -167,7 +166,7 @@ export function FeatureLifecycleHistoryPage({ feature, history, requestedAt, ori
 
                     {onOpenGateDetail && (
                       <footer className="far-gate__footer">
-                        <button type="button" className="far-gate__detail" disabled={!isGateReached(gate, groups.flatMap((group) => group.gates))} title={isGateReached(gate, groups.flatMap((group) => group.gates)) ? undefined : '아직 도달하지 않은 Gate입니다.'} onClick={() => onOpenGateDetail(gate.gateId)}>
+                        <button type="button" className="far-gate__detail" onClick={() => onOpenGateDetail(gate.gateId)}>
                           Gate 상세 보기 <span aria-hidden="true">→</span>
                         </button>
                       </footer>

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { BomLink, Modal } from '../components/ui'
 import type { RegistryItem } from '../domain/registry'
 import { FEATURE_USER, type UserPersona } from '../mocks/userFixtures'
-import { approvalGateBlockers, buildLifecycleHistory, formatGateDate, isGateReached, type GateView } from '../mocks/gateRecordFixtures'
+import { approvalGateBlockers, buildLifecycleHistory, formatGateDate, type GateView } from '../mocks/gateRecordFixtures'
 import { ApprovalDecisionPanel, RejectConfirmModal } from './ApprovalDecision'
 import { ApprovalSummary } from './ApprovalSummary'
 import { LifecycleGateConditions } from './LifecycleGateConditions'
@@ -173,7 +173,7 @@ export function FeatureApprovalReview({ item, history, requestedAt, gates, onOpe
 
                 {onOpenGateDetail && (
                   <footer className="far-gate__footer">
-                    <button type="button" className="far-gate__detail" disabled={!isGateReached(gate, gates)} title={isGateReached(gate, gates) ? undefined : '아직 도달하지 않은 Gate입니다.'} onClick={() => onOpenGateDetail(gate.gateId)}>
+                    <button type="button" className="far-gate__detail" onClick={() => onOpenGateDetail(gate.gateId)}>
                       Gate 상세 보기 <span aria-hidden="true">→</span>
                     </button>
                   </footer>

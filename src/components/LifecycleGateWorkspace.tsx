@@ -15,7 +15,6 @@ import {
   basisItemsFor,
   buildLifecycleHistory,
   formatGateDate,
-  isGateReached,
   type GateView,
   type LifecycleHistoryGroup,
 } from '../mocks/gateRecordFixtures'
@@ -213,16 +212,12 @@ function GateAxis({ buckets, selectedKey, onSelect }: { buckets: GateBucket[]; s
           {buckets.map((bucket, index) => {
             const passed = bucket.latest.result === 'PASS'
             const selected = bucket.key === selectedKey
-            // 아직 판정 전(예정)인 Gate는 도달하지 않았으므로 선택할 수 없다.
-            const unreached = !selected && !isGateReached(bucket.latest, buckets.map((candidate) => candidate.latest))
             return (
               <li key={bucket.key} className={`lgw-life-step${passed ? ' reached' : ''}${selected ? ' active' : ''}`}>
                 <button
                   type="button"
                   className="lgw-life-node"
                   onClick={() => onSelect(bucket.key)}
-                  disabled={unreached}
-                  title={unreached ? '아직 도달하지 않은 Gate입니다.' : undefined}
                   aria-label={`Gate ${index + 1} ${bucket.gateName}`}
                   aria-current={selected ? 'true' : undefined}
                 >
@@ -493,7 +488,6 @@ type GateSection =
 const gateVerdict = (gate: GateView): GateCell => {
   if (gate.result === 'PASS') return { text: 'PASS', tone: 'ok' }
   if (gate.result === 'FAIL') return { text: 'FAIL', tone: 'warn' }
-  if (gate.result === '검토 중' || gate.result === 'CONDITIONAL') return { text: '검토 중', tone: 'warn' }
   return { text: '미판정', tone: 'muted' }
 }
 
@@ -509,7 +503,7 @@ const requirementsOf = (feature: WorkspaceFeature) => {
 const specTextOf = (feature: WorkspaceFeature) =>
   [feature.country, feature.vehicleModel, feature.trim].filter(Boolean).join(' · ') || '-'
 
-// 판정 전·FAIL·검토 중을 서로 구분해, 상세 표에서도 실제 판정 결과를 그대로 보여 준다.
+// 판정 전·FAIL을 서로 구분해, 상세 표에서도 실제 판정 결과를 그대로 보여 준다.
 const judgedCell = (gate: GateView): GateCell => gateVerdict(gate)
 
 // Gate Record에 연결된 증적 참조를 우선 사용하고, 없으면 판정 시각을 표시한다.
@@ -687,7 +681,7 @@ const gateSectionsFor = (feature: WorkspaceFeature, gate: GateView): GateSection
         ? { text: '구성 예정', tone: 'muted' }
         : gateVerdict(gate).tone === 'ok'
           ? { text: '구성 완료', tone: 'ok' }
-          : { text: '검토 중', tone: 'warn' }
+          : { text: '구성 필요', tone: 'warn' }
       return [
         {
           kind: 'table',
@@ -959,15 +953,12 @@ function GateDetail({ bucket, feature, run, items, mode, persona, earlierGateId,
   const canSubmitEvidence = Boolean(persona.master) || (Boolean(persona.role) && gate.judgeRole === persona.role)
   const blockedByEarlier = Boolean(earlierGateId)
   const earlierReason = earlierGateId ? `Gate ${Number(earlierGateId.slice(1))} PASS 후에 이 Gate를 판정할 수 있습니다.` : ''
-  const evidenceBlockedReason = blockedByEarlier
-    ? earlierReason
-    : `판정 근거 등록은 판정 근거 확인 책임(${gate.judgeRole || '-'})만 할 수 있습니다. 현재 사용자: ${persona.name}(${persona.role ?? '-'})`
+  const roleBlockedReason = `판정 근거 등록은 판정 근거 확인 책임(${gate.judgeRole || '-'})만 할 수 있습니다. 현재 사용자: ${persona.name}(${persona.role ?? '-'})`
   // 이미 검증한 증거 건수와 같으면 새로 접수된 증거가 없는 것이다(증거를 추가 제출해야 다시 검증을 요청할 수 있다).
   const verifying = run?.status === 'running'
   const verifiedCount = run?.status === 'passed' ? run.itemCount ?? 0 : 0
   const noNewEvidence = items.length > 0 && items.length <= verifiedCount
   const verifyDisabledReason = items.length === 0 ? '검증할 증거가 없습니다.' : noNewEvidence ? '새로 접수된 증거가 없습니다.' : ''
-  const showEvidenceBar = !attributeGate
 
   return (
     <section className="lgw-detail">
@@ -979,9 +970,20 @@ function GateDetail({ bucket, feature, run, items, mode, persona, earlierGateId,
         {mode === 'approval' ? null : attributeGate ? (
           onEditFeature ? <button type="button" className="fp-btn ghost sm" onClick={onEditFeature}>Registry에서 수정</button> : null
         ) : (
-          <button type="button" className="fp-btn ghost sm" disabled={verifying || !canSubmitEvidence || blockedByEarlier} title={canSubmitEvidence && !blockedByEarlier ? undefined : evidenceBlockedReason} onClick={onOpenEvidence}>
-            {gate.result === 'PASS' ? '추가 증거 등록' : '판정 근거 등록'}
-          </button>
+          <div className="lgw-detail-actions">
+            <button type="button" className="fp-btn ghost sm" disabled={verifying || !canSubmitEvidence} title={canSubmitEvidence ? undefined : roleBlockedReason} onClick={onOpenEvidence}>
+              판정 근거 등록
+            </button>
+            <button
+              type="button"
+              className="fp-btn primary sm"
+              disabled={verifying || Boolean(verifyDisabledReason) || !canSubmitEvidence || blockedByEarlier}
+              title={blockedByEarlier ? earlierReason : !canSubmitEvidence ? roleBlockedReason : verifyDisabledReason || undefined}
+              onClick={onRequestVerification}
+            >
+              {verifying ? '검증 중…' : '검증 요청'}
+            </button>
+          </div>
         )}
       </header>
 
@@ -992,26 +994,6 @@ function GateDetail({ bucket, feature, run, items, mode, persona, earlierGateId,
         <div><span>판정 근거 확인 책임</span><b>{gate.judgeRole || '-'}</b></div>
         <div><span>판정 결과</span><b>{gateVerdict(gate).text}</b></div>
       </div>
-
-      {showEvidenceBar && (
-        <div className="lgw-evidence-bar" aria-label="접수 증거와 Topology 검증 요청">
-          <div className="lgw-evidence-count"><span>접수 증거</span><b>{items.length}건</b></div>
-          {mode === 'approval' ? null : (
-            <div className="lgw-evidence-action">
-              {verifyDisabledReason && <small>{verifyDisabledReason}</small>}
-              <button
-                type="button"
-                className="fp-btn primary sm"
-                disabled={verifying || Boolean(verifyDisabledReason) || !canSubmitEvidence || blockedByEarlier}
-                title={!canSubmitEvidence || blockedByEarlier ? evidenceBlockedReason : undefined}
-                onClick={onRequestVerification}
-              >
-                {verifying ? '검증 중…' : 'Topology 검증 요청'}
-              </button>
-            </div>
-          )}
-        </div>
-      )}
 
       {sections.map((section, index) => (
         <section className="lgw-panel-box" key={`${section.kind}-${section.title}`}>

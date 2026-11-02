@@ -1195,9 +1195,5 @@
 .rg-history th:nth-child(6) { width: 6%; }
 .rg-history td:nth-child(-n + 6) { white-space: nowrap; }
 .rg-history td:nth-child(7) { word-break: keep-all; }
-/* Gate 상세의 접수 증거 건수와 Topology 검증 요청 */
-.lgw-evidence-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 12px; padding: 12px 14px; border: 1px solid #e9eef6; border-radius: 9px; background: #fff; }
-.lgw-evidence-count span { display: block; margin-bottom: 2px; color: #8b97a9; font-size: 12px; font-weight: 650; }
-.lgw-evidence-count b { color: #344054; font-size: 14px; font-weight: 600; }
-.lgw-evidence-action { display: flex; align-items: center; gap: 12px; }
-.lgw-evidence-action small { color: #8b97a9; font-size: 13px; }
+/* Gate 상세 오른쪽 위: 판정 근거 등록 옆의 검증 요청 */
+.lgw-detail-actions { display: flex; align-items: center; gap: 8px; }
