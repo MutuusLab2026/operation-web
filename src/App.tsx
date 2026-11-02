@@ -11,7 +11,6 @@ import {
   NEW_CATALOG_LIFECYCLE,
   NEW_CATALOG_VERSION,
   catalogFullName,
-  effectiveCatalogLifecycle,
   getNextCatalogId,
   type Catalog,
   type Feature,
@@ -285,12 +284,13 @@ function App() {
     }),
   })
   // 정책의 Catalog 정보: 대상 상품이 있으면 그 상품의 현재 값, 없으면(시연 상품 등록 전) 정책에 적힌 기본값을 보여 준다.
+  // 단, Lifecycle은 상품의 실제 상태와 관계없이 RELEASED로 보인다(임시 처리, 미결정 사항 참고).
   const withCatalogValues = (policy: Policy): Policy => {
     const catalog = catalogOfPolicy(policy)
     return catalog
       ? (() => {
         const liveCatalog = withLiveCatalog(catalog)
-        return { ...policy, catalogName: liveCatalog.name, catalogVersion: liveCatalog.version, owner: liveCatalog.owner, tags: liveCatalog.tags, lifecycle: effectiveCatalogLifecycle(liveCatalog), validFrom: liveCatalog.validFrom, validTo: liveCatalog.validTo, segments: policySegmentsForCatalog(liveCatalog) }
+        return { ...policy, catalogName: liveCatalog.name, catalogVersion: liveCatalog.version, owner: liveCatalog.owner, tags: liveCatalog.tags, lifecycle: 'RELEASED', validFrom: liveCatalog.validFrom, validTo: liveCatalog.validTo, segments: policySegmentsForCatalog(liveCatalog) }
       })()
       : policy
   }
@@ -831,10 +831,11 @@ function App() {
         setNotice(`${target?.name ?? id} 정책에 연결된 Catalog가 없어 배포하지 않았습니다.`)
         return
       }
-      const featureFlags = Object.fromEntries(targetCatalog.features.map((feature) => [feature.id, true]))
-      setPolicies((current) => current.map((entry) => (entry.id === id ? { ...entry, deployState: '배포완료', enabled: true, featureFlags, approver: POLICY_APPROVER, deployedAt: todayText() } : entry)))
+      // 배포 후 Flag는 꺼 둔다: 발표자가 직접 켜는 것을 보여 주고, RC카 이벤트도 Flag를 켤 때 보낸다.
+      const featureFlags = Object.fromEntries(targetCatalog.features.map((feature) => [feature.id, false]))
+      setPolicies((current) => current.map((entry) => (entry.id === id ? { ...entry, deployState: '배포완료', enabled: false, featureFlags, approver: POLICY_APPROVER, deployedAt: todayText() } : entry)))
       setDeployingPolicyIds((current) => current.filter((policyId) => policyId !== id))
-      sendSceneEvent('policy', '정책 배포가 완료되었습니다.')
+      setNotice('정책 배포가 완료되었습니다. Flag를 켜면 차량에 적용됩니다.')
     }, 800)
     policyDeployTimersRef.current.set(id, timer)
   }

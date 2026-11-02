@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { DatePicker, Modal, Notice, Pager, SearchGlyph, TagChips } from '../components/ui'
 import {
-  catalogFullName,
   catalogNameSuffix,
   isSalesConditionComplete,
   SALES_TYPE_OPTIONS,
@@ -243,7 +242,6 @@ export function CatalogRegisterForm({ draft, extraFeatures, onChange, onSubmit }
                 ? <span className="cr-name-suffix" title="상품 유형에 따라 자동으로 붙습니다">{nameSuffix}</span>
                 : ghostSuffix && <span className="cr-name-suffix ghost" title="상품 유형을 모두 고르면 자동으로 붙습니다">{ghostSuffix}</span>}
             </div>
-            {nameSuffix && draft.name.trim() && <p className="cr-name-preview">등록명 <b>{catalogFullName(draft.name, draft)}</b></p>}
           </div>
           <div className="lab is-required">Owner</div>
           <div className="ctl"><input className="fp-input" disabled value={draft.owner || CATALOG_OWNER} aria-label="Owner" /></div>

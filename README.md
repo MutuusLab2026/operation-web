@@ -37,7 +37,7 @@ fixture를 다시 만들려면 `python scripts/generate_mock_fixtures.py "<데�
 | Registry | 목록(이전 UI 포맷: 왼쪽 Search·Owner·Lifecycle·Tag·초기화, 오른쪽 표, 데이터셋의 모든 Feature), 상세, Feature 등록(VC·SW 연결 팝업) → `등록하기` → 상세 화면의 `승인 요청` → 승인자(박승인) 시점의 `승인하기` 화면(Gate 통과 여부 확인 → `승인하기` → 확인 창, 이후 BOM ID 확정·BOM 반영은 `시연 Feature BOM ID 확정`(사용자 메뉴의 시연용 백도어)) |
 | BOM | Feature BOM 목록(Owner·Lifecycle·Tag 필터), Feature 상세(SW/HW 탭) |
 | Catalog | 조회는 이전 UI 포맷의 한 화면(왼쪽 Catalog 패널의 필터·검색·트리, 상품 선택 시 오른쪽에 상세), 하단 `상품 등록`을 누르면 Figma 상품 등록 화면(기본 정보·적용 정보·판매 유형·Feature 연결, `관계 검증` 열) → `Feature 불러오기`의 매핑 관계 검증 팝업(상품 유형·의존관계 확인 팝업 포함) → `등록하기` → 조회 화면의 `승인 요청` → 확인 팝업 → MY APPROVAL 대시보드 새 창(요청한 상품이 첫 카드) → 카드를 눌러 `승인하기`(구성 Feature 상태 확인) → `승인하기` → `APPROVED`(구성 승인) |
-| Policy | 정책 목록(Search·Owner·상태·Tag 필터) → 정책 상세(Policy·구성 Feature 탭, 정책 유형 카드 없음) → `정책 배포 승인 요청` → `배포완료`. Catalog 정보는 대상 상품이 등록되면 그 상품의 현재 값을 보여 준다 |
+| Policy | 정책 목록(Search·Owner·상태·Tag 필터) → 정책 상세(Policy·구성 Feature 탭, 정책 유형 카드 없음) → `정책 배포 승인 요청` → `배포완료`(Flag는 꺼진 채로 두고, 발표자가 Flag를 켤 때 RC카·IVI 이벤트를 보낸다). Catalog 정보는 대상 상품이 등록되면 그 상품의 현재 값을 보여 준다 |
 | Kill Switch | 메인(이상 감지·승인 요청 카드와 표, 배포 중, 위험도 분포), Feature 이상 감지 상세(진행 현황) → 승인자 선택 → `Kill Switch 요청` → 확인 팝업. 첫 줄은 시나리오 대상인 시연 Feature `FEAT-00022 전방 안전거리 3단계` |
 
 `A/B Test`는 우리 화면(목록·등록·상세)으로 만들고 저장·실행은 Unleash가 맡습니다(아래 `A/B Test (Unleash)` 절). Figma·시나리오와 다른 지점은 [`docs/scenario-map.md`](docs/scenario-map.md)의 `Figma 기준 화면 구성`과 `미결정 사항`에 정리했습니다.
