@@ -3,7 +3,7 @@ import { nowText } from '../domain/demoClock'
 import { cacheGateEvidenceRun, cachedEvidenceRunsFor, type EvidenceDraft, type EvidenceRun } from '../domain/gateEvidence'
 import { requiredPropertyRows } from '../domain/gateProperties'
 import { RequirementLinkSummary } from './RequirementLinkPicker'
-import { Breadcrumb, TagChips } from './ui'
+import { Breadcrumb, FeatureVersionLink, TagChips } from './ui'
 import type { RequirementLink } from '../domain/requirement'
 import type { RegistryRelation, RegistrySw } from '../domain/registry'
 import { upgPartName } from '../mocks/figmaFixtures'
@@ -307,7 +307,7 @@ export function FeatureProperties({ feature, open, onToggle }: { feature: Worksp
                           <span className="fp-relation" key={`${relation.type}-${relation.targetFeatureId}`}>
                             <span className="type">{relation.type}</span>
                             <span className="fp-arrow">→</span>
-                            <span>{relation.targetFeatureId} <span className="fp-relation-version">v{relationTargetVersion(relation)}</span></span>
+                            <FeatureVersionLink featureId={relation.targetFeatureId} version={relationTargetVersion(relation)} />
                           </span>
                         ))}
                       </span>

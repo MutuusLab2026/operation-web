@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { todayText } from '../domain/demoClock'
-import { BomLink, Breadcrumb, FeatureBomLink, KeyValue, Notice, SearchGlyph, TagChips } from '../components/ui'
+import { BomLink, Breadcrumb, FeatureVersionLink, KeyValue, Notice, SearchGlyph, TagChips } from '../components/ui'
+import { relationTargetVersion } from '../mocks/registryFixtures'
 import type { Catalog } from '../domain/catalog'
 import {
   KILL_STEPS, isKillAwaitingApproval, isKillRequested, killStepProgress,
@@ -326,7 +327,7 @@ export function KillSwitchDetailPage({ item, featureOf, featureApprover, feature
               <h2 className="fp-card-title">영향도</h2>
               <dl className="fp-kv">
                 <KeyValue label="Topology" column>
-                  {feature?.relations.length ? feature.relations.map((relation) => <span key={`${relation.type}-${relation.targetFeatureId}`}>{relation.type} → <FeatureBomLink featureId={relation.targetFeatureId}>{relation.targetFeatureId}</FeatureBomLink></span>) : <span>의존관계 없음</span>}
+                  {feature?.relations.length ? feature.relations.map((relation) => <span key={`${relation.type}-${relation.targetFeatureId}`}>{relation.type} → <FeatureVersionLink featureId={relation.targetFeatureId} version={relationTargetVersion(relation)} /></span>) : <span>의존관계 없음</span>}
                 </KeyValue>
                 <KeyValue label="Catalog" column>{catalogIds.length ? catalogIds.map((id) => <span key={id}>{id}</span>) : <span>-</span>}</KeyValue>
                 <KeyValue label="이상 확인 차량">{detail?.affectedVehicles ?? '-'}</KeyValue>

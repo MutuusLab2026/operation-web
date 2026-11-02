@@ -175,7 +175,7 @@
 
 .far-gate__detail:disabled {
   color: #b9c2d0;
-  cursor: not-allowed;
+  cursor: default;
   text-decoration: none;
 }
 
@@ -307,7 +307,7 @@
 .far-change__button:disabled,
 .far-change__button:disabled:hover {
   background: #c7cedb;
-  cursor: not-allowed;
+  cursor: default;
 }
 
 .far-change__button:focus-visible {

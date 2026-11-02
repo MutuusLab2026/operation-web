@@ -282,7 +282,7 @@ export function CatalogWorkspacePage({ mode, catalogs, selected, policies, notic
                   <p className="fp-detail-desc">{selected.description}</p>
                 </div>
                 {selected.lifecycle === 'PROPOSED' && (sentRequest
-                  ? <RequestSentButton label="승인 요청 완료" by={sentRequest.by} date={sentRequest.date} />
+                  ? <RequestSentButton label="승인 요청 완료" />
                   : <button type="button" className="fp-btn primary" onClick={() => setConfirmingRequest(true)}>승인 요청</button>)}
               </div>
               <CatalogInfoCards catalog={selected} policies={policies} onOpenPolicy={onOpenPolicy} onOpenLifecycle={onOpenLifecycle ? () => onOpenLifecycle(selected.id) : undefined} />

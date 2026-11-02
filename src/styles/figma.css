@@ -28,7 +28,7 @@ html::-webkit-scrollbar { display: none; }
 body { min-width: 1280px; font-family: var(--fp-font); color: var(--fp-text); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
-button:disabled { cursor: not-allowed; }
+button:disabled { cursor: default; }
 a { color: inherit; }
 
 /* ---------- GNB ---------- */
@@ -151,7 +151,7 @@ a { color: inherit; }
 .fp-lifecycle-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .fp-lifecycle-chips button { height: 27px; padding: 0 9px; border-radius: 6px; border: 0; background: #f0f3f8; font-size: 11px; font-weight: 600; color: #1a202c; }
 .fp-lifecycle-chips button.on { background: #d6e4fd; color: var(--fp-info); }
-.fp-lifecycle-chips button:disabled { background: #f7f9fc; color: #c3ccda; cursor: not-allowed; }
+.fp-lifecycle-chips button:disabled { background: #f7f9fc; color: #c3ccda; cursor: default; }
 .fp-reset { width: 100%; height: 33px; border: 0; border-radius: 6px; background: #f0f3f8; color: var(--fp-muted); font-size: 14px; }
 .fp-multiselect { position: relative; }
 .fp-multiselect > button.trigger { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 40px; padding: 0 14px; border: 1px solid var(--fp-line); border-radius: 6px; background: #fff; color: var(--fp-light); font-size: 14px; }
@@ -234,7 +234,7 @@ a { color: inherit; }
 .fp-tag-editor.is-disabled .fp-tag-edit-chip { background: #e6ebf3; color: var(--fp-light); }
 .fp-cp-select.is-disabled .trigger,
 .fs-select.is-disabled .fs-trigger,
-.alm-picker.is-disabled .alm-trigger { border-color: var(--fp-line); background: #f0f3f8; color: var(--fp-light); cursor: not-allowed; }
+.alm-picker.is-disabled .alm-trigger { border-color: var(--fp-line); background: #f0f3f8; color: var(--fp-light); cursor: default; }
 .fp-cp-select.is-disabled .trigger:hover,
 .fp-cp-select.is-disabled .trigger[aria-expanded="true"] { border-color: var(--fp-line); }
 .fp-tag-editor { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; width: 100%; min-height: 38px; padding: 4px 8px; border: 1px solid var(--fp-line); border-radius: 4px; background: #fff; }
@@ -362,3 +362,9 @@ a { color: inherit; }
 .fp-notify-head time { flex: none; font-size: 13px; color: #8a94a6; }
 .fp-notify-body { font-size: 14px; line-height: 1.45; color: #4b5565; word-break: keep-all; }
 .fp-notify-item.unread .fp-notify-head b::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: #ef4444; vertical-align: middle; }
+/* Feature ID와 Version을 한 덩어리로 묶은 참조: `FEAT-00002 · v1.6.0` 한 줄을 같은 색·하나의 밑줄로 잇는다(링크이면 전체가 눌린다) */
+.fp-feature-ref { display: inline; white-space: nowrap; padding: 0; border: 0; background: none; font: inherit; color: var(--fp-text); }
+.fp-feature-ref__ver::before { content: ' · '; white-space: pre; }
+.fp-feature-ref.link { padding: 2px 4px; margin: -2px -4px; border-radius: 6px; color: var(--fp-info); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.fp-feature-ref.link:hover { background: #eef4ff; color: #2a52cf; }
+.fp-feature-ref.link:focus-visible { outline: 2px solid rgba(53, 99, 233, 0.45); outline-offset: 2px; }

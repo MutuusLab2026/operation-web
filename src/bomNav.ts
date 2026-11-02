@@ -8,6 +8,8 @@ export type BomNav = {
   latestBaseline: (featureId: string) => string | undefined
   // Feature ID와 Version이 같은 Baseline ID
   baselineOf: (featureId: string, version: string) => string | undefined
+  // Feature ID와 Version이 같은 Registry 항목으로 이동(BOM이 아직 없는 Version용). 없으면 undefined
+  openRegistry: (featureId: string, version: string) => (() => void) | undefined
 }
 
 const BomNavContext = createContext<BomNav | null>(null)

@@ -2,6 +2,9 @@
 // 언제 시연해도 등록 → 요청 → 승인 → 배포 → Kill Switch 순서와 날짜가 어긋나지 않게 하기 위함이다(운영자 요청, 2026-10-19).
 const pad = (value: number) => String(value).padStart(2, '0')
 
+// 지금 시각(ms). 승인 요청·처리 시점(시·분)을 남길 때 쓴다.
+export const nowMs = () => Date.now()
+
 // 2026-10-19
 export const todayText = (now = new Date()) => `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 // 2026-10-19 14:25
