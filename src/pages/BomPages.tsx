@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { RequirementLinkSummary } from '../components/RequirementLinkPicker'
-import { Breadcrumb, FeatureBomLink, KeyValue, MultiSelectFilter, Pager, SearchGlyph, TagChips } from '../components/ui'
+import { Breadcrumb, FeatureVersionLink, KeyValue, MultiSelectFilter, Pager, SearchGlyph, TagChips } from '../components/ui'
 import { BOM_LIFECYCLES, DEFAULT_BOM_LIST_FILTERS, filterBomList, type BomItem, type BomListFilters } from '../domain/bom'
 import { DEFAULT_APPROVER, upgPartName } from '../mocks/figmaFixtures'
 import { relationTargetVersion } from '../mocks/registryFixtures'
@@ -143,7 +143,7 @@ export function BomDetailPage({ item, onBack, onOpenLifecycle }: { item: BomItem
               <KeyValue label="Feature간 의존 관계" column>
                 {item.relations.length ? item.relations.map((relation) => (
                   <span className="fp-relation" key={`${relation.type}-${relation.targetFeatureId}`}>
-                    <span className="type">{relation.type}</span><span className="fp-arrow">→</span><span><FeatureBomLink featureId={relation.targetFeatureId}>{relation.targetFeatureId}</FeatureBomLink> <span className="fp-relation-version">v{relationTargetVersion(relation)}</span></span>
+                    <span className="type">{relation.type}</span><span className="fp-arrow">→</span><FeatureVersionLink featureId={relation.targetFeatureId} version={relationTargetVersion(relation)} />
                   </span>
                 )) : '의존관계 없음'}
               </KeyValue>

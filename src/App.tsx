@@ -908,6 +908,10 @@ function App() {
     openBom: (baselineId) => go({ name: 'bom-detail', baselineId }),
     latestBaseline: (featureId) => allBom.filter((entry) => entry.featureId === featureId).sort((a, b) => compareVersion(b.version, a.version))[0]?.baselineId,
     baselineOf: (featureId, version) => allBom.find((entry) => entry.featureId === featureId && entry.version === version)?.baselineId,
+    openRegistry: (featureId, version) => {
+      const item = registryItems.find((entry) => entry.featureId === featureId && entry.version === version)
+      return item ? () => go({ name: 'registry-detail', key: item.key }) : undefined
+    },
   }
 
   const renderPage = () => {

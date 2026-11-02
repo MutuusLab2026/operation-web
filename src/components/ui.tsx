@@ -48,6 +48,27 @@ export const BomLink = ({ baselineId, children }: { baselineId?: string; childre
   return <button type="button" className="fp-kv-link" title={`${baselineId} Feature BOM 상세로 이동`} onClick={() => nav.openBom(baselineId)}>{children}</button>
 }
 
+// Feature ID와 Version을 한 덩어리로 묶어 그 Version의 BOM 상세로 이동한다. ID는 Version마다 중복될 수 있어 ID만으로는 연결하지 않는다.
+// 그 Version의 BOM이 아직 없으면 같은 Version의 Registry 상세로, Registry에도 없으면 링크 없이 글자로만 보인다.
+export const FeatureVersionLink = ({ featureId, version }: { featureId: string; version: string }) => {
+  const nav = useBomNav()
+  const baselineId = nav?.baselineOf(featureId, version)
+  const openRegistry = baselineId ? undefined : nav?.openRegistry(featureId, version)
+  const label = (
+    <>
+      <span className="fp-feature-ref__id">{featureId}</span>
+      <span className="fp-feature-ref__ver">v{version}</span>
+    </>
+  )
+  if (baselineId && nav) {
+    return <button type="button" className="fp-feature-ref link" title={`${featureId} v${version}의 BOM 상세로 이동`} onClick={() => nav.openBom(baselineId)}>{label}</button>
+  }
+  if (openRegistry) {
+    return <button type="button" className="fp-feature-ref link" title={`${featureId} v${version}의 Registry 상세로 이동`} onClick={openRegistry}>{label}</button>
+  }
+  return <span className="fp-feature-ref">{label}</span>
+}
+
 // Feature ID의 최신 BOM 상세로 이동한다.
 export const FeatureBomLink = ({ featureId, children }: { featureId: string; children: ReactNode }) => {
   const nav = useBomNav()

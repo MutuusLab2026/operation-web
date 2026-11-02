@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { BomLink, Breadcrumb, FeatureBomLink, KeyValue, Modal, MultiSelectFilter, Notice, Pager, RequestSentButton, SearchGlyph, TagChips } from '../components/ui'
+import { BomLink, Breadcrumb, FeatureVersionLink, KeyValue, Modal, MultiSelectFilter, Notice, Pager, RequestSentButton, SearchGlyph, TagChips } from '../components/ui'
 import {
   createEmptyRegistryDraft,
   findRegistryRelationScopeViolations,
@@ -181,7 +181,7 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
         </div>
         {(onEdit || (onRequestApproval && item.lifecycle === 'PROPOSED') || onRequestBom) && (
           <div className="fp-detail-actions">
-            {onEdit && <button type="button" className="fp-btn light" onClick={() => (pendingRequest ? setConfirmingEdit(true) : onEdit())}>Feature 정보 수정</button>}
+            {onEdit && <button type="button" className="fp-btn ghost" onClick={() => (pendingRequest ? setConfirmingEdit(true) : onEdit())}>Feature 정보 수정</button>}
             {onRequestApproval && item.lifecycle === 'PROPOSED' && (sentRequest?.type === 'LIFECYCLE'
               ? <RequestSentButton label="승인 요청 완료" />
               : <button type="button" className="fp-btn primary" onClick={() => setConfirmingRequest(true)}>승인 요청</button>)}
@@ -225,7 +225,7 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
               <KeyValue label="Feature간 의존 관계" column>
                 {item.relations.length ? item.relations.map((relation) => (
                   <span className="fp-relation" key={`${relation.type}-${relation.targetFeatureId}`}>
-                    <span className="type">{relation.type}</span><span className="fp-arrow">→</span><span><FeatureBomLink featureId={relation.targetFeatureId}>{relation.targetFeatureId}</FeatureBomLink> <span className="fp-relation-version">v{relationTargetVersion(relation)}</span></span>
+                    <span className="type">{relation.type}</span><span className="fp-arrow">→</span><FeatureVersionLink featureId={relation.targetFeatureId} version={relationTargetVersion(relation)} />
                   </span>
                 )) : '-'}
               </KeyValue>

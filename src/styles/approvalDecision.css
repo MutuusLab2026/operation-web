@@ -12,14 +12,14 @@
 .ad-panel-btn.reject:hover { background: #0d111c; }
 .ad-panel-btn.approve { background: #3563e9; color: #fff; }
 .ad-panel-btn.approve:hover:not(:disabled) { background: #2f5ce0; }
-.ad-panel-btn:disabled { background: #e4e6ea; color: #9aa1ae; cursor: not-allowed; }
+.ad-panel-btn:disabled { background: #e4e6ea; color: #9aa1ae; cursor: default; }
 .ad-reject-reason { padding: 12px 14px; border-radius: 4px; background: #f6f7f9; color: #344054; word-break: keep-all; }
 .ad-reject-reason span { display: block; margin-bottom: 4px; color: #8a94a6; font-size: 12px; }
 .ad-reject p { margin: 0 0 16px; color: #344054; font-size: 14px; line-height: 1.6; word-break: keep-all; }
 .ad-actions { display: flex; gap: 10px; }
 .ad-btn { flex: 1; min-height: 44px; border: 1px solid #d9dfe8; border-radius: 8px; background: #fff; color: #344054; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .ad-btn.danger { border-color: #c0504d; background: #c0504d; color: #fff; }
-.ad-btn.danger:disabled { border-color: #e4c3c2; background: #e4c3c2; cursor: not-allowed; }
+.ad-btn.danger:disabled { border-color: #e4c3c2; background: #e4c3c2; cursor: default; }
 .ad-checks { margin: 0; padding: 0; list-style: none; }
 .ad-checks li { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 10px; padding: 10px 0; border-top: 1px solid #edf0f5; font-size: 13px; line-height: 1.5; }
 .ad-checks li:first-child { border-top: 0; }
