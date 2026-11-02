@@ -86,10 +86,15 @@ export default function LoginPage({ onLogin }: { onLogin: (role: RoleKey) => voi
           </div>
           <label className={`lg-field${errorOn('password') ? ' has-error' : ''}`}>
             <span className="lg-label">비밀번호</span>
+            {/* 시연용 로그인이라 브라우저(Chrome)의 비밀번호 저장·유출 경고가 뜨지 않도록 password 입력 대신 글자만 가린 입력으로 둔다. */}
             <input
-              type="password"
+              type="text"
+              className="lg-secret"
               value={password}
-              autoComplete="current-password"
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              data-lpignore="true"
               placeholder="비밀번호를 입력해주세요"
               onChange={(event) => { setPassword(event.target.value); setError(null) }}
             />
