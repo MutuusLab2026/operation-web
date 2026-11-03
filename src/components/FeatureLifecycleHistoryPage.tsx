@@ -2,6 +2,7 @@ import type { ApprovalResultView } from '../domain/approvalResult'
 import { useState } from 'react'
 import { Breadcrumb } from './ui'
 import { FEATURE_USER } from '../mocks/userFixtures'
+import { DEFAULT_APPROVER } from '../mocks/figmaFixtures'
 import {
   GATE_STAGE_LABELS,
   buildLifecycleHistory,
@@ -78,7 +79,7 @@ export function FeatureLifecycleHistoryPage({ feature, history, requestedAt, ori
     ...feature,
     baselineId: (feature as WorkspaceFeature).baselineId ?? (origin === 'bom' ? feature.key : undefined),
     registrantTeam: (feature as WorkspaceFeature).registrantTeam ?? FEATURE_USER.team,
-    approver: (feature as WorkspaceFeature).approver ?? FEATURE_USER.team,
+    approver: (feature as WorkspaceFeature).approver ?? DEFAULT_APPROVER,
   }
 
   return (

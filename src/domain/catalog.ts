@@ -185,7 +185,7 @@ export const SALES_TYPE_OPTIONS: { value: Exclude<SalesType, ''>; desc: string }
 ]
 export const BILLING_CYCLES = ['월간', '분기', '연간']
 
-export const isTrialPeriodValid = (value?: string) => /^[1-9]\d*$/.test(value?.trim() ?? '')
+export const isTrialPeriodValid = (value?: string) => /^0*[1-9]\d*$/.test(value?.trim() ?? '') // `01`처럼 앞의 0은 허용한다(Number로 읽으면 1)
 
 // 상품 상세의 체험 기간 표기: `1` -> `1일`
 export const trialPeriodLabel = (value?: string) => {

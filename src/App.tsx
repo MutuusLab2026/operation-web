@@ -922,7 +922,7 @@ function App() {
   const renderPage = () => {
     switch (route.name) {
       case 'registry-list':
-        return <RegistryListPage items={registryItems} notice={notice} onCloseNotice={() => setNotice('')} onOpen={(key) => go({ name: 'registry-detail', key })} onRegister={() => go({ name: 'registry-register' })} />
+        return <RegistryListPage items={registryItems} notice={notice} onCloseNotice={() => setNotice('')} onOpen={(key) => go({ name: 'registry-detail', key })} onRegister={() => go({ name: 'registry-register' })} canRegister={role !== 'variant'} />
       case 'registry-detail': {
         const item = registryItems.find((entry) => entry.key === route.key)
         return item ? <RegistryDetailPage item={item} notice={notice} onCloseNotice={() => setNotice('')} onBack={() => go({ name: 'registry-list' })} onRequestApproval={() => requestApproval(item.key)} onRequestBom={isBomPending(item) ? () => requestBom(item.key) : undefined} pendingRequest={pendingRequestTypes(item.key).length > 0} sentRequest={item.lifecycle === 'PROPOSED' ? sentRequestOf('FEAT', item.key) : isBomPending(item) ? sentRequestOf('FEAT', item.key, 'BOM') : undefined} onEdit={() => go({ name: 'registry-edit', key: item.key })} onOpenLifecycle={() => go({ name: 'registry-lifecycle', key: item.key })} /> : null
@@ -1013,7 +1013,7 @@ function App() {
               baselineId: item.baselineId,
               registrant: registryItem?.registrant,
               registrantTeam: FEATURE_USER.team,
-              approver: registryItem?.approver,
+              approver: registryItem?.approver ?? DEFAULT_APPROVER,
             }}
             requestedAt={registryItem ? requestedOn('FEAT', registryItem.key) : undefined}
             onBack={() => go({ name: 'bom-lifecycle', baselineId: item.baselineId })}

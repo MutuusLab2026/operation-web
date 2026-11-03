@@ -115,7 +115,7 @@ export function FeatureApprovalReview({ item, history, requestedAt, gates, onOpe
         onSelectStage={setViewStage}
         history={history}
       >
-        <FeatureProperties feature={approvalFeatureOf(item)} open={propsOpen} onToggle={() => setPropsOpen((open) => !open)} />
+        <FeatureProperties feature={approvalFeatureOf(item)} bomPending={bom} open={propsOpen} onToggle={() => setPropsOpen((open) => !open)} />
       </ApprovalSummary>
 
       <section className="far-layout" aria-label={bom ? 'BOM 승인 검토' : 'Feature 승인 검토'}>

@@ -244,7 +244,7 @@ function PropRow({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-export function FeatureProperties({ feature, open, onToggle }: { feature: WorkspaceFeature; open: boolean; onToggle: () => void }) {
+export function FeatureProperties({ feature, open, onToggle, bomPending = false }: { feature: WorkspaceFeature; open: boolean; onToggle: () => void; bomPending?: boolean }) {
   const [tab, setTab] = useState<'SW' | 'HW'>('SW')
   const tags = feature.tags ?? []
   const controlPoints = feature.controlPoints ?? []
@@ -270,7 +270,7 @@ export function FeatureProperties({ feature, open, onToggle }: { feature: Worksp
                   {feature.baselineId?.startsWith('BL-')
                     ? <BomLink baselineId={feature.baselineId}>{feature.baselineId}</BomLink>
                     : feature.baselineId === '미발급'
-                      ? <span className="rg-baseline-pending">승인 대기</span>
+                      ? (bomPending ? <span className="rg-baseline-pending">승인 대기</span> : feature.baselineId)
                       : feature.baselineId || '-'}
                 </PropRow>
                 <PropRow label="Owner">{feature.owner || '-'}</PropRow>
@@ -1278,7 +1278,7 @@ export function LifecycleGateWorkspace({ feature, requestedAt, initialGateId, mo
           <dl className="lgw-hero-meta">
             <div>
               <dt>{mode === 'approval' ? '요청자' : '등록자'}</dt>
-              <dd>{feature.registrant || '-'}{feature.registrantTeam ? <span>{feature.registrantTeam}</span> : null}</dd>
+              <dd>{feature.registrant || '-'}</dd>
             </div>
             <div>
               <dt>{mode === 'approval' ? '요청일' : '등록일'}</dt>
