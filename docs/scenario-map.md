@@ -123,7 +123,7 @@ Operation Web 조작보다 주행 영상과 IVI 동기화가 중심인 Scene이�
 
 v0.7은 IVI 1대로 A와 B를 순차 시연하고, 차량에서 수집한 텔레메트리를 대시보드에서 비교하는 방식이다.
 
-Operation Web의 A/B Test 메뉴는 우리 화면(목록·등록·상세)으로 만들고, 저장과 실행은 Unleash 관리 API로 한다(운영자 결정, 2026-10-14. 시나리오 v0.8은 Unleash 관리 UI로 대체 시연을 전제로 하나, 화면을 플랫폼과 같은 모양으로 맞추기 위해 바꿈). 등록 화면은 시나리오 v0.81 Scene 1 Step 2의 입력(정책명, 대상 Feature, 대상 그룹, 조건 항목별 기준값, 대상군별 배분 비율, 적용 기간)만 받는다. 활성화는 등록과 분리해 상세 화면의 `정책 활성화`(v0.81 Scene 2 Step 1)로 하며, 활성화 시 RC카에는 이벤트를 보내지 않고 IVI dispatcher(`4176`)로 `ab` + ratio를 보낸다. dispatcher가 9대에 A/B를 배정해 동시에 출발시킨다(운영자 요청, 2026-10-20). 구버전 IVI는 2D·3D 두 서버 `a`·`b`로 fallback한다. Unleash가 꺼져 있으면 같은 동작의 시연용 데이터(Mock)로 진행한다. Unleash 원본 관리 화면은 `/ab-test/unleash`에 관리자 확인용으로 남겨 두고 상단 사용자 메뉴의 `설정`(`Unleash 관리 화면`)에서 연다(운영자 요청, 2026-10-15). Unleash와 주고받는 내용은 `docs/integration-contract.md`의 `A/B Test (Unleash)` 절에 있다.
+Operation Web의 A/B Test 메뉴는 우리 화면(목록·등록·상세)으로 만들고, 저장과 실행은 Unleash 관리 API로 한다(운영자 결정, 2026-10-14. 시나리오 v0.8은 Unleash 관리 UI로 대체 시연을 전제로 하나, 화면을 플랫폼과 같은 모양으로 맞추기 위해 바꿈). 등록 화면은 시나리오 v0.81 Scene 1 Step 2의 입력(정책명, 대상 Feature, 대상 그룹, 조건 항목별 기준값, 대상군별 배분 비율, 적용 기간)만 받는다. 활성화는 등록과 분리해 상세 화면의 `정책 활성화`(v0.81 Scene 2 Step 1)로 하며, 활성화 시 RC카에는 이벤트를 보내지 않고 IVI dispatcher(`4176`)로 `ab` + ratio를 보낸다. dispatcher가 9대에 A/B를 배정해 동시에 출발시킨다(운영자 요청, 2026-10-20). Unleash가 꺼져 있으면 같은 동작의 시연용 데이터(Mock)로 진행한다. Unleash 원본 관리 화면은 `/ab-test/unleash`에 관리자 확인용으로 남겨 두고 상단 사용자 메뉴의 `설정`(`Unleash 관리 화면`)에서 연다(운영자 요청, 2026-10-15). Unleash와 주고받는 내용은 `docs/integration-contract.md`의 `A/B Test (Unleash)` 절에 있다.
 
 ### Scene 1 A/B Test 정책 등록 (v0.81)
 
@@ -282,7 +282,7 @@ Operation Web의 A/B Test 메뉴는 우리 화면(목록·등록·상세)으로 
 - IVI 상품 활성화 결과를 Operation Web에 전달하는 방식
 - 이상 상태 발생 Trigger의 실행 주체와 전달 방식
 - Kill·Safe Default의 실제 차량 적용 결과를 Operation Web에 전달하는 방식
-- RC카 연동: 정책 배포 완료(`policy`)·Kill Switch 승인 요청 확인(`kill`)·데모 초기화(`reset`)에 연결해 구현했다(운영자 요청, `docs/integration-contract.md`). RC카 연결 상태가 `connected`가 아니면(꺼짐·확인 중·이벤트 실패·연결 안 됨) 정책 배포는 IVI B(3D) 서버에 `offer`, Kill Switch 요청은 B(3D) 서버에 `notification`을 직접 보내고, 디스플레이 화면은 미연동 시연으로 표시한다(운영자 요청, 2026-10-20). `fault`는 웹에서 연동하지 않기로 했다(운영자 결정). Figma에 없는 `Kill`·Safe Default 적용 단계(Scene 4)와의 연결은 정하지 않았다. 핫스팟 등 주소가 바뀌는 환경의 통신 설정과 발표 전 연결 확인 방식도 미정이다. RC카 디스플레이 화면(`display.html`, 정책·Kill 이벤트의 신호 전달 과정 표시)은 운영자 요청으로 별도 화면으로 만들었다. Jetson이 처리 중간 단계를 알려 주지 않아 중간 단계는 소요 시간에 맞춘 표시이며, 실제 단계별 진행 정보를 받을 방법은 RC카 담당자 확인이 필요하다. 실제 디스플레이 장치로 옮길 때의 전달 방식도 미정이다. 웹은 디스플레이 화면을 띄우지 않고(운영자 요청, 2026-10-19), 같은 브라우저에 `display.html`이 열려 있으면 진행 상황을 알린다
+- RC카 연동: 정책 배포 완료(`policy`)·Kill Switch 승인 요청 확인(`kill`)·데모 초기화(`reset`)에 연결해 구현했다(운영자 요청, `docs/integration-contract.md`). RC카 연결 상태가 `connected`가 아니면(꺼짐·확인 중·이벤트 실패·연결 안 됨) 정책 배포는 IVI dispatcher(`4176`)에 `offer`, Kill Switch 요청은 `notification`을 직접 보내고, 디스플레이 화면은 미연동 시연으로 표시한다(운영자 요청, 2026-10-20). `fault`는 웹에서 연동하지 않기로 했다(운영자 결정). Figma에 없는 `Kill`·Safe Default 적용 단계(Scene 4)와의 연결은 정하지 않았다. 핫스팟 등 주소가 바뀌는 환경의 통신 설정과 발표 전 연결 확인 방식도 미정이다. RC카 디스플레이 화면(`display.html`, 정책·Kill 이벤트의 신호 전달 과정 표시)은 운영자 요청으로 별도 화면으로 만들었다. Jetson이 처리 중간 단계를 알려 주지 않아 중간 단계는 소요 시간에 맞춘 표시이며, 실제 단계별 진행 정보를 받을 방법은 RC카 담당자 확인이 필요하다. 실제 디스플레이 장치로 옮길 때의 전달 방식도 미정이다. 웹은 디스플레이 화면을 띄우지 않고(운영자 요청, 2026-10-19), 같은 브라우저에 `display.html`이 열려 있으면 진행 상황을 알린다
 - 주행 영상 재생과 IVI 화면 동기화 방식
 - Figma Demo 섹션(2026-10-07)이 시나리오 v0.8과 달라지는 지점 전체 (위 "시나리오 v0.8과 달라지는 지점" 표). Figma의 승인 요청 흐름을 따를지 시나리오의 등록·적용·Kill 흐름을 따를지
 - Baseline 확정 승인의 반려 처리와 BOM 승인자 표시 (설계서: BOM 승인자는 정의 승인자와 분리. 현재는 `시연 Feature Baseline 확정`(사용자 메뉴의 시연용 백도어)으로 처리하며 BOM 승인자 화면은 없음), Feature 정의 승인 반려 처리. 시연 중 등록한 Feature는 APPROVED에서 멈추므로 RELEASED 기준 결과와 다르다
