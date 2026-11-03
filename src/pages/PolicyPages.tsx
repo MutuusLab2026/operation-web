@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { BomLink, Breadcrumb, KeyValue, MultiSelectFilter, Notice, Pager, SearchGlyph, StatusPill, TagChips } from '../components/ui'
 import { useBomNav } from '../bomNav'
-import type { Catalog } from '../domain/catalog'
+import type { Feature } from '../domain/catalog'
 import type { Policy } from '../domain/policy'
 import { CatalogFeatureCards } from './CatalogPages'
 
@@ -129,9 +129,9 @@ const PolicyFlagSwitch = ({ checked, disabled, label, onChange }: {
   </button>
 )
 
-export function PolicyDetailPage({ policy, catalog, deploying, notice, onCloseNotice, onBack, onRequestDeploy, onOpenCatalog, onToggleEnabled, onToggleFeature }: {
+export function PolicyDetailPage({ policy, features, deploying, notice, onCloseNotice, onBack, onRequestDeploy, onOpenCatalog, onToggleEnabled, onToggleFeature }: {
   policy: Policy
-  catalog: Catalog | undefined
+  features: Feature[] // 구성 Feature(대상 상품이 없으면 정책의 기본값)
   deploying: boolean
   notice: string
   onCloseNotice: () => void
@@ -229,11 +229,11 @@ export function PolicyDetailPage({ policy, catalog, deploying, notice, onCloseNo
                   </KeyValue>
                 </dl>
               </section>
-              {catalog && (
+              {features && (
                 <section className="fp-card pf-feature-flags">
                   <h2 className="fp-card-title">적용 Feature</h2>
                   <div className="pf-feature-list">
-                    {catalog.features.length ? catalog.features.map((feature) => {
+                    {features.length ? features.map((feature) => {
                       const baselineId = nav?.baselineOf(feature.id, feature.version)
                       return (
                         <div className="pf-feature-row" key={`${feature.id}-${feature.version}`}>
@@ -258,9 +258,7 @@ export function PolicyDetailPage({ policy, catalog, deploying, notice, onCloseNo
         )}
 
         {tab === '구성 Feature' && (
-          catalog
-            ? <CatalogFeatureCards title={`구성 Feature (${catalog.features.length})`} features={catalog.features} />
-            : <div className="fp-card" style={{ marginTop: 22 }}><div className="fp-empty">정책 대상 상품이 아직 등록되지 않았습니다. Catalog에서 상품을 등록하면 구성 Feature가 표시됩니다.</div></div>
+          <CatalogFeatureCards title={`구성 Feature (${features.length})`} features={features} />
         )}
 
       </div>

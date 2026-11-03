@@ -1,4 +1,4 @@
-import type { Catalog } from './catalog'
+import type { Catalog, Feature } from './catalog'
 
 // Figma Demo > Policy 기준(2026-10-13 재구성 시안). 상태 표기는 Figma 문구(`미배포`, `배포완료`)를 사용한다.
 export type PolicyDeployState = '미배포' | '배포완료'
@@ -19,6 +19,7 @@ export type Policy = {
   deployState: PolicyDeployState
   enabled: boolean
   featureFlags: Record<string, boolean>
+  defaultFeatures?: Feature[] // 대상 상품이 아직 없을 때 구성 Feature 기본값(시연에서 구성할 값)
   approver: string
   deployedAt: string
   catalogId: string

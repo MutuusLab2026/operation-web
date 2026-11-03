@@ -272,6 +272,11 @@ function App() {
 
   // 정책의 대상 Catalog는 Catalog ID로 찾는다. 시연 상품은 처음 등록할 때 정책에 적힌 CAT-00019를 받는다.
   const catalogOfPolicy = (policy: Policy) => catalogs.find((catalog) => catalog.id === policy.catalogId)
+  // 정책의 구성 Feature: 대상 상품이 있으면 그 상품의 구성, 아직 없으면 정책에 미리 둔 기본값(시연에서 구성할 값)
+  const featuresOfPolicy = (policy: Policy) => {
+    const catalog = catalogOfPolicy(policy)
+    return catalog ? withLiveCatalog(catalog).features : policy.defaultFeatures ?? []
+  }
   // Catalog의 구성 Feature 상태는 Registry의 현재 Lifecycle을 따른다. 상품을 다음 단계로 올릴 수 있는지는
   // 구성 Feature 중 가장 낮은 상태가 결정하므로, 화면에는 이 값을 반영한 Catalog를 넘긴다.
   const withLiveCatalog = (catalog: Catalog): Catalog => ({
@@ -825,14 +830,9 @@ function App() {
     const timer = window.setTimeout(() => {
       policyDeployTimersRef.current.delete(id)
       const target = policies.find((entry) => entry.id === id)
-      const targetCatalog = target ? catalogOfPolicy(target) : undefined
-      if (!targetCatalog) {
-        setDeployingPolicyIds((current) => current.filter((policyId) => policyId !== id))
-        setNotice(`${target?.name ?? id} 정책에 연결된 Catalog가 없어 배포하지 않았습니다.`)
-        return
-      }
+      // 상품이 아직 없어도 배포는 진행한다(구성 Feature는 정책의 기본값).
       // 배포 후 Flag는 꺼 둔다: 발표자가 직접 켜는 것을 보여 주고, RC카 이벤트도 Flag를 켤 때 보낸다.
-      const featureFlags = Object.fromEntries(targetCatalog.features.map((feature) => [feature.id, false]))
+      const featureFlags = Object.fromEntries((target ? featuresOfPolicy(target) : []).map((feature) => [feature.id, false]))
       setPolicies((current) => current.map((entry) => (entry.id === id ? { ...entry, deployState: '배포완료', enabled: false, featureFlags, approver: POLICY_APPROVER, deployedAt: todayText() } : entry)))
       setDeployingPolicyIds((current) => current.filter((policyId) => policyId !== id))
       setNotice('정책 배포가 완료되었습니다. Flag를 켜면 차량에 적용됩니다.')
@@ -843,8 +843,7 @@ function App() {
   // 정책 Flag는 배포 후에만 바꿀 수 있다. 끄면 적용 Feature의 Flag도 함께 끄고, 켜면 모두 켠다.
   const setPolicyEnabled = (id: string, enabled: boolean) => {
     const target = policies.find((entry) => entry.id === id)
-    const targetCatalog = target ? catalogOfPolicy(target) : undefined
-    const featureFlags = Object.fromEntries((targetCatalog?.features ?? []).map((feature) => [feature.id, enabled]))
+    const featureFlags = Object.fromEntries((target ? featuresOfPolicy(target) : []).map((feature) => [feature.id, enabled]))
     setPolicies((current) => current.map((entry) => (entry.id === id ? { ...entry, enabled, featureFlags } : entry)))
     if (enabled) sendSceneEvent('policy', `${target?.name ?? id} 정책 Flag를 활성화했습니다.`)
     else setNotice(`${target?.name ?? id} 정책 Flag를 비활성화했습니다.`)
@@ -857,7 +856,7 @@ function App() {
         : entry
     )))
     const target = policies.find((entry) => entry.id === policyId)
-    const featureName = target ? catalogOfPolicy(target)?.features.find((feature) => feature.id === featureId)?.name : undefined
+    const featureName = target ? featuresOfPolicy(target).find((feature) => feature.id === featureId)?.name : undefined
     if (enabled) sendSceneEvent('policy', `${featureName ?? featureId} Flag를 활성화했습니다.`)
     else setNotice(`${featureName ?? featureId} Flag를 비활성화했습니다.`)
   }
@@ -1082,7 +1081,7 @@ function App() {
           <PolicyDetailPage
             key={target.id}
             policy={withCatalogValues(target)}
-            catalog={targetCatalog ? withLiveCatalog(targetCatalog) : undefined}
+            features={featuresOfPolicy(target)}
             deploying={deployingPolicyIds.includes(target.id)}
             notice={notice}
             onCloseNotice={() => setNotice('')}
