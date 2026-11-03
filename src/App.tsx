@@ -25,7 +25,7 @@ import { CATALOG_OWNER, DEMO_CATALOG_ID, createEmptyCatalog, initialCatalogs } f
 import { createInitialKillSwitchState } from './mocks/killSwitchFixtures'
 import { nowMs, nowText, todayText, toDotDate } from './domain/demoClock'
 import { POLICY_APPROVER, createInitialPolicies } from './mocks/policyFixtures'
-import { DEMO_BASELINE_ID, DEMO_FEATURE_ID, DEMO_FEATURE_NAME, REGISTRANT, REGISTRY_APPROVER, createInitialRegistryItems, datasetFeatureIds, initialFeatureIds, registryScopeById } from './mocks/registryFixtures'
+import { DEMO_BASELINE_ID, DEMO_FEATURE_ID, DEMO_FEATURE_NAME, REGISTRY_APPROVER, createInitialRegistryItems, datasetFeatureIds, initialFeatureIds, registryScopeById } from './mocks/registryFixtures'
 import { BomDetailPage, BomListPage } from './pages/BomPages'
 import { CatalogApprovalView, CatalogWorkspacePage } from './pages/CatalogPages'
 import { CatalogLifecycleHistoryPage } from './components/CatalogLifecycleHistory'
@@ -60,7 +60,7 @@ import { fromPath, toPath, type Route } from './routes'
 const APPROVAL_LOADING_MS = 2500
 
 // 상품 등록 초안은 Owner를 로그인 사용자 팀 고정값으로 채운다.
-const newCatalogDraft = (): Catalog => ({ ...createEmptyCatalog(), owner: CATALOG_OWNER })
+const newCatalogDraft = (owner = CATALOG_OWNER): Catalog => ({ ...createEmptyCatalog(), owner })
 
 // 헤더 메뉴를 고르면 그 메뉴의 첫 화면으로 이동한다. (승인·감사는 목록이 첫 화면)
 const MENU_HOME: Record<MenuKey, Route> = {
@@ -272,6 +272,11 @@ function App() {
 
   // 정책의 대상 Catalog는 Catalog ID로 찾는다. 시연 상품은 처음 등록할 때 정책에 적힌 CAT-00019를 받는다.
   const catalogOfPolicy = (policy: Policy) => catalogs.find((catalog) => catalog.id === policy.catalogId)
+  // 정책의 구성 Feature: 대상 상품이 있으면 그 상품의 구성, 아직 없으면 정책에 미리 둔 기본값(시연에서 구성할 값)
+  const featuresOfPolicy = (policy: Policy) => {
+    const catalog = catalogOfPolicy(policy)
+    return catalog ? withLiveCatalog(catalog).features : policy.defaultFeatures ?? []
+  }
   // Catalog의 구성 Feature 상태는 Registry의 현재 Lifecycle을 따른다. 상품을 다음 단계로 올릴 수 있는지는
   // 구성 Feature 중 가장 낮은 상태가 결정하므로, 화면에는 이 값을 반영한 Catalog를 넘긴다.
   const withLiveCatalog = (catalog: Catalog): Catalog => ({
@@ -595,7 +600,7 @@ function App() {
       // 등록하면 PROPOSED로 시작한다. MY APPROVAL에서 정의 승인을 거치면 APPROVED가 되고, BOM 승인을 거치면 BOM ID가 발급된다.
       lifecycle: 'PROPOSED',
       baselineId: '미발급',
-      registrant: REGISTRANT,
+      registrant: PERSONA_BY_ROLE[role].name,
       approver: REGISTRY_APPROVER,
       registeredAt: toDotDate(todayText()),
       owner: draft.owner,
@@ -774,6 +779,7 @@ function App() {
       // 등록하면 PROPOSED로 시작한다. MY APPROVAL에서 승인하면 APPROVED(구성 승인), 상품 출시 승인을 거치면 RELEASED가 된다.
       lifecycle: NEW_CATALOG_LIFECYCLE,
       registeredAt: toDotDate(todayText()),
+      owner: PERSONA_BY_ROLE[role].team,
       // 등록 화면에 Tag 입력이 없어 구성 Feature의 Tag를 중복 없이 모아 상품 Tag로 쓴다(운영자 요청).
       tags: [...new Set(catalogDraft.features.flatMap((feature) => feature.tags))],
       features: [...catalogDraft.features],
@@ -825,14 +831,9 @@ function App() {
     const timer = window.setTimeout(() => {
       policyDeployTimersRef.current.delete(id)
       const target = policies.find((entry) => entry.id === id)
-      const targetCatalog = target ? catalogOfPolicy(target) : undefined
-      if (!targetCatalog) {
-        setDeployingPolicyIds((current) => current.filter((policyId) => policyId !== id))
-        setNotice(`${target?.name ?? id} 정책에 연결된 Catalog가 없어 배포하지 않았습니다.`)
-        return
-      }
+      // 상품이 아직 없어도 배포는 진행한다(구성 Feature는 정책의 기본값).
       // 배포 후 Flag는 꺼 둔다: 발표자가 직접 켜는 것을 보여 주고, RC카 이벤트도 Flag를 켤 때 보낸다.
-      const featureFlags = Object.fromEntries(targetCatalog.features.map((feature) => [feature.id, false]))
+      const featureFlags = Object.fromEntries((target ? featuresOfPolicy(target) : []).map((feature) => [feature.id, false]))
       setPolicies((current) => current.map((entry) => (entry.id === id ? { ...entry, deployState: '배포완료', enabled: false, featureFlags, approver: POLICY_APPROVER, deployedAt: todayText() } : entry)))
       setDeployingPolicyIds((current) => current.filter((policyId) => policyId !== id))
       setNotice('정책 배포가 완료되었습니다. Flag를 켜면 차량에 적용됩니다.')
@@ -843,8 +844,7 @@ function App() {
   // 정책 Flag는 배포 후에만 바꿀 수 있다. 끄면 적용 Feature의 Flag도 함께 끄고, 켜면 모두 켠다.
   const setPolicyEnabled = (id: string, enabled: boolean) => {
     const target = policies.find((entry) => entry.id === id)
-    const targetCatalog = target ? catalogOfPolicy(target) : undefined
-    const featureFlags = Object.fromEntries((targetCatalog?.features ?? []).map((feature) => [feature.id, enabled]))
+    const featureFlags = Object.fromEntries((target ? featuresOfPolicy(target) : []).map((feature) => [feature.id, enabled]))
     setPolicies((current) => current.map((entry) => (entry.id === id ? { ...entry, enabled, featureFlags } : entry)))
     if (enabled) sendSceneEvent('policy', `${target?.name ?? id} 정책 Flag를 활성화했습니다.`)
     else setNotice(`${target?.name ?? id} 정책 Flag를 비활성화했습니다.`)
@@ -857,7 +857,7 @@ function App() {
         : entry
     )))
     const target = policies.find((entry) => entry.id === policyId)
-    const featureName = target ? catalogOfPolicy(target)?.features.find((feature) => feature.id === featureId)?.name : undefined
+    const featureName = target ? featuresOfPolicy(target).find((feature) => feature.id === featureId)?.name : undefined
     if (enabled) sendSceneEvent('policy', `${featureName ?? featureId} Flag를 활성화했습니다.`)
     else setNotice(`${featureName ?? featureId} Flag를 비활성화했습니다.`)
   }
@@ -1031,7 +1031,7 @@ function App() {
             mode={route.name === 'catalog-register' ? 'register' : selected ? 'view' : 'empty'}
             registerForm={(
               <CatalogRegisterForm
-                draft={catalogDraft}
+                draft={{ ...catalogDraft, owner: PERSONA_BY_ROLE[role].team }}
                 extraFeatures={registryItems.filter((item) => item.version === '1.0.0' && isDemoFeature(item)).map(toFeature)}
                 onChange={setCatalogDraft}
                 onSubmit={submitCatalog}
@@ -1043,7 +1043,7 @@ function App() {
             notice={notice}
             onCloseNotice={() => setNotice('')}
             onSelect={(id) => go({ name: 'catalog-detail', id })}
-            onAdd={() => { setCatalogDraft(newCatalogDraft()); go({ name: 'catalog-register' }) }}
+            onAdd={() => { setCatalogDraft(newCatalogDraft(PERSONA_BY_ROLE[role].team)); go({ name: 'catalog-register' }) }}
             onRequestApproval={requestCatalogApproval}
             sentRequest={selected && selected.lifecycle === 'PROPOSED' ? sentRequestOf('CAT', selected.id) : undefined}
             onOpenPolicy={(id) => go({ name: 'policy-detail', id })}
@@ -1082,7 +1082,7 @@ function App() {
           <PolicyDetailPage
             key={target.id}
             policy={withCatalogValues(target)}
-            catalog={targetCatalog ? withLiveCatalog(targetCatalog) : undefined}
+            features={featuresOfPolicy(target)}
             deploying={deployingPolicyIds.includes(target.id)}
             notice={notice}
             onCloseNotice={() => setNotice('')}

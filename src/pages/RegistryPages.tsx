@@ -20,15 +20,15 @@ import { bomItems } from '../mocks/bomFixtures'
 import { swCandidates, upgPartName, vcCandidates } from '../mocks/figmaFixtures'
 import RequirementLinkPicker, { RequirementLinkSummary } from '../components/RequirementLinkPicker'
 import FeatureSearchSelect from '../components/FeatureSearchSelect'
-import { FEATURE_USER } from '../mocks/userFixtures'
+import { FEATURE_USER, PERSONA_BY_ROLE } from '../mocks/userFixtures'
 import InfoTooltip from '../components/InfoTooltip'
 import { REGISTRY_APPROVER, registryRelationTargets, registryScopeById, relationTargetVersion } from '../mocks/registryFixtures'
 
 const uniqueSorted = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b))
 const ASIL_OPTIONS = ['QM', 'A', 'B', 'C', 'D']
 const CONTROL_POINT_OPTIONS = ['Flag', 'Parameter', 'Signal', 'DTC']
-// Registry Feature 등록 화면의 Owner는 팀 고정값을 쓴다.
-const REGISTRY_OWNER = FEATURE_USER.team
+// Registry Feature 등록 화면의 Owner는 로그인한 계정의 팀이다(role이 없으면 Feature 작성자 팀).
+const registryOwnerOf = (role?: RoleKey) => (role ? PERSONA_BY_ROLE[role].team : FEATURE_USER.team)
 const featureTagOptions = uniqueSorted(bomItems.flatMap((item) => item.tags))
 // 의존 관계 대상 조회(적용 범위가 달라 후보에서 빠진 대상도 ID·명칭을 보여 주기 위해 쓴다).
 const relationTargetById = new Map(registryRelationTargets.map((feature) => [feature.id, feature]))
@@ -589,7 +589,7 @@ function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialD
   onSubmit: (draft: RegistryDraft) => void
 }) {
   // Owner는 로그인한 사용자의 소속 팀으로 고정한다.
-  const [draft, setDraft] = useState<RegistryDraft>(() => initialDraft ?? { ...createEmptyRegistryDraft(), owner: REGISTRY_OWNER })
+  const [draft, setDraft] = useState<RegistryDraft>(() => initialDraft ?? { ...createEmptyRegistryDraft(), owner: registryOwnerOf(role) })
   const [vcOpen, setVcOpen] = useState(false)
   const [swOpen, setSwOpen] = useState(false)
   const permissions = registryEditPermissions(lifecycle, role)
