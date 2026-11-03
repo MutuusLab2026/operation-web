@@ -25,7 +25,7 @@ import { CATALOG_OWNER, DEMO_CATALOG_ID, createEmptyCatalog, initialCatalogs } f
 import { createInitialKillSwitchState } from './mocks/killSwitchFixtures'
 import { nowMs, nowText, todayText, toDotDate } from './domain/demoClock'
 import { POLICY_APPROVER, createInitialPolicies } from './mocks/policyFixtures'
-import { DEMO_BASELINE_ID, DEMO_FEATURE_ID, DEMO_FEATURE_NAME, REGISTRANT, REGISTRY_APPROVER, createInitialRegistryItems, datasetFeatureIds, initialFeatureIds, registryScopeById } from './mocks/registryFixtures'
+import { DEMO_BASELINE_ID, DEMO_FEATURE_ID, DEMO_FEATURE_NAME, REGISTRY_APPROVER, createInitialRegistryItems, datasetFeatureIds, initialFeatureIds, registryScopeById } from './mocks/registryFixtures'
 import { BomDetailPage, BomListPage } from './pages/BomPages'
 import { CatalogApprovalView, CatalogWorkspacePage } from './pages/CatalogPages'
 import { CatalogLifecycleHistoryPage } from './components/CatalogLifecycleHistory'
@@ -60,7 +60,7 @@ import { fromPath, toPath, type Route } from './routes'
 const APPROVAL_LOADING_MS = 2500
 
 // 상품 등록 초안은 Owner를 로그인 사용자 팀 고정값으로 채운다.
-const newCatalogDraft = (): Catalog => ({ ...createEmptyCatalog(), owner: CATALOG_OWNER })
+const newCatalogDraft = (owner = CATALOG_OWNER): Catalog => ({ ...createEmptyCatalog(), owner })
 
 // 헤더 메뉴를 고르면 그 메뉴의 첫 화면으로 이동한다. (승인·감사는 목록이 첫 화면)
 const MENU_HOME: Record<MenuKey, Route> = {
@@ -600,7 +600,7 @@ function App() {
       // 등록하면 PROPOSED로 시작한다. MY APPROVAL에서 정의 승인을 거치면 APPROVED가 되고, BOM 승인을 거치면 BOM ID가 발급된다.
       lifecycle: 'PROPOSED',
       baselineId: '미발급',
-      registrant: REGISTRANT,
+      registrant: PERSONA_BY_ROLE[role].name,
       approver: REGISTRY_APPROVER,
       registeredAt: toDotDate(todayText()),
       owner: draft.owner,
@@ -779,6 +779,7 @@ function App() {
       // 등록하면 PROPOSED로 시작한다. MY APPROVAL에서 승인하면 APPROVED(구성 승인), 상품 출시 승인을 거치면 RELEASED가 된다.
       lifecycle: NEW_CATALOG_LIFECYCLE,
       registeredAt: toDotDate(todayText()),
+      owner: PERSONA_BY_ROLE[role].team,
       // 등록 화면에 Tag 입력이 없어 구성 Feature의 Tag를 중복 없이 모아 상품 Tag로 쓴다(운영자 요청).
       tags: [...new Set(catalogDraft.features.flatMap((feature) => feature.tags))],
       features: [...catalogDraft.features],
@@ -1030,7 +1031,7 @@ function App() {
             mode={route.name === 'catalog-register' ? 'register' : selected ? 'view' : 'empty'}
             registerForm={(
               <CatalogRegisterForm
-                draft={catalogDraft}
+                draft={{ ...catalogDraft, owner: PERSONA_BY_ROLE[role].team }}
                 extraFeatures={registryItems.filter((item) => item.version === '1.0.0' && isDemoFeature(item)).map(toFeature)}
                 onChange={setCatalogDraft}
                 onSubmit={submitCatalog}
@@ -1042,7 +1043,7 @@ function App() {
             notice={notice}
             onCloseNotice={() => setNotice('')}
             onSelect={(id) => go({ name: 'catalog-detail', id })}
-            onAdd={() => { setCatalogDraft(newCatalogDraft()); go({ name: 'catalog-register' }) }}
+            onAdd={() => { setCatalogDraft(newCatalogDraft(PERSONA_BY_ROLE[role].team)); go({ name: 'catalog-register' }) }}
             onRequestApproval={requestCatalogApproval}
             sentRequest={selected && selected.lifecycle === 'PROPOSED' ? sentRequestOf('CAT', selected.id) : undefined}
             onOpenPolicy={(id) => go({ name: 'policy-detail', id })}
