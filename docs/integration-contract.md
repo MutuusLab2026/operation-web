@@ -109,7 +109,7 @@ RC카 담당자가 전달한 규격이다. 값은 그대로 옮겼다.
 | (연결하지 않음) | `fault` | Operation Web에서는 연동하지 않는다(운영자 결정). 규격에는 있으나 웹이 보내지 않는다 |
 
 - RC카 호출이 실패하거나 응답이 없어도(15초 제한) 화면 시연은 그대로 진행하며, 안내 문구에는 성공·실패 모두 RC카 결과를 표시하지 않는다. 실패는 `RC카 연결됨` 배너가 사라지는 것으로 알 수 있고, `RC카 연결 설정`의 `연결 확인`으로 사유를 볼 수 있다.
-- RC카 연결 상태가 `connected`일 때만 RC카로 보낸다. 꺼짐·확인 중·이벤트 실패·연결 안 됨이면 정책 Flag 활성화는 IVI B(3D) 서버에 `offer`, Kill Switch 요청은 B(3D) 서버에 `notification`을 직접 보낸다(운영자 요청, 2026-10-20). 이때 RC카 디스플레이 화면(`display.html`)은 미연동 시연으로 표시한다. `reset`(데모 초기화)은 지금처럼 RC카에만 보낸다.
+- RC카 연결 상태가 `connected`일 때만 RC카로 보낸다. 꺼짐·확인 중·이벤트 실패·연결 안 됨이면 정책 Flag 활성화는 IVI dispatcher(`4176`)에 `offer`, Kill Switch 요청은 `notification`을 직접 보낸다(운영자 요청, 2026-10-20). 이때 RC카 디스플레이 화면(`display.html`)은 미연동 시연으로 표시한다. `reset`(데모 초기화)은 지금처럼 RC카에만 보낸다.
 - 연동은 **기본으로 꺼져 있다**(Mock, 네트워크 호출 없음). 켜고 주소를 바꾸는 방법은 두 가지이며, 설정한 값은 이 브라우저에 저장되어 다시 열어도 유지된다(데모 초기화로는 지워지지 않는다). 화면 왼쪽 아래의 `RC카 연결됨 · 주소` 배너는 연동을 켜 두는 것만으로는 뜨지 않고, **RC카가 실제로 동작할 때만** 표시된다. 서버가 응답하는 것만으로는 부족하고 `reset` 이벤트가 성공해야 한다. 연동을 켜거나 다시 닿을 때 `reset`을 한 번 보내 확인하고(LED를 모두 끈다), 이후 5초마다 같은 주소에 GET만 보내(이벤트 아님, 3초 안에 응답이 없으면 연결 안 됨) 서버가 살아 있는지 본다. 이벤트를 보낼 때마다 그 결과로 바로 갱신하며, 서버는 응답하나 이벤트가 실패(예: HTTP 502, 처리 중 409)하면 배너를 숨긴다. 이때 진행 중인 LED 동작을 끄지 않도록 `reset`을 자동으로 다시 보내지 않으며, 다음 이벤트가 성공하거나 `RC카 연결 설정`의 `연결 확인`이 성공하면 다시 표시한다. `reset` 확인은 연동을 켤 때와 응답이 없던 서버에 다시 닿을 때만 한 번 보낸다. 성공 응답의 `ack.targets`에서 장치별 ACK 문자열(`response='ACK PRODUCT_ON_FRONT'` 등)을 꺼내 RC카 디스플레이 화면(`display.html`)에 전달하며, 이 메시지 규격은 `src/display/protocol.ts`에 있다. 실제 Jetson은 GET에 404로 응답하며 서버가 응답하면 닿는 것으로 본다. 탭이 숨겨져 있는 동안은 확인을 쉬고 다시 보일 때 바로 확인한다.
   - 상단 사용자 메뉴의 `설정` `RC카 연결 설정`: Wi-Fi 환경이 달라졌을 때 Jetson 터미널에서 `hostname -I`로 IP를 확인해 입력하고 `완료`. `연결 확인`은 `reset`을 한 번 보내 응답을 확인하며, `연동 끄기`도 있다.
   - 주소 끝에 `?rc`(기본 주소) / `?rc=주소:포트` / `?rc=off`.
@@ -125,21 +125,21 @@ IVI 서버(`001_IVI/ivi-app-mock-trigger-3d-2026-10-14`)가 Jetson의 `http://19
 
 ## IVI 이벤트 (A/B Test·RC카 미연동)
 
-A/B 정책을 활성화하면 Operation Web은 IVI dispatcher 제어 포트(기본 `4176`)로 `ab`와 대상군 배분 비율(`ratio`)을 보낸다. dispatcher가 IVI 9대에 A/B를 배정하고 `start` + `view`를 동시에 보낸다. 이미 주행 중이면 먼저 reset한 뒤 새 비율로 다시 출발한다. 구버전 IVI 호환을 위해 `4174`/`4175`의 `a`/`b` 방식도 fallback으로 남긴다. RC카 연결이 `connected`가 아닐 때는 기능제어·Kill Switch 시나리오를 진행하는 B(3D) 서버에 정책 배포 `offer`, Kill Switch 요청 `notification`을 직접 보낸다. 구현: `src/adapters/iviTriggerAdapter.ts`.
+A/B 정책을 활성화하면 Operation Web은 IVI dispatcher 단일 포트(기본 `4176`)로 `ab`와 대상군 배분 비율(`ratio`)을 보낸다. dispatcher가 IVI 9대에 A/B를 배정하고 `start` + `view`를 동시에 보낸다. 이미 주행 중이면 먼저 reset한 뒤 새 비율로 다시 출발한다. RC카 연결이 `connected`가 아닐 때는 같은 dispatcher에 정책 배포 `offer`, Kill Switch 요청 `notification`을 직접 보낸다. 구현: `src/adapters/iviTriggerAdapter.ts`.
 
 | 항목 | 값 |
 | --- | --- |
-| 주소 | A/B: 같은 호스트의 dispatcher 제어 포트 `4176`(`http://<IVI>:4176/mock/trigger`). `offer`·`notification`: B(3D) `4175`. IVI 주소는 `RC카 연결 설정`의 `IVI A(2D) 서버 주소`(또는 웹 주소 끝 `?ivi=IP[:포트]`)에서 host를 가져온다. 브라우저에 저장 |
-| 방식·본문 | `POST`, `Content-Type: application/json`, `{"event":"ab","ratio":{"a":70,"b":30}}` (ratio는 퍼센트, 합 100). 구버전 fallback은 `{"event":"a"}` / `{"event":"b"}` |
-| 보내는 시점 | `ab`: A/B 정책 상세의 `정책 활성화`(RC카에는 보내지 않음)<br>`offer`: Policy 상세의 정책 Flag(또는 Feature별 Flag)를 켤 때(배포 완료만으로는 보내지 않음, 운영자 요청 2026-11-02) RC카 연결이 `connected`가 아닐 때 B 서버로<br>`notification`: Kill Switch 상세의 `Kill Switch 요청` 확인 시 RC카 연결이 `connected`가 아닐 때 B 서버로 |
+| 주소 | 기능제어와 A/B 모두 dispatcher 단일 포트 `4176`(`http://<IVI>:4176/mock/trigger`). IVI 주소는 `RC카 연결 설정`의 `IVI Dispatcher 주소`(또는 웹 주소 끝 `?ivi=IP[:포트]`)에서 가져오며 브라우저에 저장 |
+| 방식·본문 | `POST`, `Content-Type: application/json`. A/B는 `{"event":"ab","ratio":{"a":70,"b":30}}`(ratio는 퍼센트, 합 100), 기능제어는 `{"event":"offer"}` 또는 `{"event":"notification"}` |
+| 보내는 시점 | `ab`: A/B 정책 상세의 `정책 활성화`(RC카에는 보내지 않음)<br>`offer`: Policy 상세의 정책 Flag(또는 Feature별 Flag)를 켤 때(배포 완료만으로는 보내지 않음, 운영자 요청 2026-11-02) RC카 연결이 `connected`가 아닐 때<br>`notification`: Kill Switch 상세의 `Kill Switch 요청` 확인 시 RC카 연결이 `connected`가 아닐 때 |
 | 응답 | 성공 `200`, `delivered`/`failed`/`results`. `ratio` 오류·`ab` 미지원은 `400`, 화면 상태가 맞지 않으면 `409`, 일부 화면 실패는 `502` |
-| IVI 동작 | dispatcher가 9대에 A/B를 배정하고 A는 2D, B는 3D로 **동시에** 출발한다. 이미 주행 중이면 먼저 reset한다. 50/50 → 5/4, 70/30 → 6/3, 0/100 → 0/9. `reset`은 다시 2D. 구버전은 `a`/`b` entry로 fallback |
+| IVI 동작 | dispatcher가 9대에 A/B를 배정하고 A는 2D, B는 3D로 **동시에** 출발한다. 이미 주행 중이면 먼저 reset한다. 50/50 → 5/4, 70/30 → 6/3, 0/100 → 0/9. `reset`은 다시 2D |
 | 조건 | IVI dispatcher와 화면 서버가 켜져 있고 브라우저에서 그 주소로 닿을 것 |
 
 - 브라우저가 직접 보내므로 Operation Web을 다른 서버(예: 사내 프록시 주소)에서 열어도 요청은 발표 PC의 127.0.0.1로 간다.
 - 다른 출처 요청이라 IVI 서버가 CORS를 허용해야 한다. dispatcher 제어 포트(`4176`)와 `/mock/trigger`·`/health`에 CORS(사설망 접근 포함)를 허용한다.
 - Operation Web을 `https://`(예: 사내 프록시 주소)로 열면 브라우저가 `http://<IP>` 요청을 막을 수 있다(`127.0.0.1`은 허용).
-- `ab`가 `400`/`404`/`405`이거나 제어 포트에 닿지 않으면 기존 `a`/`b` entry로 fallback한다. 실패해도 웹 시연은 그대로 진행하고 브라우저 콘솔에만 `[IVI] A/B 비율 전달 실패`를 남긴다.
+- `ab` 요청이 실패해도 웹 시연은 그대로 진행하고 브라우저 콘솔에만 `[IVI] A/B 비율 전달 실패`를 남긴다.
 - IVI 9대는 사용자 9명이 아니라 화면 9개다. `ratio`는 화면 A/B 대수의 **시각적 근사**이며, 50/50은 5/4, 70/30은 6/3처럼 9대 단위로 반올림된다. Unleash의 사용자별 Variant 평가를 IVI에 그대로 전달하는 연동은 범위 밖이다.
 - Unleash가 꺼져 있어도 Web의 Mock A/B 정책 weight를 그대로 사용하므로 `ab` 비율 전송은 동작한다.
 
@@ -161,7 +161,7 @@ A/B Test 화면은 Unleash(로컬 Docker, `unleash/docker-compose.yml`, Unleash 
 | 활성화 / 비활성화 | `production` 환경 켜기 / 끄기 |
 
 - Unleash가 응답하지 않으면 같은 동작을 하는 Mock으로 진행한다. 미연결 안내 배지는 표시하지 않으며 Mock은 데모 초기화로 비워진다.
-- 정책을 활성화하면(등록과 함께 또는 상세의 `정책 활성화`) RC카에는 이벤트를 보내지 않고 IVI dispatcher(`4176`)로 `ab` + ratio를 보낸다. dispatcher가 9대에 A/B를 배정해 동시에 출발시키고, 구버전은 `a`/`b` entry로 fallback한다.
+- 정책을 활성화하면(등록과 함께 또는 상세의 `정책 활성화`) RC카에는 이벤트를 보내지 않고 IVI dispatcher(`4176`)로 `ab` + ratio를 보낸다. dispatcher가 9대에 A/B를 배정해 동시에 출발시킨다.
 - 차량(IVI)이 Unleash에서 Variant를 받아 화면을 바꾸는 연동(SDK·Frontend API, 클라이언트 토큰)은 이 저장소 범위가 아니며 정하지 않았다.
 
 ## ALM 요구사항 연결 (화면만, 2026-10-19)
