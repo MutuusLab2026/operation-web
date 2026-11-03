@@ -125,13 +125,13 @@ IVI 서버(`001_IVI/ivi-app-mock-trigger-3d-2026-10-14`)가 Jetson의 `http://19
 
 ## IVI 이벤트 (A/B Test·RC카 미연동)
 
-A/B 정책을 활성화하면 Operation Web은 IVI dispatcher 단일 포트(기본 `4176`)로 `ab`와 대상군 배분 비율(`ratio`)을 보낸다. dispatcher가 IVI 9대에 A/B를 배정하고 `start` + `view`를 동시에 보낸다. 이미 주행 중이면 먼저 reset한 뒤 새 비율로 다시 출발한다. RC카 연결이 `connected`가 아닐 때는 같은 dispatcher에 정책 배포 `offer`, Kill Switch 요청 `notification`을 직접 보낸다. 구현: `src/adapters/iviTriggerAdapter.ts`.
+A/B 정책을 활성화하면 Operation Web은 IVI dispatcher 단일 포트(기본 `4176`)로 `ab`와 대상군 배분 비율(`ratio`)을 보낸다. dispatcher가 IVI 9대에 A/B를 배정하고 `start` + `view`를 동시에 보낸다. 이미 주행 중이면 먼저 reset한 뒤 새 비율로 다시 출발한다. RC카 연결이 `connected`가 아닐 때는 같은 dispatcher에 정책 Flag 활성화 `offer`, Kill Switch 요청 `notification`을 직접 보낸다. 정책(또는 Feature) Flag를 끄면 RC카 연결과 상관없이 `deactivate`와 끈 정책 이름(`policyName`)을 보낸다. 구현: `src/adapters/iviTriggerAdapter.ts`.
 
 | 항목 | 값 |
 | --- | --- |
 | 주소 | 기능제어와 A/B 모두 dispatcher 단일 포트 `4176`(`http://<IVI>:4176/mock/trigger`). IVI 주소는 `RC카 연결 설정`의 `IVI Dispatcher 주소`(또는 웹 주소 끝 `?ivi=IP[:포트]`)에서 가져오며 브라우저에 저장 |
-| 방식·본문 | `POST`, `Content-Type: application/json`. A/B는 `{"event":"ab","ratio":{"a":70,"b":30}}`(ratio는 퍼센트, 합 100), 기능제어는 `{"event":"offer"}` 또는 `{"event":"notification"}` |
-| 보내는 시점 | `ab`: A/B 정책 상세의 `정책 활성화`(RC카에는 보내지 않음)<br>`offer`: Policy 상세의 정책 Flag(또는 Feature별 Flag)를 켤 때(배포 완료만으로는 보내지 않음, 운영자 요청 2026-11-02) RC카 연결이 `connected`가 아닐 때<br>`notification`: Kill Switch 상세의 `Kill Switch 요청` 확인 시 RC카 연결이 `connected`가 아닐 때 |
+| 방식·본문 | `POST`, `Content-Type: application/json`. A/B는 `{"event":"ab","ratio":{"a":70,"b":30}}`(ratio는 퍼센트, 합 100), 기능제어는 `{"event":"offer"}`, `{"event":"notification"}` 또는 `{"event":"deactivate","policyName":"<끈 정책 이름>"}`(`policyName`은 선택, 문자열 120자 이하) |
+| 보내는 시점 | `ab`: A/B 정책 상세의 `정책 활성화`(RC카에는 보내지 않음)<br>`offer`: Policy 상세의 정책 Flag(또는 Feature별 Flag)를 켤 때(배포 완료만으로는 보내지 않음, 운영자 요청 2026-11-02) RC카 연결이 `connected`가 아닐 때<br>`notification`: Kill Switch 상세의 `Kill Switch 요청` 확인 시 RC카 연결이 `connected`가 아닐 때<br>`deactivate`: Policy 상세에서 배포완료 정책 Flag 또는 Feature Flag를 끌 때. RC카 계약이 없어 RC카 연결과 상관없이 항상 IVI로 보낸다. `policyName`은 끈 정책의 이름이며, Feature Flag 하나를 끈 경우에도 그 Feature가 속한 정책 이름을 보낸다. `policyName`은 IVI 화면에 나오지 않고 기록용으로만 남는다(IVI `/health`의 `policyName`). 기능제어 화면이 활성화 화면(`active`)일 때만 받아 전체 화면 중앙에 `Beginner Care Pass가 해제되었습니다` 배너(꺼진 기능 3개와 `확인`)를 띄운다. 배너는 자동으로 닫히지 않으며, IVI에서 `확인`을 누르거나 `reset`이 와야 닫히고 초기 화면으로 돌아간다. 다른 상태면 `409`(실패는 콘솔 경고만) |
 | 응답 | 성공 `200`, `delivered`/`failed`/`results`. `ratio` 오류·`ab` 미지원은 `400`, 화면 상태가 맞지 않으면 `409`, 일부 화면 실패는 `502` |
 | IVI 동작 | dispatcher가 9대에 A/B를 배정하고 A는 2D, B는 3D로 **동시에** 출발한다. 이미 주행 중이면 먼저 reset한다. 50/50 → 5/4, 70/30 → 6/3, 0/100 → 0/9. `reset`은 다시 2D |
 | 조건 | IVI dispatcher와 화면 서버가 켜져 있고 브라우저에서 그 주소로 닿을 것 |

@@ -841,13 +841,28 @@ function App() {
     policyDeployTimersRef.current.set(id, timer)
   }
 
+  // 정책(또는 그 Feature Flag)을 끄면 기능제어 화면(p1)에 비활성화를 알린다(`deactivate`).
+  // RC카에는 이 이벤트의 계약이 없으므로 RC카 연결 여부와 상관없이 IVI dispatcher(4176)로 직접 보낸다.
+  // IVI는 활성화 화면(`active`)에서만 받고 그 밖에는 409로 거절한다. 실패해도 웹 시연은 계속한다.
+  // IVI는 전체 화면 중앙에 "Beginner Care Pass가 해제되었습니다" 배너를 띄우고, 확인을 누르거나 reset이 와야
+  // 닫혀 초기 화면으로 간다. 끈 정책의 이름을 `policyName`으로 함께 보내지만 화면에는 나오지 않고 기록용으로만
+  // 남는다(IVI `/health`). Feature Flag 하나를 끈 경우에도 그 Feature가 속한 정책 이름을 보낸다.
+  const sendIviDeactivate = (policyName?: string) => {
+    void sendIviEvent('deactivate', { policyName }).then((result) => {
+      if (!result.ok) console.warn(`[IVI] deactivate 이벤트 실패: ${result.message}`)
+    })
+  }
+
   // 정책 Flag는 배포 후에만 바꿀 수 있다. 끄면 적용 Feature의 Flag도 함께 끄고, 켜면 모두 켠다.
   const setPolicyEnabled = (id: string, enabled: boolean) => {
     const target = policies.find((entry) => entry.id === id)
     const featureFlags = Object.fromEntries((target ? featuresOfPolicy(target) : []).map((feature) => [feature.id, enabled]))
     setPolicies((current) => current.map((entry) => (entry.id === id ? { ...entry, enabled, featureFlags } : entry)))
     if (enabled) sendSceneEvent('policy', `${target?.name ?? id} 정책 Flag를 활성화했습니다.`)
-    else setNotice(`${target?.name ?? id} 정책 Flag를 비활성화했습니다.`)
+    else {
+      setNotice(`${target?.name ?? id} 정책 Flag를 비활성화했습니다.`)
+      sendIviDeactivate(target?.name)
+    }
   }
 
   const setPolicyFeatureEnabled = (policyId: string, featureId: string, enabled: boolean) => {
@@ -859,7 +874,10 @@ function App() {
     const target = policies.find((entry) => entry.id === policyId)
     const featureName = target ? featuresOfPolicy(target).find((feature) => feature.id === featureId)?.name : undefined
     if (enabled) sendSceneEvent('policy', `${featureName ?? featureId} Flag를 활성화했습니다.`)
-    else setNotice(`${featureName ?? featureId} Flag를 비활성화했습니다.`)
+    else {
+      setNotice(`${featureName ?? featureId} Flag를 비활성화했습니다.`)
+      sendIviDeactivate(target?.name)
+    }
   }
 
   // 상세 화면의 확인 팝업에서 `확인`을 누르면 요청 상태로 바꾸고 상세 화면에 머문다(진행 현황이 `담당자 검토`로 넘어감).
