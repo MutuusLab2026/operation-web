@@ -1,5 +1,6 @@
 import type { ApprovalResultView } from '../domain/approvalResult'
 import { REGISTRANT, REGISTRY_APPROVER } from './registryFixtures'
+import { PRODUCT_USER } from './userFixtures'
 import { registryDatasetRows } from './registryDataset'
 
 // `승인 이력 보기` 팝업의 시연용 과거 이력. 데이터셋 v0.81에는 승인 이력이 없어 PROPOSED가 아닌 모든 Feature Version에 규칙으로 만들어 둔다.
@@ -55,3 +56,25 @@ export const APPROVAL_HISTORY_FIXTURES: Record<string, ApprovalResultView[]> = O
     return [[key, buildHistory(rejected, REJECTION_REASONS[index % REJECTION_REASONS.length], approved, bom, released)]]
   }),
 )
+
+// 상품(Catalog)의 시연용 과거 이력: PROPOSED가 아니면 APPROVED 승인, RELEASED 이후면 RELEASED 승인(고객 출시 승인)을 둔다.
+// 상품 순서(index)만으로 날짜를 정해 같은 입력에 같은 결과가 나온다.
+export const catalogApprovalHistoryOf = (lifecycle: string, index: number): ApprovalResultView[] => {
+  if (lifecycle === 'PROPOSED') return []
+  const day = index % 14
+  const catalogEntry = (title: string, [requestedAt, decidedAt]: Span): ApprovalResultView => ({
+    type: 'LIFECYCLE',
+    title,
+    requester: PRODUCT_USER.name,
+    requestedAt,
+    approver: REGISTRY_APPROVER,
+    decidedAt,
+    result: 'APPROVED',
+    reason: '',
+  })
+  const released = ['RELEASED', 'DEPRECATED', 'RETIRED'].includes(lifecycle)
+  return [
+    ...(released ? [catalogEntry('RELEASED 승인', [stamp(day + 3, 10, 30), stamp(day + 4, 11, 0)])] : []),
+    catalogEntry('APPROVED 승인', [stamp(day, 10, 0), stamp(day, 14, 20)]),
+  ]
+}

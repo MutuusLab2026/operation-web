@@ -202,20 +202,30 @@ const basisTextOf = (items: GateBasisItem[]) =>
 
 const toneOf = (result: string): GateTone => {
   if (result === 'PASS') return 'pass'
-  if (result === '검토 중' || result === 'CONDITIONAL' || result === 'FAIL') return 'warning'
+  if (result === 'FAIL') return 'warning'
   return 'pending'
 }
 
 // 판정 근거 확인 책임 역할은 화면에서 `~책임자`로 통일해 보인다(데이터셋 값은 사양서 표기 그대로 둔다).
 export const displayJudgeRole = (role: string) => role.replace(/승인자$/, '책임자')
 
-const viewOf = (record: GateRecord, source: GateSource): GateView => ({
-  ...record,
-  judgeRole: displayJudgeRole(record.judgeRole),
-  checks: GATE_CHECKS[record.gateId] ?? [],
-  source,
-  tone: toneOf(record.result),
-})
+// 데이터셋의 `검토 중`(CONDITIONAL)은 웹에서 쓰지 않는다: 판정 전(`예정`, 화면 표기 `미판정`)과 같게 다룬다.
+const normalizeResult = (record: GateRecord): GateRecord => (
+  record.result === '검토 중' || record.inputResult === 'CONDITIONAL'
+    ? { ...record, result: '예정', inputResult: 'PENDING', transitionNote: record.transitionNote.replace('검토 중', '미판정') }
+    : record
+)
+
+const viewOf = (rawRecord: GateRecord, source: GateSource): GateView => {
+  const record = normalizeResult(rawRecord)
+  return {
+    ...record,
+    judgeRole: displayJudgeRole(record.judgeRole),
+    checks: GATE_CHECKS[record.gateId] ?? [],
+    source,
+    tone: toneOf(record.result),
+  }
+}
 
 const isDemoFeature = (featureId: string, version: string) =>
   featureId === DEMO_FEATURE_ID && version === DEMO_FEATURE_VERSION

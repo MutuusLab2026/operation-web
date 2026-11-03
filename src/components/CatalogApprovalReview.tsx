@@ -5,9 +5,81 @@ import { useBomNav } from '../bomNav'
 import { CATALOG_COMPOSABLE_FEATURE_STATES, getFeatureRelationIssues, trialPeriodLabel, type Catalog, type LifecycleState } from '../domain/catalog'
 import { PRODUCT_USER } from '../mocks/userFixtures'
 import { ApprovalDecisionPanel, RejectConfirmModal } from './ApprovalDecision'
+import type { ApprovalResultView } from '../domain/approvalResult'
 import { ApprovalSummary } from './ApprovalSummary'
 
 export type CatalogApprovalFeature = { id: string; name: string; state: string }
+
+// 구성 Feature 검증 표의 한 줄(승인 상세와 Lifecycle history가 같이 쓴다)
+export type CatalogFeatureRow = { id: string; version: string; state: string; bomId: string; issues: string[] }
+
+export function CatalogFeatureValidationCard({ rows }: { rows: CatalogFeatureRow[] }) {
+  return (
+    <section className="car-validation-card" aria-labelledby="car-composition-title">
+      <h3 className="car-card-title" id="car-composition-title">구성 Feature 검증</h3>
+      <div className="car-table-wrap">
+        <table className="car-feature-table">
+          <thead>
+            <tr>
+              <th scope="col">BOM ID</th>
+              <th scope="col">Feature ID</th>
+              <th scope="col">Version</th>
+              <th scope="col">Lifecycle</th>
+              <th scope="col">의존관계 검증</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 ? (
+              <tr>
+                <td className="car-table-empty" colSpan={5}>구성 Feature가 없습니다.</td>
+              </tr>
+            ) : rows.map(({ id, version, state, issues, bomId }) => (
+              <tr key={`${id}-${version}`}>
+                <td><BomLink baselineId={bomId === '-' ? undefined : bomId}>{bomId}</BomLink></td>
+                <td>{id}</td>
+                <td>{version || '-'}</td>
+                <td className="car-lifecycle">{state || '-'}</td>
+                <td>
+                  <span className={statusClass(issues.length === 0)}>
+                    {issues.length === 0 ? '통과' : '확인 필요'}
+                  </span>
+                  {issues.map((note, index) => (
+                    <span className="car-relation-note" key={`${note}-${index}`}>{note}</span>
+                  ))}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
+}
+
+export function CatalogConditionsCard({ featureCount, relationOk, stage, stageNote }: { featureCount: number; relationOk: boolean; stage: string; stageNote?: string }) {
+  return (
+    <section className="car-side-card" aria-labelledby="car-conditions-title">
+      <h3 className="car-side-title" id="car-conditions-title">Lifecycle 전이 조건</h3>
+      <dl className="car-condition-list">
+        <div className="car-condition-row">
+          <dt className="car-condition-label">구성 Feature</dt>
+          <dd className="car-condition-count">{featureCount}건</dd>
+        </div>
+        <div className="car-condition-row">
+          <dt className="car-condition-label">의존관계 검증</dt>
+          <dd className={statusClass(relationOk)}>{relationOk ? '통과' : '확인'}</dd>
+        </div>
+        <div className="car-condition-row car-condition-row--stage">
+          <dt className="car-condition-label">진행 가능 단계</dt>
+          <dd className="car-condition-stage">
+            {stage}
+            {stageNote && <span className="car-condition-note">{stageNote}</span>}
+          </dd>
+        </div>
+      </dl>
+    </section>
+  )
+}
 
 const statusClass = (pass: boolean) => `car-status ${pass ? 'car-status-pass' : 'car-status-warn'}`
 
@@ -64,8 +136,9 @@ export function CatalogApprovalProperties({ catalog, open, onToggle }: { catalog
   )
 }
 
-export function CatalogApprovalReview({ catalog, requestedAt, features, onOpenDetail, onApprove, onReject }: {
+export function CatalogApprovalReview({ catalog, history, requestedAt, features, onOpenDetail, onApprove, onReject }: {
   catalog: Catalog
+  history?: ApprovalResultView[]
   requestedAt?: string
   features: CatalogApprovalFeature[]
   onOpenDetail?: () => void
@@ -139,6 +212,7 @@ export function CatalogApprovalReview({ catalog, requestedAt, features, onOpenDe
         requestedAt={requestedAt}
         current={catalog.lifecycle}
         target={proposed ? 'APPROVED' : undefined}
+        history={history}
       >
         <CatalogApprovalProperties catalog={catalog} open={propsOpen} onToggle={() => setPropsOpen((open) => !open)} />
       </ApprovalSummary>
@@ -150,45 +224,7 @@ export function CatalogApprovalReview({ catalog, requestedAt, features, onOpenDe
             <p className="car-subtitle">구성 Feature와 의존관계 검증 결과를 확인한 후 Lifecycle을 변경하세요</p>
           </header>
 
-          <section className="car-validation-card" aria-labelledby="car-composition-title">
-            <h3 className="car-card-title" id="car-composition-title">구성 검증</h3>
-            <div className="car-table-wrap">
-              <table className="car-feature-table">
-                <caption className="car-table-caption">구성 Feature {featureRows.length}건</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">BOM ID</th>
-                    <th scope="col">Feature ID</th>
-                    <th scope="col">Version</th>
-                    <th scope="col">Lifecycle</th>
-                    <th scope="col">의존관계 검증</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {featureRows.length === 0 ? (
-                    <tr>
-                      <td className="car-table-empty" colSpan={5}>구성 Feature가 없습니다.</td>
-                    </tr>
-                  ) : featureRows.map(({ feature, state, issues, bomId }) => (
-                    <tr key={`${feature.id}-${feature.version}`}>
-                      <td><BomLink baselineId={bomId ?? undefined}>{bomId ?? '-'}</BomLink></td>
-                      <td>{feature.id}</td>
-                      <td>{feature.version || '-'}</td>
-                      <td>{state || '-'}</td>
-                      <td>
-                        <span className={statusClass(issues.length === 0)}>
-                          {issues.length === 0 ? '통과' : '확인 필요'}
-                        </span>
-                        {issues.map((note, index) => (
-                          <span className="car-relation-note" key={`${note}-${index}`}>{note}</span>
-                        ))}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
+          <CatalogFeatureValidationCard rows={featureRows.map(({ feature, state, issues, bomId }) => ({ id: feature.id, version: feature.version, state, issues, bomId }))} />
 
           {onOpenDetail && (
             <div className="car-detail-footer">
@@ -200,26 +236,7 @@ export function CatalogApprovalReview({ catalog, requestedAt, features, onOpenDe
         </div>
 
         <aside className="car-sidebar" aria-label="Lifecycle 승인 조건과 변경">
-          <section className="car-side-card" aria-labelledby="car-conditions-title">
-            <h3 className="car-side-title" id="car-conditions-title">Lifecycle 변경 조건</h3>
-            <dl className="car-condition-list">
-              <div className="car-condition-row">
-                <dt className="car-condition-label">구성 Feature</dt>
-                <dd className="car-condition-count">{features.length}건</dd>
-              </div>
-              <div className="car-condition-row">
-                <dt className="car-condition-label">의존관계 검증</dt>
-                <dd className={statusClass(relationOk)}>{relationOk ? '통과' : '확인'}</dd>
-              </div>
-              <div className="car-condition-row car-condition-row--stage">
-                <dt className="car-condition-label">진행 가능 단계</dt>
-                <dd className="car-condition-stage">
-                  {stage}
-                  {stageReason && <span className="car-condition-note">{stageReason}</span>}
-                </dd>
-              </div>
-            </dl>
-          </section>
+          <CatalogConditionsCard featureCount={features.length} relationOk={relationOk} stage={stage} stageNote={stageReason} />
 
           <section className="car-side-card" aria-labelledby="car-approved-title">
             <h3 className="car-side-title" id="car-approved-title">APPROVED 변경</h3>

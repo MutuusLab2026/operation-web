@@ -201,3 +201,6 @@
     display: none;
   }
 }
+
+/* 비밀번호 칸: type=password 대신 글자만 가린다(브라우저 비밀번호 관리자 경고 방지) */
+.lg-field input.lg-secret { -webkit-text-security: disc; }

@@ -11,7 +11,6 @@ import {
   NEW_CATALOG_LIFECYCLE,
   NEW_CATALOG_VERSION,
   catalogFullName,
-  effectiveCatalogLifecycle,
   getNextCatalogId,
   type Catalog,
   type Feature,
@@ -34,7 +33,7 @@ import { KillSwitchDetailPage, KillSwitchMainPage } from './pages/KillSwitchPage
 import { PolicyDetailPage, PolicyListPage } from './pages/PolicyPages'
 import { RegistryDetailPage, RegistryEditPage, RegistryListPage, RegistryRegisterPage } from './pages/RegistryPages'
 import type { ApprovalResultView } from './domain/approvalResult'
-import { APPROVAL_HISTORY_FIXTURES } from './mocks/approvalHistoryFixtures'
+import { APPROVAL_HISTORY_FIXTURES, catalogApprovalHistoryOf } from './mocks/approvalHistoryFixtures'
 import { BomNavProvider, type BomNav } from './bomNav'
 import { CatalogRegisterForm } from './pages/CatalogRegisterPage'
 import { UnleashConsolePage } from './pages/UnleashConsolePage'
@@ -285,12 +284,13 @@ function App() {
     }),
   })
   // 정책의 Catalog 정보: 대상 상품이 있으면 그 상품의 현재 값, 없으면(시연 상품 등록 전) 정책에 적힌 기본값을 보여 준다.
+  // 단, Lifecycle은 상품의 실제 상태와 관계없이 RELEASED로 보인다(임시 처리, 미결정 사항 참고).
   const withCatalogValues = (policy: Policy): Policy => {
     const catalog = catalogOfPolicy(policy)
     return catalog
       ? (() => {
         const liveCatalog = withLiveCatalog(catalog)
-        return { ...policy, catalogName: liveCatalog.name, catalogVersion: liveCatalog.version, owner: liveCatalog.owner, tags: liveCatalog.tags, lifecycle: effectiveCatalogLifecycle(liveCatalog), validFrom: liveCatalog.validFrom, validTo: liveCatalog.validTo, segments: policySegmentsForCatalog(liveCatalog) }
+        return { ...policy, catalogName: liveCatalog.name, catalogVersion: liveCatalog.version, owner: liveCatalog.owner, tags: liveCatalog.tags, lifecycle: 'RELEASED', validFrom: liveCatalog.validFrom, validTo: liveCatalog.validTo, segments: policySegmentsForCatalog(liveCatalog) }
       })()
       : policy
   }
@@ -517,20 +517,24 @@ function App() {
     return { type, by: by.name, date: entry.date.replace(/-/g, '.') }
   }
   // Registry 상세의 `승인 이력` 표: 보낸 요청(정의 승인·BOM 등록)마다 요청자·승인자·처리 결과를 보인다.
-  const approvalResultsOf = (key: string): ApprovalResultView[] => (['LIFECYCLE', 'BOM'] as const).flatMap((type): ApprovalResultView[] => {
-    const entry = requested.find((candidate) => candidate.kind === 'FEAT' && candidate.key === key && (candidate.type ?? 'LIFECYCLE') === type)
+  const approvalResultsOf = (key: string, kind: 'FEAT' | 'CAT' = 'FEAT'): ApprovalResultView[] => (['LIFECYCLE', 'BOM'] as const).flatMap((type): ApprovalResultView[] => {
+    const entry = requested.find((candidate) => candidate.kind === kind && candidate.key === key && (candidate.type ?? 'LIFECYCLE') === type)
     if (!entry) {
-      // 시연 중 보낸 요청이 없으면 시연용 과거 이력(FEAT-00001)을 보인다.
+      // 시연 중 보낸 요청이 없으면 시연용 과거 이력을 보인다.
+      if (kind === 'CAT') {
+        const index = catalogs.findIndex((item) => item.id === key)
+        return index < 0 ? [] : catalogApprovalHistoryOf(catalogs[index].lifecycle, index).filter((row) => row.type === type)
+      }
       const target = registryItems.find((item) => item.key === key)
       return (target ? APPROVAL_HISTORY_FIXTURES[`${target.featureId}@${target.version}`] ?? [] : []).filter((row) => row.type === type)
     }
     const when = (at: number | undefined, date: string) => (at ? nowText(new Date(at)) : date)
-    const approved = approvedInDemo.find((record) => record.kind === 'FEAT' && record.key === key && (record.type ?? 'LIFECYCLE') === type && record.result !== 'REJECTED')
+    const approved = approvedInDemo.find((record) => record.kind === kind && record.key === key && (record.type ?? 'LIFECYCLE') === type && record.result !== 'REJECTED')
     const decided = entry.decision ? { result: 'REJECTED' as const, reason: entry.decision.reason, at: entry.decision.at, date: entry.decision.date } : approved ? { result: 'APPROVED' as const, reason: approved.reason ?? '', at: approved.at, date: approved.date } : undefined
     return [{
       type,
       title: type === 'BOM' ? 'BOM 승인' : 'APPROVED 승인',
-      requester: (entry.requester ? PERSONA_BY_ROLE[entry.requester] : FEATURE_USER).name,
+      requester: (entry.requester ? PERSONA_BY_ROLE[entry.requester] : kind === 'CAT' ? PRODUCT_USER : FEATURE_USER).name,
       requestedAt: when(entry.at, entry.date),
       approver: PERSONA_BY_ROLE.approver.name,
       decidedAt: decided ? when(decided.at, decided.date) : '',
@@ -827,10 +831,11 @@ function App() {
         setNotice(`${target?.name ?? id} 정책에 연결된 Catalog가 없어 배포하지 않았습니다.`)
         return
       }
-      const featureFlags = Object.fromEntries(targetCatalog.features.map((feature) => [feature.id, true]))
-      setPolicies((current) => current.map((entry) => (entry.id === id ? { ...entry, deployState: '배포완료', enabled: true, featureFlags, approver: POLICY_APPROVER, deployedAt: todayText() } : entry)))
+      // 배포 후 Flag는 꺼 둔다: 발표자가 직접 켜는 것을 보여 주고, RC카 이벤트도 Flag를 켤 때 보낸다.
+      const featureFlags = Object.fromEntries(targetCatalog.features.map((feature) => [feature.id, false]))
+      setPolicies((current) => current.map((entry) => (entry.id === id ? { ...entry, deployState: '배포완료', enabled: false, featureFlags, approver: POLICY_APPROVER, deployedAt: todayText() } : entry)))
       setDeployingPolicyIds((current) => current.filter((policyId) => policyId !== id))
-      sendSceneEvent('policy', '정책 배포가 완료되었습니다.')
+      setNotice('정책 배포가 완료되었습니다. Flag를 켜면 차량에 적용됩니다.')
     }, 800)
     policyDeployTimersRef.current.set(id, timer)
   }
@@ -917,7 +922,7 @@ function App() {
   const renderPage = () => {
     switch (route.name) {
       case 'registry-list':
-        return <RegistryListPage items={registryItems} notice={notice} onCloseNotice={() => setNotice('')} onOpen={(key) => go({ name: 'registry-detail', key })} onRegister={() => go({ name: 'registry-register' })} />
+        return <RegistryListPage items={registryItems} notice={notice} onCloseNotice={() => setNotice('')} onOpen={(key) => go({ name: 'registry-detail', key })} onRegister={() => go({ name: 'registry-register' })} canRegister={role !== 'variant'} />
       case 'registry-detail': {
         const item = registryItems.find((entry) => entry.key === route.key)
         return item ? <RegistryDetailPage item={item} notice={notice} onCloseNotice={() => setNotice('')} onBack={() => go({ name: 'registry-list' })} onRequestApproval={() => requestApproval(item.key)} onRequestBom={isBomPending(item) ? () => requestBom(item.key) : undefined} pendingRequest={pendingRequestTypes(item.key).length > 0} sentRequest={item.lifecycle === 'PROPOSED' ? sentRequestOf('FEAT', item.key) : isBomPending(item) ? sentRequestOf('FEAT', item.key, 'BOM') : undefined} onEdit={() => go({ name: 'registry-edit', key: item.key })} onOpenLifecycle={() => go({ name: 'registry-lifecycle', key: item.key })} /> : null
@@ -1008,7 +1013,7 @@ function App() {
               baselineId: item.baselineId,
               registrant: registryItem?.registrant,
               registrantTeam: FEATURE_USER.team,
-              approver: registryItem?.approver,
+              approver: registryItem?.approver ?? DEFAULT_APPROVER,
             }}
             requestedAt={registryItem ? requestedOn('FEAT', registryItem.key) : undefined}
             onBack={() => go({ name: 'bom-lifecycle', baselineId: item.baselineId })}
@@ -1057,6 +1062,7 @@ function App() {
           <CatalogLifecycleHistoryPage
             key={catalog.id}
             catalog={withLiveCatalog(catalog)}
+            history={approvalResultsOf(catalog.id, 'CAT')}
             approvedAt={approvedAt}
             releasedAt={catalog.releasedAt}
             origin={fromApproval ? 'approval' : 'catalog'}
@@ -1159,7 +1165,7 @@ function App() {
         const back = () => go({ name: 'my-approval' })
         return catalog ? (
           <CatalogApprovalView notice={notice} onCloseNotice={() => setNotice('')} onBack={back}
-            panel={<CatalogApprovalPanel catalog={catalog} requestedAt={requestedOn('CAT', catalog.id)} featureState={currentFeatureState} onOpenDetail={() => go({ name: 'catalog-lifecycle', id: catalog.id, from: 'approval' })} onApprove={(reason) => approveCatalogFromMyApproval(catalog.id, reason)} onReject={(reason) => rejectCatalogFromMyApproval(catalog.id, reason)} />} />
+            panel={<CatalogApprovalPanel catalog={catalog} history={approvalResultsOf(catalog.id, 'CAT')} requestedAt={requestedOn('CAT', catalog.id)} featureState={currentFeatureState} onOpenDetail={() => go({ name: 'catalog-lifecycle', id: catalog.id, from: 'approval' })} onApprove={(reason) => approveCatalogFromMyApproval(catalog.id, reason)} onReject={(reason) => rejectCatalogFromMyApproval(catalog.id, reason)} />} />
         ) : null
       }
     }

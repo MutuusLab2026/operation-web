@@ -12,8 +12,8 @@ const DEMO_POLICY_ID = 'PL-00025'
 // 정책 배포 승인자(데이터셋에 없어 별도 시연용 값으로 둔다. 운영자 요청 2026-10-19)
 export const POLICY_APPROVER = '박지원 책임연구원'
 
-// 정책명은 정책의 성격(대상·배포 방식)을 쓴다. 상품명은 목록의 상품명 열과 상세 제목 아래에 따로 보이므로 되풀이하지 않는다.
-const policyNameFor = (catalog: Catalog) => (catalog.salesType === '체험' ? `${catalog.country} 체험 대상 한정` : `${catalog.country} 전체 배포`)
+// 정책명은 `국가 + 배포 비율`이다(전체는 `100% 배포`, 단계 배포는 `단계 배포 30%`). 상품명은 목록의 상품명 열과 상세 제목 아래에 따로 보이므로 되풀이하지 않고, 체험 여부도 상품명 꼬리표로 드러난다.
+const policyNameFor = (catalog: Catalog) => `${catalog.country} 100% 배포`
 
 const featureFlagsFor = (catalog: Catalog, enabled: boolean) => (
   enabled ? Object.fromEntries(catalog.features.map((feature) => [feature.id, true])) : {}
@@ -46,7 +46,7 @@ const fromCatalog = (catalog: Catalog, index: number): Policy => {
 export const createInitialPolicies = (): Policy[] => {
   const demo: Policy = {
     id: DEMO_POLICY_ID,
-    name: 'KR 체험 대상 한정',
+    name: 'KR 100% 배포',
     deployState: '미배포',
     enabled: false,
     featureFlags: {},

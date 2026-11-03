@@ -115,7 +115,7 @@ export function FeatureApprovalReview({ item, history, requestedAt, gates, onOpe
         onSelectStage={setViewStage}
         history={history}
       >
-        <FeatureProperties feature={approvalFeatureOf(item)} open={propsOpen} onToggle={() => setPropsOpen((open) => !open)} />
+        <FeatureProperties feature={approvalFeatureOf(item)} bomPending={bom} open={propsOpen} onToggle={() => setPropsOpen((open) => !open)} />
       </ApprovalSummary>
 
       <section className="far-layout" aria-label={bom ? 'BOM 승인 검토' : 'Feature 승인 검토'}>
@@ -136,7 +136,7 @@ export function FeatureApprovalReview({ item, history, requestedAt, gates, onOpe
           {shownGates.map((gate) => {
             // 판정 전 Gate는 요청일을 판정일처럼 보여 주지 않고 `예정`으로 표시한다.
             const unjudged = gate.result === '예정'
-            const judgedAt = unjudged ? '예정' : formatGateDate(gate.judgedAt || requestedAt || '')
+            const judgedAt = unjudged ? '미판정' : formatGateDate(gate.judgedAt || requestedAt || '')
             const basisItems = gate.basisItems ?? []
             const metaText = [judgedAt === '-' ? '' : judgedAt, gate.judgeRole].filter(Boolean).join(' · ')
 
@@ -173,7 +173,7 @@ export function FeatureApprovalReview({ item, history, requestedAt, gates, onOpe
 
                 {onOpenGateDetail && (
                   <footer className="far-gate__footer">
-                    <button type="button" className="far-gate__detail" disabled={unjudged} title={unjudged ? '아직 도달하지 않은 Gate입니다.' : undefined} onClick={() => onOpenGateDetail(gate.gateId)}>
+                    <button type="button" className="far-gate__detail" onClick={() => onOpenGateDetail(gate.gateId)}>
                       Gate 상세 보기 <span aria-hidden="true">→</span>
                     </button>
                   </footer>

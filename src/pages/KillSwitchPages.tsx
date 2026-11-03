@@ -307,7 +307,8 @@ export function KillSwitchDetailPage({ item, featureOf, featureApprover, feature
                 <KeyValue label="BOM ID"><BomLink baselineId={feature?.baselineId}>{feature?.baselineId ?? '-'}</BomLink></KeyValue>
                 <KeyValue label="Owner">{feature?.owner ?? '-'}</KeyValue>
                 <KeyValue label="Tag"><TagChips tags={feature?.tags ?? []} /></KeyValue>
-                <KeyValue label="Lifecycle">{feature?.lifecycle ?? '-'}</KeyValue>
+                {/* 표기만 RELEASED로 보인다(임시 처리, docs/scenario-map.md 미결정 사항) */}
+                <KeyValue label="Lifecycle">RELEASED</KeyValue>
                 <KeyValue label="승인자">{featureApprover}</KeyValue>
                 <KeyValue label="ASIL">{feature?.asil ?? '-'}</KeyValue>
               </dl>

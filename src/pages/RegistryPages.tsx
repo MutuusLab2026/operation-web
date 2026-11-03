@@ -37,12 +37,13 @@ const relationTargetById = new Map(registryRelationTargets.map((feature) => [fea
 const REGISTRY_PAGE_SIZE = 15
 const REGISTRY_LIFECYCLES = ['PROPOSED', 'APPROVED', 'DEVELOPING', 'VERIFIED', 'RELEASED', 'DEPRECATED', 'RETIRED']
 
-export function RegistryListPage({ items, notice, onCloseNotice, onOpen, onRegister }: {
+export function RegistryListPage({ items, notice, onCloseNotice, onOpen, onRegister, canRegister = true }: {
   items: RegistryItem[]
   notice: string
   onCloseNotice: () => void
   onOpen: (key: string) => void
   onRegister: () => void
+  canRegister?: boolean // 차량 사양 담당자(이사양)는 Feature를 등록할 수 없다
 }) {
   const [query, setQuery] = useState('')
   const [owners, setOwners] = useState<string[]>([])
@@ -110,7 +111,7 @@ export function RegistryListPage({ items, notice, onCloseNotice, onOpen, onRegis
         <section className="fp-table-card">
           <div className="head">
             <h2>Feature Registry</h2>
-            <button type="button" className="fp-btn dark" onClick={onRegister}>Feature 등록</button>
+            <button type="button" className="fp-btn dark" disabled={!canRegister} title={canRegister ? undefined : '허용되지 않는 접근 권한입니다.'} onClick={onRegister}>Feature 등록</button>
           </div>
           <Notice message={notice} onClose={onCloseNotice} />
           <table className="fp-table reg">
@@ -200,7 +201,7 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
               {item.baselineId.startsWith('BL-')
                 ? <BomLink baselineId={item.baselineId}>{item.baselineId}</BomLink>
                 : item.baselineId === '미발급'
-                  ? <span className="rg-baseline-pending">승인 대기</span>
+                  ? (sentRequest?.type === 'BOM' ? <span className="rg-baseline-pending">승인 대기</span> : item.baselineId)
                   : item.baselineId || '-'}
             </KeyValue>
             <KeyValue label="Owner">{item.owner}</KeyValue>

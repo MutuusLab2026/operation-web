@@ -184,7 +184,7 @@ export function BomDetailPage({ item, onBack, onOpenLifecycle }: { item: BomItem
         )}
       </section>
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 22 }}>
-        <button type="button" className="fp-btn light lg" disabled title="Feature 버전 변경 동작은 Figma에 정의되어 있지 않습니다.">Feature 버전 변경</button>
+        <button type="button" className="fp-btn light lg" disabled>Feature 버전 변경</button>
       </div>
     </main>
   )

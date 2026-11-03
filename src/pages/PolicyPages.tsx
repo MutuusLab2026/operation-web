@@ -171,7 +171,7 @@ export function PolicyDetailPage({ policy, catalog, deploying, notice, onCloseNo
                 </dl>
                 <div style={{ borderTop: '1px solid #edf1f7', marginTop: 24, paddingTop: 28 }}>
                   {deployed ? (
-                    <button type="button" className="fp-btn muted block" disabled title="정책 배포 중단 요청 동작은 Figma에 정의되어 있지 않습니다.">정책 배포 중단 요청</button>
+                    <button type="button" className="fp-btn muted block" disabled>정책 배포 중단 요청</button>
                   ) : (
                     <button type="button" className="fp-btn primary block" disabled={deploying} onClick={onRequestDeploy}>{deploying ? '정책 배포 승인 요청 중…' : '정책 배포 승인 요청'}</button>
                   )}

@@ -2,6 +2,7 @@ import type { ApprovalResultView } from '../domain/approvalResult'
 import { useState } from 'react'
 import { Breadcrumb } from './ui'
 import { FEATURE_USER } from '../mocks/userFixtures'
+import { DEFAULT_APPROVER } from '../mocks/figmaFixtures'
 import {
   GATE_STAGE_LABELS,
   buildLifecycleHistory,
@@ -78,7 +79,7 @@ export function FeatureLifecycleHistoryPage({ feature, history, requestedAt, ori
     ...feature,
     baselineId: (feature as WorkspaceFeature).baselineId ?? (origin === 'bom' ? feature.key : undefined),
     registrantTeam: (feature as WorkspaceFeature).registrantTeam ?? FEATURE_USER.team,
-    approver: (feature as WorkspaceFeature).approver ?? FEATURE_USER.team,
+    approver: (feature as WorkspaceFeature).approver ?? DEFAULT_APPROVER,
   }
 
   return (
@@ -166,7 +167,7 @@ export function FeatureLifecycleHistoryPage({ feature, history, requestedAt, ori
 
                     {onOpenGateDetail && (
                       <footer className="far-gate__footer">
-                        <button type="button" className="far-gate__detail" disabled={pending} title={pending ? '아직 도달하지 않은 Gate입니다.' : undefined} onClick={() => onOpenGateDetail(gate.gateId)}>
+                        <button type="button" className="far-gate__detail" onClick={() => onOpenGateDetail(gate.gateId)}>
                           Gate 상세 보기 <span aria-hidden="true">→</span>
                         </button>
                       </footer>

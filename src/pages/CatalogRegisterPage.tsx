@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { DatePicker, Modal, Notice, Pager, SearchGlyph, TagChips } from '../components/ui'
 import {
-  catalogFullName,
   catalogNameSuffix,
+  stripCatalogNameSuffix,
   isSalesConditionComplete,
   SALES_TYPE_OPTIONS,
   BILLING_CYCLES,
@@ -208,7 +208,8 @@ export function CatalogRegisterForm({ draft, extraFeatures, onChange, onSubmit }
   // 상품명 꼬리표: 조건을 모두 고르면 칩으로, 고르는 중이면 점선 안내 칩으로 보인다.
   const nameSuffix = catalogNameSuffix(draft)
   const ghostSuffix = draft.salesType === '구독' ? '[○○ 구독]' : draft.salesType === '체험' ? '[n일 체험]' : ''
-  const ready = Boolean(draft.name.trim() && draft.owner && draft.description.trim() && draft.country && draft.vehicleModel && draft.trim && draft.catalogType && draft.validFrom && draft.validTo && !dateInvalid && isSalesConditionComplete(draft) && draft.features.length && !blocking)
+  // `[구매]`처럼 꼬리표만 적은 이름은 꼬리표를 뗀 뒤 비므로 이름이 없는 것으로 본다.
+  const ready = Boolean(stripCatalogNameSuffix(draft.name) && draft.owner && draft.description.trim() && draft.country && draft.vehicleModel && draft.trim && draft.catalogType && draft.validFrom && draft.validTo && !dateInvalid && isSalesConditionComplete(draft) && draft.features.length && !blocking)
 
   // 패키지는 Feature 2개 이상, 단일 상품은 1개. 맞지 않으면 안내하고, 그대로 등록하면 연결 수에 맞춰 유형이 바뀐다.
   const featureCount = draft.features.length
@@ -243,7 +244,6 @@ export function CatalogRegisterForm({ draft, extraFeatures, onChange, onSubmit }
                 ? <span className="cr-name-suffix" title="상품 유형에 따라 자동으로 붙습니다">{nameSuffix}</span>
                 : ghostSuffix && <span className="cr-name-suffix ghost" title="상품 유형을 모두 고르면 자동으로 붙습니다">{ghostSuffix}</span>}
             </div>
-            {nameSuffix && draft.name.trim() && <p className="cr-name-preview">등록명 <b>{catalogFullName(draft.name, draft)}</b></p>}
           </div>
           <div className="lab is-required">Owner</div>
           <div className="ctl"><input className="fp-input" disabled value={draft.owner || CATALOG_OWNER} aria-label="Owner" /></div>

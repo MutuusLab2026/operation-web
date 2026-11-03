@@ -53,7 +53,7 @@ export const setIviEndpoint = (next: string) => {
 }
 export const useIviEndpoint = () => useSyncExternalStore(subscribe, () => endpoint)
 
-// offer·notification: RC카가 연결된 상태가 아닐 때 정책 배포·Kill Switch 요청을 IVI에 직접 보낼 때.
+// offer·notification: RC카가 연결된 상태가 아닐 때 정책 Flag 활성화·Kill Switch 요청을 IVI에 직접 보낼 때.
 // 두 이벤트는 dispatcher가 기능제어 화면(p1)으로 전달한다.
 export type IviEvent = 'offer' | 'notification'
 export type IviResult = { ok: true } | { ok: false; status?: number; message: string }

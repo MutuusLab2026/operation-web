@@ -228,8 +228,9 @@ export function ApprovalPanel({ item, history, requester, requestedAt, onApprove
 
 // Catalog 승인하기(상품 구성 승인, 승인자 시점). Catalog는 9 Gate를 다시 판정하지 않고, 선택한 구성 Feature의 상태로 구성 가능 여부를 확인한다
 // (Control Plane 사양서 v0.2: 신규 구성에는 APPROVED~RELEASED Feature Version만 선택). 고객 출시 승인(RELEASED)은 별도 승인이라 여기서 하지 않는다.
-export function CatalogApprovalPanel({ catalog, requestedAt, featureState, onOpenDetail, onApprove, onReject }: {
+export function CatalogApprovalPanel({ catalog, history, requestedAt, featureState, onOpenDetail, onApprove, onReject }: {
   catalog: Catalog
+  history?: ApprovalResultView[]
   requestedAt?: string // 승인 요청을 보낸 날
   featureState: (featureId: string, fallback: string) => string // 구성 Feature의 현재 Lifecycle(시연 중 승인 반영)
   onOpenDetail?: () => void
@@ -244,6 +245,7 @@ export function CatalogApprovalPanel({ catalog, requestedAt, featureState, onOpe
     <section className="ma-approve ma-review-plain">
       <CatalogApprovalReview
         catalog={catalog}
+        history={history}
         requestedAt={requestedAt}
         features={features}
         onOpenDetail={onOpenDetail}
