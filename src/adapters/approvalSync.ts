@@ -31,7 +31,8 @@ export type ApprovalRequestKey = { kind: 'FEAT' | 'CAT'; key: string; date: stri
 
 // 시연 중 승인한 건: Feature는 Registry 키, Catalog는 Catalog ID. type이 없으면 Lifecycle 승인, 'BOM'은 BOM 등록 승인
 // result가 없으면 승인, 'REJECTED'는 반려. reason은 승인 사유(선택) 또는 반려 사유
-export type ApprovedInDemo = { kind: 'FEAT' | 'CAT'; key: string; date: string; at?: number; type?: 'LIFECYCLE' | 'BOM'; result?: 'APPROVED' | 'REJECTED'; reason?: string }
+// requester·requestedAt·requestedDate: 이 처리를 받은 승인 요청의 요청자·요청 시각·요청일. 같은 건을 다시 요청해도 `승인 이력` 표에 처리마다 한 줄씩 남기려고 처리 시점에 함께 적는다.
+export type ApprovedInDemo = { kind: 'FEAT' | 'CAT'; key: string; date: string; at?: number; type?: 'LIFECYCLE' | 'BOM'; result?: 'APPROVED' | 'REJECTED'; reason?: string; requester?: RoleKey; requestedAt?: number; requestedDate?: string }
 
 type ApprovalMessage = { type: 'need' } | { type: 'snapshot'; snapshot: ApprovalSnapshot }
 

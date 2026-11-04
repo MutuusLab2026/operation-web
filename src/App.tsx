@@ -38,7 +38,6 @@ import { BomNavProvider, type BomNav } from './bomNav'
 import { CatalogRegisterForm } from './pages/CatalogRegisterPage'
 import { UnleashConsolePage } from './pages/UnleashConsolePage'
 import { ApprovalPanel, BomApprovalView, CatalogApprovalPanel, MyApprovalPage } from './pages/MyApprovalPage'
-import { AuditHistoryPage } from './pages/AuditHistoryPage'
 import { FeatureLifecycleHistoryPage } from './components/FeatureLifecycleHistoryPage'
 import type { GateFeature } from './components/GateRecordPanel'
 import { LifecycleGateWorkspace } from './components/LifecycleGateWorkspace'
@@ -521,32 +520,57 @@ function App() {
     const by = entry.requester ? PERSONA_BY_ROLE[entry.requester] : kind === 'CAT' ? PRODUCT_USER : FEATURE_USER
     return { type, by: by.name, date: entry.date.replace(/-/g, '.') }
   }
+  // 처리(승인·반려)하는 순간의 열린 요청 정보. 처리 기록에 함께 남겨 다시 요청해도 지난 요청이 이력에 남는다.
+  const requestInfoOf = (kind: 'FEAT' | 'CAT', key: string, type: 'LIFECYCLE' | 'BOM') => {
+    const entry = requested.find((candidate) => candidate.kind === kind && candidate.key === key && (candidate.type ?? 'LIFECYCLE') === type && !candidate.decision)
+    return entry ? { requester: entry.requester, requestedAt: entry.at, requestedDate: entry.date } : {}
+  }
   // Registry 상세의 `승인 이력` 표: 보낸 요청(정의 승인·BOM 등록)마다 요청자·승인자·처리 결과를 보인다.
-  const approvalResultsOf = (key: string, kind: 'FEAT' | 'CAT' = 'FEAT'): ApprovalResultView[] => (['LIFECYCLE', 'BOM'] as const).flatMap((type): ApprovalResultView[] => {
-    const entry = requested.find((candidate) => candidate.kind === kind && candidate.key === key && (candidate.type ?? 'LIFECYCLE') === type)
-    if (!entry) {
-      // 시연 중 보낸 요청이 없으면 시연용 과거 이력을 보인다.
-      if (kind === 'CAT') {
-        const index = catalogs.findIndex((item) => item.id === key)
-        return index < 0 ? [] : catalogApprovalHistoryOf(catalogs[index].lifecycle, index).filter((row) => row.type === type)
+  const approvalResultsOf = (key: string, kind: 'FEAT' | 'CAT' = 'FEAT'): ApprovalResultView[] => {
+    type Row = { sort: number; row: ApprovalResultView }
+    const timeText = (at: number | undefined, date: string) => (at ? nowText(new Date(at)) : date)
+    const sortOf = (at: number | undefined, date: string) => at ?? (Date.parse(date) || 0)
+    const nameOf = (role?: RoleKey) => (role ? PERSONA_BY_ROLE[role] : kind === 'CAT' ? PRODUCT_USER : FEATURE_USER).name
+    const rows = (['LIFECYCLE', 'BOM'] as const).flatMap((type): Row[] => {
+      const entry = requested.find((candidate) => candidate.kind === kind && candidate.key === key && (candidate.type ?? 'LIFECYCLE') === type)
+      const records = approvedInDemo.filter((record) => record.kind === kind && record.key === key && (record.type ?? 'LIFECYCLE') === type)
+      if (!entry && !records.length) {
+        // 시연 중 보낸 요청이 없으면 시연용 과거 이력을 보인다.
+        const past = (() => {
+          if (kind === 'CAT') {
+            const index = catalogs.findIndex((item) => item.id === key)
+            return index < 0 ? [] : catalogApprovalHistoryOf(catalogs[index].lifecycle, index)
+          }
+          const target = registryItems.find((item) => item.key === key)
+          return target ? APPROVAL_HISTORY_FIXTURES[`${target.featureId}@${target.version}`] ?? [] : []
+        })().filter((row) => row.type === type)
+        return past.map((row, index) => ({ sort: -index, row }))
       }
-      const target = registryItems.find((item) => item.key === key)
-      return (target ? APPROVAL_HISTORY_FIXTURES[`${target.featureId}@${target.version}`] ?? [] : []).filter((row) => row.type === type)
-    }
-    const when = (at: number | undefined, date: string) => (at ? nowText(new Date(at)) : date)
-    const approved = approvedInDemo.find((record) => record.kind === kind && record.key === key && (record.type ?? 'LIFECYCLE') === type && record.result !== 'REJECTED')
-    const decided = entry.decision ? { result: 'REJECTED' as const, reason: entry.decision.reason, at: entry.decision.at, date: entry.decision.date } : approved ? { result: 'APPROVED' as const, reason: approved.reason ?? '', at: approved.at, date: approved.date } : undefined
-    return [{
-      type,
-      title: type === 'BOM' ? 'BOM 승인' : 'APPROVED 승인',
-      requester: (entry.requester ? PERSONA_BY_ROLE[entry.requester] : kind === 'CAT' ? PRODUCT_USER : FEATURE_USER).name,
-      requestedAt: when(entry.at, entry.date),
-      approver: PERSONA_BY_ROLE.approver.name,
-      decidedAt: decided ? when(decided.at, decided.date) : '',
-      result: decided?.result ?? 'PENDING',
-      reason: decided?.reason ?? '',
-    }]
-  }).sort((left, right) => right.requestedAt.localeCompare(left.requestedAt))
+      const title = type === 'BOM' ? 'BOM 승인' : 'APPROVED 승인'
+      // 처리(승인·반려)한 요청은 처리마다 한 줄씩 남긴다. 반려 뒤 다시 요청해 승인해도 반려 줄은 그대로다.
+      const decided: Row[] = records.map((record) => ({
+        sort: sortOf(record.requestedAt, record.requestedDate ?? record.date),
+        row: {
+          type,
+          title,
+          requester: nameOf(record.requester),
+          requestedAt: timeText(record.requestedAt, record.requestedDate ?? record.date),
+          approver: PERSONA_BY_ROLE.approver.name,
+          decidedAt: timeText(record.at, record.date),
+          result: record.result === 'REJECTED' ? 'REJECTED' : 'APPROVED',
+          reason: record.reason ?? '',
+        },
+      }))
+      // 아직 처리하지 않은 현재 요청은 승인 대기 줄이다.
+      const open = entry && !entry.decision && !records.some((record) => record.result !== 'REJECTED' && (entry.at === undefined || record.requestedAt === undefined || record.requestedAt === entry.at))
+      if (!entry || !open) return decided
+      return [...decided, {
+        sort: sortOf(entry.at, entry.date),
+        row: { type, title, requester: nameOf(entry.requester), requestedAt: timeText(entry.at, entry.date), approver: PERSONA_BY_ROLE.approver.name, decidedAt: '', result: 'PENDING', reason: '' },
+      }]
+    })
+    return rows.sort((left, right) => right.sort - left.sort).map(({ row }) => row)
+  }
   // 처리되지 않은 승인 요청의 종류(수정하면 취소되는 요청)
   const pendingRequestTypes = (key: string) => requested
     .filter((entry) => entry.kind === 'FEAT' && entry.key === key && !entry.decision && (entry.type === 'BOM' ? true : registryItems.some((item) => item.key === key && item.lifecycle === 'PROPOSED')))
@@ -556,6 +580,7 @@ function App() {
 
   // 없는 항목의 주소(새로고침으로 시연 데이터가 사라진 경우 등)는 해당 메뉴의 목록 화면으로 돌린다.
   const route: Route = (() => {
+    if (rawRoute.name === 'audit-history') return { name: 'my-approval' } // History & Audit 화면은 두지 않는다
     if (rawRoute.name === 'registry-detail' && !registryItems.some((entry) => entry.key === rawRoute.key)) return { name: 'registry-list' }
     if (rawRoute.name === 'registry-edit' && !registryItems.some((entry) => entry.key === rawRoute.key)) return { name: 'registry-list' }
     if (rawRoute.name === 'registry-lifecycle' && !registryItems.some((entry) => entry.key === rawRoute.key)) return { name: 'registry-list' }
@@ -700,7 +725,7 @@ function App() {
       registryItems: registryItems.map((entry) => (entry.key === key ? { ...entry, lifecycle: 'APPROVED' } : entry)),
       liveBom,
       catalogs,
-      approvedInDemo: [{ kind: 'FEAT', key, date: todayText(), at: nowMs(), ...(reason ? { reason } : {}) }, ...approvedInDemo],
+      approvedInDemo: [{ kind: 'FEAT', key, date: todayText(), at: nowMs(), ...requestInfoOf('FEAT', key, 'LIFECYCLE'), ...(reason ? { reason } : {}) }, ...approvedInDemo],
       notifications: [notifyResult('FEAT', key, 'LIFECYCLE', 'APPROVED'), ...notifications],
     })
     setNotice(`${target.name}(${target.featureId}) 정의 승인을 완료했습니다. Lifecycle이 PROPOSED에서 APPROVED로 바뀌었습니다. 작성자가 BOM 등록 요청을 보내면 BOM 승인 카드가 나타납니다.`)
@@ -716,7 +741,7 @@ function App() {
       registryItems: registryItems.map((entry) => (entry.key === key ? updated : entry)),
       liveBom: [toBomItem(updated), ...liveBom],
       catalogs,
-      approvedInDemo: [{ kind: 'FEAT', key, date: todayText(), at: nowMs(), type: 'BOM', ...(reason ? { reason } : {}) }, ...approvedInDemo],
+      approvedInDemo: [{ kind: 'FEAT', key, date: todayText(), at: nowMs(), type: 'BOM', ...requestInfoOf('FEAT', key, 'BOM'), ...(reason ? { reason } : {}) }, ...approvedInDemo],
       notifications: [notifyResult('FEAT', key, 'BOM', 'APPROVED'), ...notifications],
     })
     setNotice(`${target.name}(${target.featureId})에 ${nextApprovalBaselineId} BOM ID를 발급하고 BOM 목록에 반영했습니다. Lifecycle은 ${target.lifecycle}로 유지됩니다.`)
@@ -733,7 +758,7 @@ function App() {
       registryItems,
       liveBom,
       catalogs,
-      approvedInDemo: [{ kind, key, date, at: nowMs(), ...(type === 'BOM' ? { type: 'BOM' as const } : {}), result: 'REJECTED' as const, reason }, ...approvedInDemo],
+      approvedInDemo: [{ kind, key, date, at: nowMs(), ...(type === 'BOM' ? { type: 'BOM' as const } : {}), ...requestInfoOf(kind, key, type), result: 'REJECTED' as const, reason }, ...approvedInDemo],
       requested: next,
       notifications: [notifyResult(kind, key, type, 'REJECTED', reason), ...notifications],
     })
@@ -806,7 +831,7 @@ function App() {
       registryItems,
       liveBom,
       catalogs: catalogs.map((entry) => (entry.id === id ? { ...entry, lifecycle: 'APPROVED' } : entry)),
-      approvedInDemo: [{ kind: 'CAT', key: id, date: todayText(), at: nowMs(), ...(reason ? { reason } : {}) }, ...approvedInDemo],
+      approvedInDemo: [{ kind: 'CAT', key: id, date: todayText(), at: nowMs(), ...requestInfoOf('CAT', id, 'LIFECYCLE'), ...(reason ? { reason } : {}) }, ...approvedInDemo],
       notifications: [notifyResult('CAT', id, 'LIFECYCLE', 'APPROVED'), ...notifications],
     })
     setNotice(`${target.name}(${target.id}) 상품 구성 승인을 완료했습니다. Lifecycle이 PROPOSED에서 APPROVED로 바뀌었습니다.`)
@@ -1126,8 +1151,6 @@ function App() {
         return <AbTestDetailPage key={route.id} id={route.id} featureName={featureName} notice={notice} onCloseNotice={() => setNotice('')} onBack={() => go({ name: 'ab-list' })} onToggled={abToggled} onDeleted={abDeleted} />
       case 'ab-console':
         return <UnleashConsolePage />
-      case 'audit-history':
-        return <AuditHistoryPage catalogs={catalogs} approvedInDemo={recentApprovedInDemo} notice={notice} onCloseNotice={() => setNotice('')} />
       case 'my-approval':
         return <MyApprovalPage requested={requested} proposed={registryItems.filter((item) => item.lifecycle === 'PROPOSED')} catalogs={catalogs} approvedInDemo={recentApprovedInDemo} bomPending={bomPending} proposedCatalogs={catalogs.filter((catalog) => catalog.lifecycle === 'PROPOSED')} onOpenCatalog={(id) => go({ name: 'catalog-approval', id })} onOpenBom={(key) => go({ name: 'bom-approval', key })} notice={notice} onCloseNotice={() => setNotice('')} onOpen={(key) => go({ name: 'approval-detail', key })} />
       case 'approval-detail': {

@@ -117,7 +117,7 @@ export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs
             <div className="ma-recent-head"><button type="button" className="ma-all" disabled title="전체 목록 화면은 아직 없습니다.">전체보기</button></div>
             <table className="ma-recent-table">
               <thead>
-                <tr><th colSpan={2}>승인 항목</th><th>버전</th><th>BOM ID</th><th>승인 종류</th><th>Status</th><th>승인일</th><th>결과</th></tr>
+                <tr><th colSpan={2}>승인 항목</th><th>버전</th><th>BOM ID</th><th>승인 종류</th><th>Status</th><th>처리일</th><th>결과</th></tr>
               </thead>
               <tbody>
                 {recent.map((row, index) => (

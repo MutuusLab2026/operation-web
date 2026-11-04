@@ -138,7 +138,7 @@ export function ApprovalSummary({ history, id, version, name, description, reque
       {historyOpen && history && (
         <Modal title="승인이력" onClose={() => setHistoryOpen(false)}>
           <table className="fp-table compact rg-history">
-            <thead><tr><th>구분</th><th>요청자</th><th>요청시점</th><th>승인자</th><th>승인시점</th><th>결과</th><th>사유</th></tr></thead>
+            <thead><tr><th>구분</th><th>요청자</th><th>요청시점</th><th>승인자</th><th>처리시점</th><th>결과</th><th>사유</th></tr></thead>
             <tbody>
               {history.length ? history.map((row) => (
                 <tr key={`${row.title}-${row.requestedAt}`}>

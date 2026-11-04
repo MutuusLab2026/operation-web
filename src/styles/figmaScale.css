@@ -1179,13 +1179,6 @@
 }
 
 
-/* History & Audit: 요약 카운터와 이력 표 */
-.audit-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 22px; }
-.audit-head .fp-detail-desc { margin: 8px 0 0; }
-.audit-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
-.audit-summary > div { display: flex; flex-direction: column; gap: 6px; padding: 16px 22px; background: #fff; border: 1px solid var(--fp-card-border); border-radius: 4px; }
-.audit-summary span { font-size: 13px; color: var(--fp-muted); }
-.audit-summary b { font-size: 22px; line-height: 1.2; color: var(--fp-text); }
 /* 상세 `승인 이력` 표의 결과 */
 .rg-result { font-weight: 600; }
 .rg-result.rejected { color: #c0392b; }
