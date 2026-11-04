@@ -789,6 +789,13 @@ function App() {
     return item ? [{ kind, type, id: item.featureId, name: item.name, version: item.version, baselineId: item.baselineId, owner: item.owner, date, status: type === 'BOM' ? 'BOM 등록' : item.lifecycle, result, reason }] : []
   })
 
+  // RECENT APPROVAL 승인 항목: Catalog는 상품 상세, Feature는 같은 버전의 Registry 상세(없으면 같은 Feature)로 간다.
+  const openRecentApproval = (row: RecentApproval) => {
+    if (row.kind === 'CAT') return go({ name: 'catalog-detail', id: row.id })
+    const item = registryItems.find((entry) => entry.featureId === row.id && entry.version === row.version) ?? registryItems.find((entry) => entry.featureId === row.id)
+    if (item) go({ name: 'registry-detail', key: item.key })
+  }
+
   const submitCatalog = () => {
     // 패키지는 Feature 2개 이상, 단일 상품은 1개다. 선택한 유형과 연결 Feature 수가 다르면 연결 수에 맞춰 유형을 바꿔 등록한다.
     const catalogType = catalogDraft.features.length === 1 ? 'SINGLE' : 'PACKAGE'
@@ -1152,7 +1159,7 @@ function App() {
       case 'ab-console':
         return <UnleashConsolePage />
       case 'my-approval':
-        return <MyApprovalPage requested={requested} proposed={registryItems.filter((item) => item.lifecycle === 'PROPOSED')} catalogs={catalogs} approvedInDemo={recentApprovedInDemo} bomPending={bomPending} proposedCatalogs={catalogs.filter((catalog) => catalog.lifecycle === 'PROPOSED')} onOpenCatalog={(id) => go({ name: 'catalog-approval', id })} onOpenBom={(key) => go({ name: 'bom-approval', key })} notice={notice} onCloseNotice={() => setNotice('')} onOpen={(key) => go({ name: 'approval-detail', key })} />
+        return <MyApprovalPage requested={requested} proposed={registryItems.filter((item) => item.lifecycle === 'PROPOSED')} catalogs={catalogs} approvedInDemo={recentApprovedInDemo} bomPending={bomPending} proposedCatalogs={catalogs.filter((catalog) => catalog.lifecycle === 'PROPOSED')} onOpenCatalog={(id) => go({ name: 'catalog-approval', id })} onOpenBom={(key) => go({ name: 'bom-approval', key })} onOpenRecent={openRecentApproval} notice={notice} onCloseNotice={() => setNotice('')} onOpen={(key) => go({ name: 'approval-detail', key })} />
       case 'approval-detail': {
         const item = registryItems.find((entry) => entry.key === route.key)
         const back = () => go({ name: 'my-approval' })

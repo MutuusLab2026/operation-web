@@ -29,7 +29,7 @@ const TYPE_LABEL: Record<ApprovalType, { label: string; target: string; short: s
   BOM: { label: 'BOM 승인', target: 'BOM 등록', short: 'BOM' },
 }
 
-export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs, approvedInDemo, bomPending, notice, onCloseNotice, onOpen, onOpenCatalog, onOpenBom }: {
+export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs, approvedInDemo, bomPending, notice, onCloseNotice, onOpen, onOpenCatalog, onOpenBom, onOpenRecent }: {
   requested: ApprovalRequestKey[] // 승인 요청을 보낸 순서(최근이 앞): 이 순서로 카드 맨 앞에 둔다
   proposed: RegistryItem[] // Registry의 PROPOSED Feature(최근 등록이 앞)
   proposedCatalogs: Catalog[] // PROPOSED 상품(최근 등록이 앞)
@@ -41,6 +41,7 @@ export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs
   onOpen: (key: string) => void
   onOpenCatalog: (id: string) => void
   onOpenBom: (key: string) => void
+  onOpenRecent: (row: RecentApproval) => void // RECENT APPROVAL 승인 항목의 Registry·Catalog 상세
 }) {
   const allCards: ApprovalCard[] = [
     ...proposedCatalogs.map((catalog) => ({ kind: 'CAT' as const, type: 'LIFECYCLE' as const, key: catalog.id, id: catalog.id, version: catalog.version, name: catalog.name, requester: PRODUCT_USER.name, team: PRODUCT_USER.team, date: '', isNew: !initialCatalogIds.has(catalog.id) })),
@@ -117,14 +118,18 @@ export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs
             <div className="ma-recent-head"><button type="button" className="ma-all" disabled title="전체 목록 화면은 아직 없습니다.">전체보기</button></div>
             <table className="ma-recent-table">
               <thead>
-                <tr><th colSpan={2}>승인 항목</th><th>버전</th><th>BOM ID</th><th>승인 종류</th><th>Status</th><th>처리일</th><th>결과</th></tr>
+                <tr><th colSpan={3}>승인 항목</th><th>BOM ID</th><th>승인 종류</th><th>Status</th><th>처리일</th><th>결과</th></tr>
               </thead>
               <tbody>
                 {recent.map((row, index) => (
                   <tr key={`${row.type}-${row.id}-${row.version}-${index}`}>
-                    <td className="ma-recent-id"><span className={`ma-kind ${row.kind.toLowerCase()}`}>{KIND_LABEL[row.kind]}</span><b>{row.id}</b></td>
-                    <td className="ma-recent-name">{row.name}</td>
-                    <td><span className="ma-ver lg">v {row.version}</span></td>
+                    <td className="ma-recent-kind"><span className={`ma-kind ${row.kind.toLowerCase()}`}>{KIND_LABEL[row.kind]}</span></td>
+                    <td className="ma-recent-item">
+                      <button type="button" className="fp-feature-ref link" title={`${row.id} v${row.version} 상세로 이동`} onClick={() => onOpenRecent(row)}>
+                        <span className="fp-feature-ref__id">{row.id}</span><span className="fp-feature-ref__ver">v{row.version}</span>
+                      </button>
+                    </td>
+                    <td className="ma-recent-name" title={row.name}>{row.name}</td>
                     <td>{row.baselineId.startsWith('BL-') ? <BomLink baselineId={row.baselineId}>{row.baselineId}</BomLink> : '-'}</td>
                     <td><span className={`ma-step ${row.type.toLowerCase()}`}>{TYPE_LABEL[row.type].short}</span></td>
                     <td className="ma-status">{row.status}</td>

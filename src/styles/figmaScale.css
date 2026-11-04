@@ -518,10 +518,10 @@
 .ma-card-meta { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 8px 22px; margin-top: 22px; padding-top: 18px; border-top: 1px solid #edf0f5; }
 .ma-card-meta .ma-card-requester { margin-top: 0; }
 .ma-card-date { font-size: 15px; color: #3b4458; }
-.ma-bottom { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 18px; margin-top: 16px; }
+.ma-bottom { display: grid; grid-template-columns: minmax(0, 1fr) clamp(340px, 28vw, 440px); gap: 18px; margin-top: 16px; }
 /* 오른쪽 컬럼(승인 대기 현황·Weekly) 높이에 맞춰 RECENT APPROVAL 흰 박스를 채운다. */
 .ma-bottom > section:not(.ma-side) { display: flex; flex-direction: column; }
-.ma-recent { flex: 1; padding: 14px 40px 18px 24px; background: #fff; border-radius: 4px; }
+.ma-recent { flex: 1; min-width: 0; padding: 14px 24px 18px 24px; background: #fff; border-radius: 4px; overflow-x: auto; } /* 좁으면 박스 안에서 가로로 넘기고 밖으로 넘치지 않게 한다 */
 .ma-recent-head { display: flex; justify-content: flex-end; }
 .ma-all { border: 0; background: none; color: #90a3bf; font-size: 13px; }
 .ma-all:disabled { cursor: default; }
@@ -529,12 +529,16 @@
 .ma-recent-table th { padding: 14px 8px; background: #f4f6fa; color: #3b4458; font-size: 14px; font-weight: 600; text-align: left; white-space: nowrap; }
 .ma-recent-table td { padding: 13px 8px; border-bottom: 1px solid #edf0f5; vertical-align: middle; font-size: 15px; }
 .ma-recent-table th:nth-child(n + 2),
-.ma-recent-table td:nth-child(n + 3) { text-align: center; white-space: nowrap; }
+.ma-recent-table td:nth-child(2),
+.ma-recent-table td:nth-child(n + 4) { text-align: center; white-space: nowrap; }
 .ma-recent-table th:first-child { text-align: center; }
-.ma-recent-id { white-space: nowrap; }
-.ma-recent-id .ma-kind { margin-right: 8px; font-size: 12px; }
-.ma-recent-id b { color: var(--fp-text); font-weight: 600; }
-.ma-recent-name { color: #4a5468; }
+.ma-recent-item { white-space: nowrap; }
+.ma-recent-kind { white-space: nowrap; }
+.ma-recent-kind .ma-kind { font-size: 12px; }
+/* 승인 항목의 ID·버전은 Topology 의존관계 링크(.fp-feature-ref.link)와 같은 모양, 이름은 글자 */
+.ma-recent-item .fp-feature-ref.link { font-weight: 400; }
+/* 이름은 남는 폭을 쓰고 길면 줄임표: 표가 박스 밖으로 넘치지 않고, 이름 시작 위치는 ID 길이와 상관없이 같다 */
+.ma-recent-table td.ma-recent-name { width: 100%; min-width: 100px; max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; color: #4a5468; }
 .ma-step { display: inline-block; padding: 3px 10px; border-radius: 3px; font-size: 13px; font-weight: 600; }
 .ma-step.lifecycle { background: #fff4e0; color: #e08a00; }
 .ma-step.bom { background: #e6eefc; color: #2f6ed8; }
