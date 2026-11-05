@@ -255,7 +255,7 @@
 .cv-panel.reason li span { color: #98a2b3; font-size: 12px; }
 .cv-verdict { font-size: 13px; font-weight: 600; }
 .cv-verdict.ok { color: #168553; } .cv-verdict.warn { color: #b7791f; } .cv-verdict.bad { color: #d12f2f; }
-.fp-modal-actions { display: flex; justify-content: flex-end; }
+.fp-modal-actions { display: flex; justify-content: flex-end; gap: 12px; }
 .cv-panel:first-child .cv-table-box td:nth-child(2), .cv-right .cv-table-box td:nth-child(1) { white-space: nowrap; }
 
 /* Registry·BOM 상세: 제목과 정보 패널을 하나의 흰 박스로 감싸고, 안쪽 패널은 연한 회색 */
