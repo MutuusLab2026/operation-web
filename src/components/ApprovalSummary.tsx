@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import type { ApprovalResultView } from '../domain/approvalResult'
 import { Modal } from './ui'
+import { CheckIcon } from './icons'
 import '../styles/approvalSummary.css'
 
 const APPROVAL_LIFECYCLE_STEPS = [
@@ -12,19 +13,6 @@ const APPROVAL_LIFECYCLE_STEPS = [
   'DEPRECATED',
   'RETIRED',
 ] as const
-
-const CheckIcon = () => (
-  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-    <path
-      d="M2.2 6.1 4.8 8.7 9.8 3.2"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-)
 
 const formatRequestedAt = (value?: string) => {
   if (!value) return '-'

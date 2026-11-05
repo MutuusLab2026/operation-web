@@ -1,5 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { BomLink, Breadcrumb, FeatureVersionLink, KeyValue, Modal, MultiSelectFilter, Notice, Pager, RequestSentButton, SearchGlyph, TagChips } from '../components/ui'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useClickOutside } from '../components/useClickOutside'
+import { SwHwTabBar, SwTable, HwTable } from '../components/SwHwTables'
+import { ItemPickerModal } from '../components/ItemPickerModal'
+import { BomLink, Breadcrumb, FeatureVersionLink, KeyValue, Modal, MultiSelectFilter, Notice, Pager, RequestSentButton, SearchGlyph, TagChips, EmptyRow } from '../components/ui'
 import {
   createEmptyRegistryDraft,
   findRegistryRelationScopeViolations,
@@ -23,8 +26,8 @@ import FeatureSearchSelect from '../components/FeatureSearchSelect'
 import { FEATURE_USER, PERSONA_BY_ROLE } from '../mocks/userFixtures'
 import InfoTooltip from '../components/InfoTooltip'
 import { REGISTRY_APPROVER, registryRelationTargets, registryScopeById, relationTargetVersion } from '../mocks/registryFixtures'
+import { uniqueSorted, toggleValue } from '../domain/collections'
 
-const uniqueSorted = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b))
 const ASIL_OPTIONS = ['QM', 'A', 'B', 'C', 'D']
 const CONTROL_POINT_OPTIONS = ['Flag', 'Parameter', 'Signal', 'DTC']
 // Registry Feature 등록 화면의 Owner는 로그인한 계정의 팀이다(role이 없으면 Feature 작성자 팀).
@@ -66,7 +69,7 @@ export function RegistryListPage({ items, notice, onCloseNotice, onOpen, onRegis
   const safePage = Math.min(page, totalPages)
   const rows = visible.slice((safePage - 1) * REGISTRY_PAGE_SIZE, safePage * REGISTRY_PAGE_SIZE)
 
-  const toggle = (list: string[], value: string) => (list.includes(value) ? list.filter((entry) => entry !== value) : [...list, value])
+  const toggle = toggleValue
   const resetFilters = () => { setQuery(''); setOwners([]); setLifecycles([]); setTags([]); setPage(1) }
 
   return (
@@ -126,7 +129,7 @@ export function RegistryListPage({ items, notice, onCloseNotice, onOpen, onRegis
                   <td><div className="chips"><TagChips tags={item.tags} /></div></td>
                 </tr>
               ))}
-              {!rows.length && <tr><td colSpan={6} className="muted" style={{ textAlign: 'center', padding: 48 }}>조건에 해당하는 Feature가 없습니다.</td></tr>}
+              {!rows.length && <EmptyRow colSpan={6}>조건에 해당하는 Feature가 없습니다.</EmptyRow>}
             </tbody>
           </table>
           <Pager page={safePage} totalPages={totalPages} onChange={setPage} />
@@ -246,29 +249,8 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
           <h2 style={{ margin: 0, fontSize: 22, fontWeight: 500 }}>SW/HW</h2>
           <span className="fp-total" style={{ margin: 0 }}>Total {total || '-'}</span>
         </div>
-        <div className="fp-tabs sm" role="tablist" style={{ marginTop: 14 }}>
-          <button type="button" role="tab" aria-selected={tab === 'SW'} className={tab === 'SW' ? 'on' : ''} onClick={() => setTab('SW')}>SW</button>
-          <button type="button" role="tab" aria-selected={tab === 'HW'} className={tab === 'HW' ? 'on' : ''} onClick={() => setTab('HW')}>HW</button>
-        </div>
-        {tab === 'SW' ? (
-          <table className="fp-table compact">
-            <thead><tr><th>Function ID</th><th>Function 명</th><th>SW ID</th><th>SW 버전</th><th>목적</th><th>제어기 P/NO</th></tr></thead>
-            <tbody>
-              {item.sw.length ? item.sw.map((row) => (
-                <tr key={row.functionId}><td className="link">{row.functionId}</td><td>{row.functionName}</td><td>{row.swId}</td><td>{row.swVersion}</td><td>{row.purpose}</td><td>{row.controllerPartNo}</td></tr>
-              )) : <tr><td colSpan={6}>연결된 SW가 없습니다.</td></tr>}
-            </tbody>
-          </table>
-        ) : (
-          <table className="fp-table compact">
-            <thead><tr><th>UPG VC</th><th>부품 명칭</th></tr></thead>
-            <tbody>
-              {item.hwVcs.length ? item.hwVcs.map((row) => (
-                <tr key={row.upgVc}><td>{row.upgVc}</td><td>{upgPartName(row.upgVc)}</td></tr>
-              )) : <tr><td colSpan={2}>연결된 VC가 없습니다.</td></tr>}
-            </tbody>
-          </table>
-        )}
+        <SwHwTabBar tab={tab} onChange={setTab} style={{ marginTop: 14 }} />
+        {tab === 'SW' ? <SwTable rows={item.sw} /> : <HwTable rows={item.hwVcs} />}
       </section>
       {confirmingEdit && onEdit && (
         <Modal title="Feature 정보 수정" small onClose={() => setConfirmingEdit(false)}>
@@ -416,14 +398,7 @@ function ControlPointSelect({ options, values, onChange, disabled = false }: { o
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    if (!open) return undefined
-    const onDown = (event: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false)
-    }
-    window.addEventListener('mousedown', onDown)
-    return () => window.removeEventListener('mousedown', onDown)
-  }, [open])
+  useClickOutside(rootRef, open, () => setOpen(false))
 
   const toggle = (option: string) => onChange(values.includes(option) ? values.filter((value) => value !== option) : [...values, option])
 
@@ -449,104 +424,46 @@ function ControlPointSelect({ options, values, onChange, disabled = false }: { o
   )
 }
 
-const MODAL_PAGE_SIZE = 7
-
 // VC 연결 팝업(2026-10-16 전달 이미지): 검색 결과 전체를 한 목록으로 보여 주고(페이지 없음, 목록 안 스크롤) UPG VC와 부품 명칭을 고른다.
 function VcModal({ selected, onCancel, onConfirm }: { selected: RegistryVc[]; onCancel: () => void; onConfirm: (rows: RegistryVc[]) => void }) {
-  const [query, setQuery] = useState('')
-  const [applied, setApplied] = useState('')
-  const [picked, setPicked] = useState<string[]>(selected.map((row) => row.upgVc))
-  const rows = vcCandidates.filter((row) => !applied || `${row.upgVc} ${upgPartName(row.upgVc)}`.toLowerCase().includes(applied.toLowerCase()))
-  const allChecked = rows.length > 0 && rows.every((row) => picked.includes(row.upgVc))
-
-  const toggle = (vc: string) => setPicked((current) => (current.includes(vc) ? current.filter((item) => item !== vc) : [...current, vc]))
-  const toggleAll = () => setPicked((current) => (allChecked
-    ? current.filter((vc) => !rows.some((row) => row.upgVc === vc))
-    : [...new Set([...current, ...rows.map((row) => row.upgVc)])]))
-  const search = () => setApplied(query)
-
   return (
-    <Modal title="VC 연결" onClose={onCancel} small>
-      <div className="fp-modal-search vc">
-        <span className="count">총 {rows.length}개</span>
-        <input className="fp-input" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') search() }} placeholder="UPG VC 또는 부품 명칭 검색" aria-label="VC 검색" />
-        <button type="button" className="fp-btn search" onClick={search}>검색 <span aria-hidden><SearchGlyph /></span></button>
-      </div>
-      <div className="vc-list">
-        <table className="fp-modal-table">
-          <thead><tr><th className="chk"><input type="checkbox" aria-label="검색 결과 전체 선택" checked={allChecked} onChange={toggleAll} /></th><th>UPG VC</th><th>부품 명칭</th></tr></thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.upgVc}>
-                <td className="chk"><input type="checkbox" aria-label={`${row.upgVc} 선택`} checked={picked.includes(row.upgVc)} onChange={() => toggle(row.upgVc)} /></td>
-                <td>{row.upgVc}</td><td>{upgPartName(row.upgVc)}</td>
-              </tr>
-            ))}
-            {!rows.length && <tr><td colSpan={3} style={{ color: '#90a3bf' }}>검색 결과가 없습니다.</td></tr>}
-          </tbody>
-        </table>
-      </div>
-      <div className="fp-picked">
-        <div className="label">선택한 VC<b>{picked.length}개</b></div>
-        <div className="chips">
-          {picked.map((vc) => <span key={vc}>{vc}<button type="button" aria-label={`${vc} 선택 해제`} onClick={() => toggle(vc)}>×</button></span>)}
-        </div>
-      </div>
-      <div className="fp-modal-actions">
-        <button type="button" className="fp-btn dark vc-connect" disabled={!picked.length} onClick={() => onConfirm(vcCandidates.filter((row) => picked.includes(row.upgVc)))}>연결하기</button>
-      </div>
-    </Modal>
+    <ItemPickerModal
+      title="VC 연결"
+      kind="VC"
+      items={vcCandidates}
+      keyOf={(row) => row.upgVc}
+      searchText={(row) => `${row.upgVc} ${upgPartName(row.upgVc)}`}
+      placeholder="UPG VC 또는 부품 명칭 검색"
+      columns={[{ header: 'UPG VC', cell: (row) => row.upgVc }, { header: '부품 명칭', cell: (row) => upgPartName(row.upgVc) }]}
+      initialKeys={selected.map((row) => row.upgVc)}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    />
   )
 }
 
 // Figma에 SW 불러오기 팝업 화면이 없어 VC 연결 팝업과 같은 형식으로 구성했다.
 function SwModal({ selected, onCancel, onConfirm }: { selected: RegistrySw[]; onCancel: () => void; onConfirm: (rows: RegistrySw[]) => void }) {
-  const [query, setQuery] = useState('')
-  const [applied, setApplied] = useState('')
-  const [picked, setPicked] = useState<string[]>(selected.map((row) => row.functionId))
-  const rows = swCandidates.filter((row) => !applied || `${row.functionId} ${row.functionName} ${row.swId}`.toLowerCase().includes(applied.toLowerCase()))
-  const [page, setPage] = useState(1)
-  const totalPages = Math.max(1, Math.ceil(rows.length / MODAL_PAGE_SIZE))
-  const pageRows = rows.slice((Math.min(page, totalPages) - 1) * MODAL_PAGE_SIZE, Math.min(page, totalPages) * MODAL_PAGE_SIZE)
-  const allChecked = pageRows.length > 0 && pageRows.every((row) => picked.includes(row.functionId))
-  const toggleAll = () => setPicked((current) => (allChecked
-    ? current.filter((id) => !pageRows.some((row) => row.functionId === id))
-    : [...new Set([...current, ...pageRows.map((row) => row.functionId)])]))
-  const search = () => { setApplied(query); setPage(1) }
-  const toggle = (id: string) => setPicked((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]))
-
   return (
-    <Modal title="SW 연결" onClose={onCancel}>
-      <div className="fp-modal-search">
-        <span className="count">총 {rows.length}개</span>
-        <input className="fp-input" style={{ width: 460 }} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') search() }} placeholder="Function ID, Function 명, SW ID 검색" aria-label="SW 검색" />
-        <button type="button" className="fp-btn search" onClick={search}>검색 <SearchGlyph /></button>
-      </div>
-      <div className="fp-modal-page">
-        <table className="fp-modal-table">
-          <thead><tr><th className="chk"><input type="checkbox" aria-label="현재 페이지 전체 선택" checked={allChecked} onChange={toggleAll} /></th><th>Function ID</th><th>Function 명</th><th>SW ID</th><th>SW 버전</th><th>제어기 P/NO</th></tr></thead>
-          <tbody>
-            {pageRows.map((row) => (
-              <tr key={row.functionId}>
-                <td className="chk"><input type="checkbox" aria-label={`${row.functionId} 선택`} checked={picked.includes(row.functionId)} onChange={() => toggle(row.functionId)} /></td>
-                <td>{row.functionId}</td><td>{row.functionName}</td><td>{row.swId}</td><td>{row.swVersion}</td><td>{row.controllerPartNo}</td>
-              </tr>
-            ))}
-            {!rows.length && <tr><td colSpan={6} style={{ color: '#90a3bf' }}>검색 결과가 없습니다.</td></tr>}
-          </tbody>
-        </table>
-      </div>
-      <Pager page={Math.min(page, totalPages)} totalPages={totalPages} onChange={setPage} />
-      <div className="fp-picked">
-        <div className="label">선택한 SW<b>{picked.length}개</b></div>
-        <div className="chips">
-          {picked.map((id) => <span key={id}>{id}<button type="button" aria-label={`${id} 선택 해제`} onClick={() => toggle(id)}>×</button></span>)}
-        </div>
-      </div>
-      <div className="fp-modal-actions">
-        <button type="button" className="fp-btn primary" disabled={!picked.length} onClick={() => onConfirm(swCandidates.filter((row) => picked.includes(row.functionId)))}>연결하기</button>
-      </div>
-    </Modal>
+    <ItemPickerModal
+      title="SW 연결"
+      kind="SW"
+      paged
+      items={swCandidates}
+      keyOf={(row) => row.functionId}
+      searchText={(row) => `${row.functionId} ${row.functionName} ${row.swId}`}
+      placeholder="Function ID, Function 명, SW ID 검색"
+      columns={[
+        { header: 'Function ID', cell: (row) => row.functionId },
+        { header: 'Function 명', cell: (row) => row.functionName },
+        { header: 'SW ID', cell: (row) => row.swId },
+        { header: 'SW 버전', cell: (row) => row.swVersion },
+        { header: '제어기 P/NO', cell: (row) => row.controllerPartNo },
+      ]}
+      initialKeys={selected.map((row) => row.functionId)}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    />
   )
 }
 

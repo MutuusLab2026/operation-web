@@ -42,7 +42,7 @@ export type Catalog = {
   trim: string
   version: string
   tags: string[]
-  salesType: SalesType // 상품 유형(구매·구독·체험)
+  salesType: SalesType // 상품 유형(구매·구독·체험). `판매 유형`은 catalogType(Package/Single)
   billingCycle?: string // 구독의 결제 주기(예: 월간)
   trialPeriod?: string // 체험 기간(일 단위 숫자, 예: 1)
   owner: string
@@ -81,9 +81,6 @@ export const CATALOG_COMPOSABLE_FEATURE_STATES: LifecycleState[] = ['APPROVED', 
 
 export const catalogLifecycleRank = (state: LifecycleState): number =>
   CATALOG_LIFECYCLE_ORDER.indexOf(state as CatalogLifecycleStep)
-
-export const catalogLifecycleHistoryRank = (state: LifecycleState): number =>
-  CATALOG_LIFECYCLE_HISTORY_ORDER.indexOf(state as CatalogLifecycleHistoryStep)
 
 // 구성 Feature 중 RELEASED가 아닌 Feature가 있으면 Catalog는 DEVELOPING까지만 진행할 수 있다.
 // 구성 Feature가 없으면 이 조건으로는 제한하지 않는다.
@@ -217,3 +214,15 @@ export const isSalesConditionComplete = (catalog: Catalog) =>
   catalog.salesType === '구매'
   || (catalog.salesType === '구독' && Boolean(catalog.billingCycle))
   || (catalog.salesType === '체험' && isTrialPeriodValid(catalog.trialPeriod))
+
+// 구성 Feature의 의존관계 위반을 Feature별 안내 문구로 모은다(승인 화면·Lifecycle history의 구성 Feature 검증 표).
+export const relationNotesByFeature = (issues: FeatureRelationIssue[]): Map<string, string[]> => {
+  const notes = new Map<string, string[]>()
+  issues.forEach((issue) => {
+    const note = issue.type === 'REQUIRES' ? `${issue.targetFeatureId} 함께 구성 필요` : `${issue.targetFeatureId}와(과) 동시 구성 불가`
+    new Set([issue.sourceFeatureId, issue.targetFeatureId]).forEach((featureId) => {
+      notes.set(featureId, [...(notes.get(featureId) ?? []), note])
+    })
+  })
+  return notes
+}

@@ -175,7 +175,6 @@ a { color: inherit; }
 .fp-table td { padding: 14px 9px; border-bottom: 1px solid #edf1f7; vertical-align: middle; overflow-wrap: anywhere; }
 .fp-table td .chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .fp-table td.link { color: var(--fp-info); }
-.fp-table tr.row-new td { background: #f2f7ff; }
 .fp-table .link-btn { border: 0; background: none; padding: 0; color: var(--fp-info); font-size: inherit; white-space: nowrap; }
 .fp-table .muted { color: var(--fp-muted); }
 .fp-table.compact { font-size: 14px; }
@@ -335,7 +334,6 @@ a { color: inherit; }
 .cr-name-field input::placeholder { color: #9aa7bd; }
 .cr-name-suffix { flex: none; padding: 3px 8px; border-radius: 4px; background: #eef2f9; color: #3b4a68; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: default; }
 .cr-name-suffix.ghost { border: 1px dashed #c3ccdb; background: transparent; color: #9aa7bd; font-weight: 500; }
-.fp-relation-version { margin-left: 4px; color: var(--fp-light); font-size: 12px; }
 
 /* 헤더 알림: 종 아이콘(읽지 않은 알림이 있으면 빨간 점)과 알림 패널 */
 .fp-right { display: flex; align-items: center; gap: 32px; }

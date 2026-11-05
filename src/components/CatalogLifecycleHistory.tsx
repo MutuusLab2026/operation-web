@@ -5,6 +5,7 @@ import {
   catalogProgressStage,
   effectiveCatalogLifecycle,
   getFeatureRelationIssues,
+  relationNotesByFeature,
   type Catalog,
 } from '../domain/catalog'
 import { PRODUCT_USER } from '../mocks/userFixtures'
@@ -23,8 +24,6 @@ const formatDate = (value?: string) => {
 export function CatalogLifecycleHistoryPage({ catalog, history, origin = 'catalog', onBack, onOpenList, onOpenDetail }: {
   catalog: Catalog
   history?: ApprovalResultView[]
-  approvedAt?: string
-  releasedAt?: string
   origin?: 'catalog' | 'approval'
   onBack: () => void
   onOpenList: () => void
@@ -37,13 +36,7 @@ export function CatalogLifecycleHistoryPage({ catalog, history, origin = 'catalo
   const bomNav = useBomNav()
   // 승인 상세와 같은 구성 Feature 검증·변경 조건(진행 가능 단계는 종료 상태면 그 상태)
   const relationIssues = getFeatureRelationIssues(catalog.features)
-  const issuesByFeature = new Map<string, string[]>()
-  relationIssues.forEach((issue) => {
-    const note = issue.type === 'REQUIRES' ? `${issue.targetFeatureId} 함께 구성 필요` : `${issue.targetFeatureId}와(과) 동시 구성 불가`
-    new Set([issue.sourceFeatureId, issue.targetFeatureId]).forEach((featureId) => {
-      issuesByFeature.set(featureId, [...(issuesByFeature.get(featureId) ?? []), note])
-    })
-  })
+  const issuesByFeature = relationNotesByFeature(relationIssues)
   const featureRows: CatalogFeatureRow[] = catalog.features.map((feature) => ({
     id: feature.id,
     version: feature.version,
@@ -83,7 +76,6 @@ export function CatalogLifecycleHistoryPage({ catalog, history, origin = 'catalo
           requestedValue={catalog.registeredAt ? formatDate(catalog.registeredAt) : '-'}
           owner={catalog.owner || '-'}
           status={effective || '-'}
-          requestedAt={undefined}
           current={effective || '-'}
           history={history}
         >

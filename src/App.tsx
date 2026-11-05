@@ -54,6 +54,7 @@ import { sendIviEvent, sendIviAbRatio } from './adapters/iviTriggerAdapter'
 import type { AbPolicy } from './domain/abTest'
 import type { DisplayEvent } from './display/protocol'
 import { fromPath, toPath, type Route } from './routes'
+import { gateAttributesOf } from './domain/gate'
 
 // 승인 창이 열리면 승인자 계정으로 전환하는 화면을 이 시간(ms)만큼은 보여 준다. 데이터 동기화가 더 빨라도 깜빡이지 않게 한다.
 const APPROVAL_LOADING_MS = 2500
@@ -126,7 +127,6 @@ const toGateFeature = (item: RegistryItem) => ({
   name: item.name,
   owner: item.owner,
   registrant: item.registrant,
-  registrantTeam: FEATURE_USER.team,
   approver: item.approver,
   baselineId: item.baselineId,
   tags: item.tags,
@@ -143,19 +143,6 @@ const toGateFeature = (item: RegistryItem) => ({
   hwVcs: item.hwVcs,
   lifecycle: item.lifecycle,
   registeredAt: item.registeredAt,
-})
-
-// 승인 패널과 실제 승인 처리에서 같은 Gate 입력값을 쓰도록 한곳에서 만든다.
-const gateContextOf = (item: RegistryItem) => ({
-  owner: item.owner,
-  name: item.name,
-  description: item.description,
-  asil: item.asil,
-  country: item.country,
-  vehicleModel: item.vehicleModel,
-  trim: item.trim,
-  requirementId: item.requirementId,
-  hwVcs: item.hwVcs,
 })
 
 // BOM에 저장된 Feature ID·Version으로 Registry와 같은 Lifecycle/Gate 이력을 조회한다.
@@ -573,7 +560,7 @@ function App() {
   }
   // 처리되지 않은 승인 요청의 종류(수정하면 취소되는 요청)
   const pendingRequestTypes = (key: string) => requested
-    .filter((entry) => entry.kind === 'FEAT' && entry.key === key && !entry.decision && (entry.type === 'BOM' ? true : registryItems.some((item) => item.key === key && item.lifecycle === 'PROPOSED')))
+    .filter((entry) => entry.kind === 'FEAT' && entry.key === key && !entry.decision && (entry.type === 'BOM' ? registryItems.some((item) => item.key === key && isBomPending(item)) : registryItems.some((item) => item.key === key && item.lifecycle === 'PROPOSED')))
     .map((entry) => entry.type ?? 'LIFECYCLE')
   // BOM 승인 요청을 보냈는지(요청이 있어야 BOM 승인 카드·화면이 열린다)
   const hasBomRequest = (key: string) => requested.some((entry) => entry.kind === 'FEAT' && entry.key === key && entry.type === 'BOM' && !entry.decision)
@@ -714,7 +701,7 @@ function App() {
     const target = registryItems.find((entry) => entry.key === key && entry.lifecycle === 'PROPOSED')
     if (!target) return
     const blockers = approvalGateBlockers(
-      approvalGateItems(target.featureId, target.version, requestedOn('FEAT', key), gateContextOf(target)),
+      approvalGateItems(target.featureId, target.version, requestedOn('FEAT', key), gateAttributesOf(target)),
     )
     if (blockers.length) {
       const detail = blockers.map(({ gate, reason }) => `${gate.gateId} ${reason}`).join(', ')
@@ -1062,7 +1049,6 @@ function App() {
               ...toBomLifecycleFeature(item, registryItems),
               baselineId: item.baselineId,
               registrant: registryItem?.registrant,
-              registrantTeam: FEATURE_USER.team,
               approver: registryItem?.approver ?? DEFAULT_APPROVER,
             }}
             requestedAt={registryItem ? requestedOn('FEAT', registryItem.key) : undefined}
@@ -1103,7 +1089,6 @@ function App() {
       }
       case 'catalog-lifecycle': {
         const catalog = catalogs.find((entry) => entry.id === route.id)
-        const approvedAt = approvedInDemo.find((entry) => entry.kind === 'CAT' && entry.key === route.id)?.date
         const fromApproval = route.from === 'approval'
         const back = () => go(fromApproval
           ? { name: 'catalog-approval', id: route.id }
@@ -1113,8 +1098,6 @@ function App() {
             key={catalog.id}
             catalog={withLiveCatalog(catalog)}
             history={approvalResultsOf(catalog.id, 'CAT')}
-            approvedAt={approvedAt}
-            releasedAt={catalog.releasedAt}
             origin={fromApproval ? 'approval' : 'catalog'}
             onBack={back}
             onOpenList={() => go(fromApproval ? { name: 'my-approval' } : { name: 'catalog-list' })}

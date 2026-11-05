@@ -34,5 +34,3 @@ export const requiredPropertyRows = (feature: RequiredPropertySource): RequiredP
   })
 
 export const requiredPropertyLabels = REQUIRED_PROPERTIES.map((property) => property.label).join('·')
-
-export const requiredPropertyCount = REQUIRED_PROPERTIES.length

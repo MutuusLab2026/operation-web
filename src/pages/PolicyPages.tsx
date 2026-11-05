@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
-import { BomLink, Breadcrumb, KeyValue, MultiSelectFilter, Notice, Pager, SearchGlyph, StatusPill, TagChips } from '../components/ui'
+import { BomLink, Breadcrumb, KeyValue, MultiSelectFilter, Notice, Pager, SearchGlyph, StatusPill, TagChips, EmptyRow } from '../components/ui'
 import { useBomNav } from '../bomNav'
 import type { Feature } from '../domain/catalog'
 import type { Policy } from '../domain/policy'
 import { CatalogFeatureCards } from './CatalogPages'
+import { uniqueSorted, toggleValue } from '../domain/collections'
 
-const uniqueSorted = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b))
 const POLICY_PAGE_SIZE = 15
 const DEPLOY_STATES = ['미배포', '배포완료'] as const
 
@@ -39,7 +39,7 @@ export function PolicyListPage({ policies, notice, onCloseNotice, onOpen }: {
   const safePage = Math.min(page, totalPages)
   const rows = visible.slice((safePage - 1) * POLICY_PAGE_SIZE, safePage * POLICY_PAGE_SIZE)
 
-  const toggle = (list: string[], value: string) => (list.includes(value) ? list.filter((entry) => entry !== value) : [...list, value])
+  const toggle = toggleValue
   const resetFilters = () => { setQuery(''); setOwners([]); setStates([]); setTags([]); setPage(1) }
 
   return (
@@ -95,7 +95,7 @@ export function PolicyListPage({ policies, notice, onCloseNotice, onOpen }: {
                   <td><div className="chips"><TagChips tags={policy.tags} /></div></td>
                 </tr>
               ))}
-              {!rows.length && <tr><td colSpan={7} className="muted" style={{ textAlign: 'center', padding: 48 }}>조건에 해당하는 정책이 없습니다.</td></tr>}
+              {!rows.length && <EmptyRow colSpan={7}>조건에 해당하는 정책이 없습니다.</EmptyRow>}
             </tbody>
           </table>
           <Pager page={safePage} totalPages={totalPages} onChange={setPage} />

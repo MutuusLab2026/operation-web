@@ -13,6 +13,7 @@ import { createInitialRegistryItems } from '../mocks/registryFixtures'
 import { FEATURE_USER, PERSONA_BY_ROLE, PRODUCT_USER, type UserPersona } from '../mocks/userFixtures'
 import { CatalogApprovalReview } from '../components/CatalogApprovalReview'
 import { FeatureApprovalReview } from '../components/FeatureApprovalReview'
+import { gateAttributesOf } from '../domain/gate'
 
 // MY APPROVAL: 내가 승인할 요청(NEW APPROVAL), 최근 승인(RECENT APPROVAL), 주간 승인 건수(WEEKLY APPROVAL).
 // 2026-10-16 전달 이미지 기준. Audit & Governance > Approvals 메뉴에서 연다.
@@ -204,17 +205,7 @@ export function ApprovalPanel({ item, history, requester, requestedAt, onApprove
   onReject: (reason: string) => void
   onOpenGateDetail?: (gateId: string) => void
 }) {
-  const gates = approvalGateItems(item.featureId, item.version, requestedAt, {
-    owner: item.owner,
-    name: item.name,
-    description: item.description,
-    asil: item.asil,
-    country: item.country,
-    vehicleModel: item.vehicleModel,
-    trim: item.trim,
-    requirementId: item.requirementId,
-    hwVcs: item.hwVcs,
-  })
+  const gates = approvalGateItems(item.featureId, item.version, requestedAt, gateAttributesOf(item))
   return (
     <section className="ma-approve ma-review-plain">
       <FeatureApprovalReview
@@ -277,17 +268,7 @@ export function BomApprovalView({ item, history, requester, requestedAt, bomRequ
   onRegister: (reason: string) => void
   onReject: (reason: string) => void
 }) {
-  const gates = approvalGateItems(item.featureId, item.version, requestedAt, {
-    owner: item.owner,
-    name: item.name,
-    description: item.description,
-    asil: item.asil,
-    country: item.country,
-    vehicleModel: item.vehicleModel,
-    trim: item.trim,
-    requirementId: item.requirementId,
-    hwVcs: item.hwVcs,
-  })
+  const gates = approvalGateItems(item.featureId, item.version, requestedAt, gateAttributesOf(item))
   return (
     <main className="fp-main narrow">
       <Breadcrumb onBack={onBack} items={[{ label: '승인 마스터', onClick: onBack }, { label: '승인 마스터 상세' }]} />

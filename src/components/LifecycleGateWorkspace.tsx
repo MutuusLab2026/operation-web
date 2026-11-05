@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { SwHwTabBar, SwTable, HwTable } from './SwHwTables'
 import { nowText } from '../domain/demoClock'
 import { cacheGateEvidenceItems, cacheGateEvidenceRun, cachedEvidenceItemsFor, cachedEvidenceRunsFor, type EvidenceDraft, type EvidenceItem, type EvidenceRun } from '../domain/gateEvidence'
 import { requiredPropertyRows } from '../domain/gateProperties'
@@ -20,11 +21,12 @@ import {
 } from '../mocks/gateRecordFixtures'
 import type { GateBasisItem } from '../mocks/gateRecordDataset'
 import type { GateFeature } from './GateRecordPanel'
+import { gateAttributesOf } from '../domain/gate'
+import { CheckIcon } from './icons'
 
 // 이 화면은 Gate 판정 정보뿐 아니라 Feature 속성 원문도 함께 보여 준다.
 export type WorkspaceFeature = GateFeature & {
   registrant?: string
-  registrantTeam?: string
   approver?: string
   baselineId?: string
   tags?: string[]
@@ -160,15 +162,8 @@ const evidenceGateOf = (gate: GateView, run: EvidenceRun, feature: WorkspaceFeat
   const reference = run.reference || run.files.join(', ') || run.evidenceType
   const basisItems: ReturnType<typeof basisItemsFor> = isAttributeGate(gate.gateId)
     ? basisItemsFor(feature.id, feature.version, gate.gateId, {
-      owner: feature.owner,
-      name: feature.name,
-      description: feature.description,
-      asil: feature.asil,
-      country: feature.country,
-      vehicleModel: feature.vehicleModel,
-      trim: feature.trim,
+      ...gateAttributesOf(feature),
       requirementId: requirementsOf(feature).map((row) => row.id).join(', ') || feature.requirementId,
-      hwVcs: feature.hwVcs,
     })
     : (GATE_PASS_CONDITIONS[gate.gateId] ?? criteriaOf(gate)).map((criterion) => ({
       criterion,
@@ -188,12 +183,6 @@ const evidenceGateOf = (gate: GateView, run: EvidenceRun, feature: WorkspaceFeat
     transitionNote: '등록 증거와 Gate 기준을 Topology가 대조해 판정했습니다.',
   }
 }
-
-const CheckIcon = () => (
-  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-    <path d="M2.2 6.1 4.8 8.7 9.8 3.2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-)
 
 const ChevronIcon = () => (
   <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
@@ -318,30 +307,9 @@ export function FeatureProperties({ feature, open, onToggle, bomPending = false 
           </div>
           <section className="lgw-prop-sw">
             <div className="lgw-prop-sw-head">
-              <div className="fp-tabs sm" role="tablist">
-                <button type="button" role="tab" aria-selected={tab === 'SW'} className={tab === 'SW' ? 'on' : ''} onClick={() => setTab('SW')}>SW</button>
-                <button type="button" role="tab" aria-selected={tab === 'HW'} className={tab === 'HW' ? 'on' : ''} onClick={() => setTab('HW')}>HW</button>
-              </div>
+              <SwHwTabBar tab={tab} onChange={setTab} />
             </div>
-            {tab === 'SW' ? (
-              <table className="fp-table compact">
-                <thead><tr><th>Function ID</th><th>Function 명</th><th>SW ID</th><th>SW 버전</th><th>목적</th><th>제어기 P/NO</th></tr></thead>
-                <tbody>
-                  {sw.length ? sw.map((row) => (
-                    <tr key={row.functionId}><td className="link">{row.functionId}</td><td>{row.functionName}</td><td>{row.swId}</td><td>{row.swVersion}</td><td>{row.purpose}</td><td>{row.controllerPartNo}</td></tr>
-                  )) : <tr><td colSpan={6}>연결된 SW가 없습니다.</td></tr>}
-                </tbody>
-              </table>
-            ) : (
-              <table className="fp-table compact">
-                <thead><tr><th>UPG VC</th><th>부품 명칭</th></tr></thead>
-                <tbody>
-                  {hwVcs.length ? hwVcs.map((row) => (
-                    <tr key={row.upgVc}><td>{row.upgVc}</td><td>{upgPartName(row.upgVc)}</td></tr>
-                  )) : <tr><td colSpan={2}>연결된 VC가 없습니다.</td></tr>}
-                </tbody>
-              </table>
-            )}
+            {tab === 'SW' ? <SwTable rows={sw} /> : <HwTable rows={hwVcs} />}
           </section>
           <button type="button" className="lgw-props-close" onClick={onToggle}>닫기 <ChevronIcon /></button>
         </div>
@@ -1105,17 +1073,9 @@ export function LifecycleGateWorkspace({ feature, requestedAt, initialGateId, mo
     featureId: feature.id,
     version: feature.version,
     lifecycle: feature.lifecycle ?? 'PROPOSED',
-    owner: feature.owner,
     registeredAt: feature.registeredAt,
     requestedAt,
-    name: feature.name,
-    description: feature.description,
-    asil: feature.asil,
-    country: feature.country,
-    vehicleModel: feature.vehicleModel,
-    trim: feature.trim,
-    requirementId: feature.requirementId,
-    hwVcs: feature.hwVcs,
+    ...gateAttributesOf(feature),
   })
   const [evidenceRuns, setEvidenceRuns] = useState<Record<string, EvidenceRun>>(() => cachedEvidenceRunsFor(feature.id, feature.version))
   // 제출만 한 증거(접수). 검증을 요청하기 전에는 Gate 결과와 Gate Record에 영향을 주지 않는다.
@@ -1169,7 +1129,7 @@ export function LifecycleGateWorkspace({ feature, requestedAt, initialGateId, mo
   // 증거 제출: 증거만 저장한다. Gate 결과와 Gate Record는 그대로다.
   const submitEvidence = (gateId: string, draft: EvidenceDraft) => {
     const target = baseBuckets.find((bucket) => bucket.gateId === gateId)
-    if (!target || earlierGateNotPassed(gateId)) return
+    if (!target) return
     const stamp = new Date()
     const item: EvidenceItem = {
       ...draft,

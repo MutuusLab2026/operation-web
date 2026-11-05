@@ -2,7 +2,7 @@ import '../styles/catalogApprovalReview.css'
 import { useState } from 'react'
 import { BomLink, Modal, TagChips } from '../components/ui'
 import { useBomNav } from '../bomNav'
-import { CATALOG_COMPOSABLE_FEATURE_STATES, getFeatureRelationIssues, trialPeriodLabel, type Catalog, type LifecycleState } from '../domain/catalog'
+import { CATALOG_COMPOSABLE_FEATURE_STATES, getFeatureRelationIssues, relationNotesByFeature, trialPeriodLabel, type Catalog, type LifecycleState } from '../domain/catalog'
 import { PRODUCT_USER } from '../mocks/userFixtures'
 import { ApprovalDecisionPanel, RejectConfirmModal } from './ApprovalDecision'
 import type { ApprovalResultView } from '../domain/approvalResult'
@@ -103,8 +103,8 @@ export function CatalogApprovalProperties({ catalog, open, onToggle }: { catalog
             <section className="lgw-prop-card">
               <h4>상품 정보</h4>
               <dl className="car-prop-list">
-                <div className="car-prop-row"><dt>상품 유형</dt><dd>{catalog.catalogType || '-'}</dd></div>
-                <div className="car-prop-row"><dt>판매 유형</dt><dd>{catalog.salesType || '-'}</dd></div>
+                <div className="car-prop-row"><dt>판매 유형</dt><dd>{catalog.catalogType || '-'}</dd></div>
+                <div className="car-prop-row"><dt>상품 유형</dt><dd>{catalog.salesType || '-'}</dd></div>
                 <div className="car-prop-row"><dt>결제 주기</dt><dd>{catalog.billingCycle || '-'}</dd></div>
                 <div className="car-prop-row"><dt>체험 기간</dt><dd>{trialPeriodLabel(catalog.trialPeriod)}</dd></div>
                 <div className="car-prop-row"><dt>Tag</dt><dd><span className="car-prop-tags"><TagChips tags={catalog.tags} /></span></dd></div>
@@ -162,15 +162,7 @@ export function CatalogApprovalReview({ catalog, history, requestedAt, features,
       : ''
   const relationIssues = getFeatureRelationIssues(catalog.features)
   const relationOk = relationIssues.length === 0
-  const issuesByFeature = new Map<string, string[]>()
-  relationIssues.forEach((issue) => {
-    const note = issue.type === 'REQUIRES'
-      ? `${issue.targetFeatureId} 함께 구성 필요`
-      : `${issue.targetFeatureId}와(과) 동시 구성 불가`
-    new Set([issue.sourceFeatureId, issue.targetFeatureId]).forEach((featureId) => {
-      issuesByFeature.set(featureId, [...(issuesByFeature.get(featureId) ?? []), note])
-    })
-  })
+  const issuesByFeature = relationNotesByFeature(relationIssues)
   const featureRows = catalog.features.map((feature) => {
     const approvalFeature = features.find((item) => item.id === feature.id)
     const issues = issuesByFeature.get(feature.id) ?? []

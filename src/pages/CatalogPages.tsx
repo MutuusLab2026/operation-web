@@ -5,8 +5,8 @@ import { useBomNav } from '../bomNav'
 import { catalogLifecycleLimiters, effectiveCatalogLifecycle, trialPeriodLabel, type Catalog, type Feature } from '../domain/catalog'
 import type { Policy } from '../domain/policy'
 import { DEFAULT_APPROVER } from '../mocks/figmaFixtures'
+import { uniqueSorted } from '../domain/collections'
 
-const uniqueSorted = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b))
 
 // ---------- 상세 (재사용 조각) ----------
 export function CatalogInfoCards({ catalog, policies, onOpenPolicy, onOpenLifecycle }: {

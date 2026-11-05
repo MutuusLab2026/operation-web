@@ -565,77 +565,12 @@
 .ma-approve { margin-bottom: 28px; padding: 26px 32px 30px; border-radius: 6px; background: #fff; box-shadow: 0 1px 4px rgba(16, 24, 40, 0.06); }
 .ma-approve.ma-review-plain { padding: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .ma-approve h2 { margin: 0 0 22px; font-size: 22px; font-weight: 600; color: var(--fp-text); }
-.ma-approve-grid { display: grid; grid-template-columns: 1fr 1fr; }
-.ma-approve-kv { margin: 0; padding-right: 36px; border-right: 1px solid #e7ecf3; }
-.ma-approve-kv div { display: flex; justify-content: space-between; padding: 0 0 20px; }
-.ma-approve-kv dt { color: #596780; font-size: 16px; }
-.ma-approve-kv dd { margin: 0; font-size: 16px; color: var(--fp-text); }
-.ma-approve-kv dd span { margin-left: 6px; font-size: 14px; color: var(--fp-light); }
-.ma-approve-right { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; padding-left: 40px; }
-.ma-approve-right .label { color: #596780; font-size: 16px; }
-.ma-approve-gates { display: flex; justify-content: space-between; align-items: flex-start; }
-.ma-gates { margin: 0; padding: 0; list-style: none; }
-.ma-gates li { display: grid; grid-template-columns: 110px 120px 22px; align-items: center; gap: 8px; height: 30px; font-size: 16px; color: var(--fp-text); }
-.ma-gates time { color: #90a3bf; font-size: 14px; }
-.ma-gates .ok { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #5aa2ee; color: #fff; font-size: 12px; }
-.ma-approve-action { display: flex; justify-content: flex-end; align-items: center; gap: 16px; }
-.ma-done { color: #1e9e57; font-weight: 700; font-size: 15px; }
-.ma-gate-ok { display: inline-block; margin: 0 6px 0 0 !important; padding: 2px 8px; border-radius: 4px; background: #e8f2fd; color: #2b6fd4 !important; font-size: 13px !important; font-weight: 600; }
-.ma-approve-btn { min-width: 128px; height: 44px; padding: 0 22px; border: 0; border-radius: 4px; background: #1a1f2c; color: #fff; font-size: 15px; font-weight: 700; letter-spacing: 0.02em; cursor: pointer; }
-.ma-approve-btn:hover { background: #2a3142; }
-.ma-approve-btn.light { background: #e9eef8; color: #1a3f8c; }
-.ma-approve-btn.light:hover { background: #dbe4f5; }
 
 
 
 /* Lifecycle history: Lifecycle 전이와 9 Gate Record를 한 표에 시간 순서로 보여 준다(2026-10-23 전달 이미지) */
-.lh-status { display: inline-flex; align-items: center; justify-content: center; min-width: 42px; padding: 2px 7px; border-radius: 3px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-.lh-status.pass { background: #e8f7ee; color: #1e9e57; }
-.lh-status.fail { background: #fdecec; color: #d64545; }
-.lh-status.warning { background: #fff3e0; color: #c47b00; }
-.lh-status.pending { background: #f2f4f7; color: #98a2b3; }
-
-.lh-current { display: inline-block; padding: 2px 8px; border-radius: 4px; background: #eef0ff; color: #4747d1; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
-
-.lh-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.lh-col-step { width: 230px; }
-.lh-col-input { width: 210px; }
-.lh-col-owner { width: 160px; }
-.lh-col-date { width: 95px; }
-.lh-col-status { width: 76px; }
-.lh-table th { padding: 9px 12px; background: #f7f8fa; font-size: 13px; font-weight: 600; color: #4a5468; text-align: left; white-space: nowrap; }
-.lh-table th:first-child { border-radius: 4px 0 0 4px; }
-.lh-table th:last-child { border-radius: 0 4px 4px 0; }
-.lh-table td { padding: 10px 12px; border-bottom: 1px solid #f1f3f7; font-size: 13px; line-height: 1.45; color: #3b4458; vertical-align: middle; word-break: keep-all; }
-.lh-row-gate:hover td { background: #fafbfd; }
-.lh-step { display: flex; align-items: center; gap: 7px; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
-.lh-step:disabled { cursor: default; }
-.lh-chev { display: inline-block; flex: none; width: 10px; font-size: 10px; color: #98a2b3; transition: transform 0.15s ease; }
-.lh-chev.open { transform: rotate(90deg); }
-.lh-badge { display: inline-flex; align-items: center; flex: none; height: 20px; padding: 0 7px; border: 1px solid transparent; border-radius: 3px; font-size: 11px; font-weight: 700; letter-spacing: 0.01em; }
-.lh-badge.life { background: #fff5e8; border-color: #f7dfb9; color: #c47b00; }
-.lh-badge.gate { background: #eef4fe; border-color: #d5e4fb; color: #2b5fc9; }
-.lh-step-name { min-width: 0; overflow: hidden; font-size: 13px; color: #4a5468; text-overflow: ellipsis; white-space: nowrap; }
-
-.lh-detail td { padding: 0 14px 14px 36px; background: #fff; }
-.lh-detail-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 22px; margin: 12px 0 0; padding: 14px 16px; border-radius: 6px; background: #f7f9fc; }
-.lh-detail-grid dt { margin-bottom: 3px; font-size: 12px; color: #8a94a6; }
-.lh-detail-grid dd { margin: 0; font-size: 14px; color: #2d3748; word-break: break-word; }
-.lh-detail-grid .wide { grid-column: span 2; }
-.lh-detail-grid .full { grid-column: 1 / -1; }
 
 /* Gate Record 판정 근거: 라벨 + 실제 증거 값(칩·ALM 요구 표기) */
-.lh-basis { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid #ebecf0; border-radius: 6px; background: #fafbfc; }
-.lh-basis-row { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 12px; align-items: start; }
-.lh-basis-criterion { padding-top: 3px; font-size: 12px; line-height: 1.5; color: #8a94a6; word-break: keep-all; }
-.lh-basis-value { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; line-height: 1.6; color: #2d3748; }
-.lh-basis-chip { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 4px; background: #eef2f7; color: #42526e; font-family: Consolas, 'Courier New', monospace; font-size: 12px; }
-.lh-basis-chip.ref { background: #deebff; color: #0747a6; }
-.lh-basis-soft { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
-.lh-basis-soft.pass { background: #e3fcef; color: #006644; }
-.lh-basis-soft.warning { background: #fffae6; color: #974f0c; }
-.lh-basis-text { font-size: 14px; line-height: 1.6; color: #2d3748; }
-.lh-detail-grid dd.mono { font-family: Consolas, 'Courier New', monospace; font-size: 13px; word-break: break-all; }
 
 /* Registry 상세 `Lifecycle history 확인`: 상세 카드 안 오른쪽 아래 링크 */
 .rg-lifecycle-link { display: flex; justify-content: flex-end; margin-top: 20px; }
@@ -647,59 +582,15 @@
 .rg-baseline-pending::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #e58a2b; }
 
 /* Lifecycle history 단독 화면: Feature 요약 카드 + 판정 기록 표(2026-10-23 전달 이미지) */
-.lh-page-head { padding: 32px 40px 34px; border: 1px solid var(--fp-card-border); border-radius: 4px; background: #fff; }
-.lh-page-title { display: flex; align-items: baseline; gap: 10px; }
-.lh-page-id { font-size: 38px; font-weight: 700; letter-spacing: -0.01em; color: #1a1f2c; }
-.lh-page-ver { font-size: 13px; color: #7a8699; }
-.lh-page-name { margin: 8px 0 12px; font-size: 20px; font-weight: 600; color: #1a1f2c; }
-.lh-page-status { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 14px; color: #8a94a6; }
-.lh-page-status .lh-current { font-size: 13px; padding: 3px 9px; }
-.lh-page-card { margin-top: 28px; padding: 28px 40px 14px; border: 1px solid var(--fp-card-border); border-radius: 4px; background: #fff; }
-.lh-table-page .lh-col-step { width: 272px; }
-.lh-table-page th { padding: 11px 14px; font-size: 14px; }
-.lh-table-page td { padding: 12px 14px; font-size: 14px; }
-.lh-table-page .lh-badge { height: 22px; padding: 0 8px; font-size: 12px; }
-.lh-table-page .lh-step-name { font-size: 14px; }
-.lh-table-page .lh-status { min-width: 46px; padding: 3px 8px; font-size: 13px; }
 
 /* Gate 행의 아래 화살표: Gate Record(판정 증적)를 하위에 접고 펼친다. Lifecycle 행은 접지 않는다. */
-.lh-folder-arrow { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 16px; height: 16px; color: #8a94a6; transition: transform 0.15s ease; }
-.lh-folder-arrow.open { transform: rotate(180deg); }
-.lh-row-gate:hover td { background: #f7f9fc; }
-.lh-row-gate.open td { background: #f6f9fd; }
 
 /* 아직 도달하지 않은 Lifecycle 단계는 회색으로 두고 상태를 예정으로 보여 준다 */
-.lh-row-life.pending td { color: #98a2b3; }
-.lh-row-life.pending .lh-step-name { color: #98a2b3; }
-.lh-badge.life.pending { background: #f2f4f7; border-color: #e4e7ec; color: #98a2b3; }
 /* 아직 판정 전인 Gate 행도 Lifecycle과 같은 회색 처리 */
-.lh-row-gate.pending td { color: #98a2b3; }
-.lh-row-gate.pending .lh-step-name { color: #98a2b3; }
-.lh-row-gate.pending .lh-badge.gate { background: #f2f4f7; border-color: #e4e7ec; color: #98a2b3; }
-.lh-row-gate.pending .lh-folder-arrow { color: #b8c0cc; }
 
 /* Gate 행의 화살표: Gate Record(판정 증적)를 하위에 펼친다 */
-.lh-gate-toggle { gap: 7px; cursor: pointer; }
-.lh-detail-page td { padding: 0 14px 16px 46px; background: #fbfcfe; }
-.lh-detail-grid-page { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 28px; padding: 18px 20px; background: #f4f7fc; border: 1px solid #e6ecf5; }
-.lh-detail-grid-page dt { font-size: 13px; }
-.lh-detail-grid-page dd { font-size: 15px; line-height: 1.55; }
-.lh-detail-grid-page dd.mono { font-size: 14px; }
-.lh-detail-grid-page .span2 { grid-column: span 2; }
-.lh-detail-grid-page .wide { grid-column: span 3; }
-.lh-gate-detail-link { display: flex; justify-content: flex-end; margin-top: 12px; }
-.lh-gate-detail-link button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: 1px solid #b3d4ff; border-radius: 5px; background: #fff; color: #0052cc; font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
-.lh-gate-detail-link button:hover { background: #deebff; border-color: #4c9aff; }
-.lh-gate-detail-link button:focus-visible { outline: 2px solid #4c9aff; outline-offset: 2px; }
-
-@media (max-width: 1180px) {
-  .lh-page-card { overflow-x: auto; }
-  .lh-table { min-width: 920px; }
-}
 
 /* A/B 등록: 고정값(조건 항목·비교 기준, 대상군 이름·적용 내용)은 글자로만 보여 준다 */
-.ab-fixed { color: var(--fp-text); }
-.ab-fixed.op { font-weight: 600; }
 
 /* RC카 연결 설정: IVI 서버 주소 입력과 저장 버튼 한 줄 */
 .rc-inline { display: flex; gap: 8px; }
@@ -709,11 +600,6 @@
 .rg-request-text { margin: 8px 4px 4px; font-size: 16px; line-height: 1.6; color: var(--fp-text); }
 
 /* Catalog 승인하기: 구성 Feature 상태 목록 */
-.ma-gates.wide li { grid-template-columns: minmax(0, 260px) 110px 22px; }
-.ma-gates.wide li > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ma-gates .ng { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #e58a2b; color: #fff; font-size: 12px; font-weight: 700; }
-.ma-warn { color: #c2611a; font-size: 14px; }
-.ma-approve-btn:disabled { background: #c3cbd8; cursor: default; }
 
 /* Catalog 조회 패널: 오른쪽 상세 높이에 맞춰 늘었다 줄었다 하지 않도록 화면 높이로 고정하고(스크롤해도 따라옴), 트리는 그 안에서 스크롤한다 */
 .cr-layout { align-items: start; }
@@ -830,7 +716,6 @@
 .cr-type-answer { display: inline-flex; align-items: center; justify-content: flex-end; gap: 28px; }
 .cr-type-answer .label { color: #596780; font-size: 13px; }
 .cr-type-answer .value { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 28px; padding: 0 9px; border: 1px solid #e1e7f0; border-radius: 4px; background: #fff; color: #596780; font-size: 14px; }
-.rg-requirement-row { margin-top: 18px; }
 
 /* Feature 검색 선택 칸(Registry 등록의 의존 관계 대상): Catalog `Feature 불러오기`와 같은 기준으로 검색해 하나를 고른다 */
 .fs-select { position: relative; width: 480px; max-width: 100%; }
@@ -869,7 +754,6 @@
 .lgw-main { width: calc(100% - 80px); max-width: 1460px; margin: 0 auto; padding: 26px 0 90px; }
 .lgw-main .fp-breadcrumb { margin-bottom: 20px; }
 .lgw-card { border: 1px solid #e6ebf3; border-radius: 4px; background: #fff; box-shadow: 0 1px 2px rgba(20, 40, 70, 0.03); }
-.lgw-card-eyebrow { display: block; margin-bottom: 5px; color: #8290a5; font-size: 10px; font-weight: 700; letter-spacing: 0.12em; line-height: 1.4; }
 
 .lgw-top-card { --lgw-card-pad-x: 40px; padding: 0 var(--lgw-card-pad-x); border: 1px solid #e6ebf3; border-radius: 4px; background: #fff; box-shadow: 0 1px 2px rgba(20, 40, 70, 0.03); }
 .lgw-hero { padding: 38px 0 0; }
@@ -904,10 +788,7 @@
 .lgw-life-step.active .lgw-life-node { border-color: #2f6ed8; background: #fff; color: #2f6ed8; box-shadow: 0 0 0 4px rgba(47, 110, 216, 0.12); }
 .lgw-life-current-dot { width: 7px; height: 7px; border-radius: 50%; background: #2f6ed8; }
 .lgw-life-copy { position: relative; z-index: 1; display: flex; min-width: 0; flex-direction: column; align-items: center; padding-top: 0; text-align: center; }
-.lgw-life-state { display: flex; align-items: center; gap: 6px; color: #5d6b80; font-size: 9px; font-weight: 750; letter-spacing: 0.08em; }
-.lgw-life-state em { display: inline-block; padding: 1px 5px; border-radius: 8px; background: #e9f1ff; color: #2b63cb; font-size: 9px; font-style: normal; letter-spacing: 0; }
 .lgw-life-title { margin-top: 2px; color: #27364d; font-size: 14px; font-weight: 600; }
-.lgw-life-date { margin-top: 1px; color: #98a3b5; font-size: 12px; }
 .lgw-life-step.active .lgw-life-title { color: #2f6ed8; font-weight: 650; }
 .lgw-life-step:not(.reached) .lgw-life-state, .lgw-life-step:not(.reached) .lgw-life-title { color: #a5afbf; }
 
@@ -944,137 +825,31 @@
 
 .lgw-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; margin-top: 22px; }
 .lgw-detail-card { padding: 28px 30px 30px; }
-.lgw-gate-tabs { display: flex; flex-wrap: wrap; gap: 2px; margin: -4px 0 22px; padding-bottom: 12px; border-bottom: 1px solid #edf0f5; }
-.lgw-gate-tab { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; border: 0; border-radius: 4px; background: transparent; color: #5d6b7f; font-size: 12.5px; white-space: nowrap; }
-.lgw-gate-tab:hover { background: #f4f6fa; }
-.lgw-gate-tab.selected { background: #eef4ff; color: #245fca; font-weight: 650; }
-.lgw-gate-tab-id { color: #7d8a9d; font-size: 11.5px; font-weight: 650; }
-.lgw-gate-tab.selected .lgw-gate-tab-id { color: #245fca; }
-.lgw-gate-tab-name { font-weight: 550; }
 .lgw-detail { min-width: 0; padding: 0; }
 .lgw-detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
-.lgw-detail-kicker { margin-bottom: 5px; color: #7d8ba0; font-size: 10px; font-weight: 650; letter-spacing: 0.04em; }
-.lgw-detail-kicker span { margin: 0 4px; color: #c5ccd7; }
 .lgw-detail-head h2 { margin: 0; color: #1f2d43; font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
 .lgw-detail-head h2 span { color: #2e65c9; }
-.lgw-status { display: inline-flex; align-items: center; justify-content: center; min-width: 52px; padding: 4px 9px; border-radius: 12px; font-size: 10px; font-weight: 750; white-space: nowrap; }
-.lgw-status.pass { background: #e7f7ee; color: #1d8751; }
-.lgw-status.fail { background: #fdeaea; color: #c43c3c; }
-.lgw-status.warning { background: #fff3df; color: #a86d10; }
-.lgw-status.pending { background: #f0f3f7; color: #8e9aab; }
-.lgw-status.small { min-width: 42px; padding: 2px 7px; font-size: 9px; }
 .lgw-detail-meta { display: grid; grid-template-columns: 0.9fr 1.5fr 1fr; gap: 16px; margin-top: 16px; padding: 12px 14px; border: 1px solid #e9eef6; border-radius: 9px; background: #f9fbfe; }
 .lgw-detail-meta span { display: block; margin-bottom: 2px; color: #8b97a9; font-size: 9px; font-weight: 650; letter-spacing: 0.02em; }
 .lgw-detail-meta b { display: block; color: #344054; font-size: 11px; font-weight: 600; }
 
-.lgw-focus-card { margin-top: 16px; padding: 14px 16px; border: 1px solid #dbe8fa; border-radius: 10px; background: #f6faff; }
-.lgw-focus-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.lgw-focus-head > span { display: inline-flex; align-items: center; gap: 6px; color: #2f5ea9; font-size: 11px; font-weight: 700; }
-.lgw-focus-head > em { padding: 2px 7px; border-radius: 9px; background: #e5f0ff; color: #4a76bd; font-size: 9px; font-style: normal; font-weight: 600; }
-.lgw-variant-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
-.lgw-variant-grid > div { padding: 8px 10px; border: 1px solid #e4edf9; border-radius: 7px; background: #fff; }
-.lgw-variant-grid > div.wide { grid-column: 1 / -1; }
-.lgw-variant-grid span { display: block; margin-bottom: 2px; color: #8c99ac; font-size: 9px; }
-.lgw-variant-grid b { display: block; overflow: hidden; color: #32435d; font-size: 11px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-
-.lgw-section { margin-top: 19px; }
-.lgw-section-title { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 9px; }
-.lgw-section-title h3 { margin: 0; color: #243249; font-size: 14px; font-weight: 700; }
-.lgw-section-note { color: #939fb0; font-size: 9px; }
-.lgw-basis-table { overflow: hidden; border: 1px solid #e7ecf4; border-radius: 9px; background: #fff; }
-.lgw-basis-header, .lgw-basis-row { display: grid; grid-template-columns: minmax(150px, 0.9fr) minmax(150px, 1.35fr) minmax(88px, 0.52fr); gap: 12px; align-items: center; }
-.lgw-basis-header { padding: 8px 12px; background: #f6f8fb; color: #8995a7; font-size: 9px; font-weight: 650; }
-.lgw-basis-row { padding: 10px 12px; }
-.lgw-basis-row + .lgw-basis-row { border-top: 1px solid #eef2f7; }
-.lgw-basis-criterion { color: #536176; font-size: 10px; font-weight: 550; line-height: 1.45; }
-.lgw-basis-value { min-width: 0; color: #344054; font-size: 10px; line-height: 1.45; }
-.lgw-basis-result { min-width: 0; }
-.lgw-value-list { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.lgw-value-chip { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 4px; background: #eef2f7; color: #475467; font-family: Consolas, 'Courier New', monospace; font-size: 9px; }
-.lgw-muted-value { color: #a8b1bf; font-size: 10px; }
-.lgw-basis-pass { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 6px; border-radius: 5px; background: #e8f7ee; color: #1f8c54; font-size: 9px; font-weight: 650; }
-.lgw-basis-warning { display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 5px; background: #fff4df; color: #a87014; font-size: 9px; font-weight: 650; }
-.lgw-basis-pending { color: #9aa6b6; font-size: 9px; }
-
-.lgw-side { display: flex; min-width: 0; flex-direction: column; gap: 16px; padding: 22px; }
-.lgw-side-box { padding: 18px 20px; border-radius: 4px; background: #f7f8fa; }
-.lgw-side-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.lgw-side-head h3, .lgw-side-card > h3 { margin: 0; color: #27364d; font-size: 13px; font-weight: 700; }
-.lgw-side-head > b { color: #2d63c7; font-size: 18px; font-weight: 750; letter-spacing: -0.03em; }
-.lgw-side-head > b span { margin-left: 2px; color: #8d9aad; font-size: 9px; font-weight: 600; }
-.lgw-progress { height: 5px; margin-top: 12px; overflow: hidden; border-radius: 3px; background: #edf1f6; }
-.lgw-progress > span { display: block; height: 100%; border-radius: 3px; background: #4f82da; transition: width 0.2s ease; }
-.lgw-stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 12px; }
-.lgw-stat-row > div { min-width: 0; }
-.lgw-stat-row em { display: block; margin-top: 3px; overflow: hidden; color: #8a96a8; font-size: 8px; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
-.lgw-stat-row b { color: #344054; font-size: 12px; font-weight: 700; }
-.lgw-next-card { border-color: #dbe7fa; background: linear-gradient(145deg, #f7faff 0%, #fff 85%); }
-.lgw-next-state { display: flex; align-items: center; gap: 7px; margin: 8px 0 9px; color: #76859a; font-size: 9px; font-weight: 650; }
-.lgw-next-state svg { color: #9cadc5; }
-.lgw-next-state b { color: #2760c7; font-size: 10px; }
-.lgw-next-card h3 { margin: 0; color: #22324b; font-size: 15px; font-weight: 700; }
-.lgw-next-card p { margin: 5px 0 10px; color: #728096; font-size: 9px; line-height: 1.55; }
-.lgw-next-gate { display: inline-flex; padding: 3px 8px; border-radius: 10px; background: #e8f0ff; color: #3769bd; font-size: 9px; font-weight: 650; }
-.lgw-selected-gate { display: flex; align-items: baseline; gap: 7px; margin-top: 11px; }
-.lgw-selected-gate-id { color: #2e65c9; font-size: 10px; font-weight: 750; }
-.lgw-selected-gate b { overflow: hidden; color: #344054; font-size: 11px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.lgw-side-kv { display: flex; flex-direction: column; gap: 0; margin: 10px 0 0; }
-.lgw-side-kv > div { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid #f0f3f8; }
-.lgw-side-kv dt { flex: none; color: #8b97a8; font-size: 9px; }
-.lgw-side-kv dd { min-width: 0; margin: 0; overflow: hidden; color: #42526a; font-size: 9px; font-weight: 550; text-align: right; text-overflow: ellipsis; }
-.lgw-side-kv dd.mono { color: #4e6f9f; font-family: Consolas, 'Courier New', monospace; font-size: 8px; }
-.lgw-principles ul { display: flex; flex-direction: column; gap: 8px; margin: 11px 0 0; padding: 0; list-style: none; }
-.lgw-principles li { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 5px; color: #6a778b; font-size: 9px; line-height: 1.5; }
-.lgw-principles li svg { margin-top: 1px; color: #7f9bc3; }
-
 @media (max-width: 1320px) {
   .lgw-workspace { grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; }
   .lgw-detail-card { padding: 24px 24px 26px; }
-  .lgw-basis-header, .lgw-basis-row { grid-template-columns: minmax(135px, 0.9fr) minmax(125px, 1.2fr) minmax(78px, 0.5fr); gap: 9px; }
   .lgw-hero { padding: 30px 0 0; }
   .lgw-hero-meta { width: 340px; }
 }
 
 /* 프로젝터·원거리 시연에서도 읽히도록 Gate 작업 화면의 본문 최소 크기를 올린다. */
-.lgw-card-eyebrow { font-size: 11.5px; }
 .lgw-hero-meta dt { font-size: 13px; }
 .lgw-hero-meta dd { font-size: 14px; }
 .lgw-prop-row dt { font-size: 15px; }
 .lgw-prop-row dd { font-size: 15px; }
 .lgw-life-badge { font-size: 12px; }
-.lgw-life-state { font-size: 11.5px; }
-.lgw-life-state em { font-size: 11px; }
 .lgw-life-title { font-size: 14px; }
-.lgw-life-date { font-size: 12.5px; }
-.lgw-detail-kicker { font-size: 12.5px; }
 .lgw-detail-head h2 { font-size: 26px; }
-.lgw-status { min-width: 60px; font-size: 12px; }
-.lgw-status.small { min-width: 48px; font-size: 11px; }
 .lgw-detail-meta span { font-size: 12px; }
 .lgw-detail-meta b { font-size: 14px; }
-.lgw-focus-head > span { font-size: 13px; }
-.lgw-focus-head > em { font-size: 11px; }
-.lgw-variant-grid span { font-size: 11px; }
-.lgw-variant-grid b { font-size: 13px; }
-.lgw-section-title h3 { font-size: 18px; }
-.lgw-section-note { font-size: 12px; }
-.lgw-basis-header { font-size: 12px; }
-.lgw-basis-criterion, .lgw-basis-value { font-size: 14px; }
-.lgw-value-chip { font-size: 11.5px; }
-.lgw-muted-value { font-size: 12px; }
-.lgw-basis-pass, .lgw-basis-warning, .lgw-basis-pending { font-size: 12px; }
-.lgw-side-head h3, .lgw-side-box > h3 { font-size: 17px; }
-.lgw-stat-row em { font-size: 11.5px; }
-.lgw-stat-row b { font-size: 16px; }
-.lgw-next-state { font-size: 12px; }
-.lgw-next-state b { font-size: 13px; }
-.lgw-next-card p { font-size: 12.5px; }
-.lgw-next-gate { font-size: 12px; }
-.lgw-selected-gate-id { font-size: 12.5px; }
-.lgw-selected-gate b { font-size: 14px; }
-.lgw-side-kv dt, .lgw-side-kv dd { font-size: 12.5px; }
-.lgw-side-kv dd.mono { font-size: 11px; }
-.lgw-principles li { font-size: 12px; }
 
 /* Lifecycle · Gate: 승인 화면 참고 시안에 맞춘 최종 레이아웃 */
 .fp-main.narrow.lgw-main { width: 1320px; max-width: calc(100% - 120px); padding-top: 26px; }
@@ -1116,20 +891,10 @@
 .lgw-criteria-box h4 { margin: 0 0 6px; color: #334155; font-size: 15px; font-weight: 700; }
 .lgw-criteria-box ul { margin: 0; padding-left: 19px; color: #5c6a7e; font-size: 14.5px; line-height: 1.5; word-break: keep-all; }
 .lgw-criteria-box li + li { margin-top: 1px; }
-
-.lgw-summary-box { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 13px 0; border-radius: 0; background: transparent; color: #5c6a7e; font-size: 15px; }
-.lgw-summary-box b { flex: none; color: #1f2a3d; font-size: 15.5px; font-weight: 700; }
 .lgw-review-card-summary { padding: 22px 28px 20px; }
 .lgw-review-card-summary h3 { margin-bottom: 14px; }
-.lgw-review-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
-.lgw-review-actions button { height: 46px; border-radius: 4px; font-size: 15px; font-weight: 600; cursor: pointer; }
-.lgw-review-fail { border: 1px solid #e6eaf0; background: #f7f8fa; color: #8994a6; }
-.lgw-review-fail:hover, .lgw-review-fail.on { border-color: #f0caca; background: #fff3f3; color: #c43c3c; }
-.lgw-review-pass { border: 1px solid #2f6ed8; background: #2f6ed8; color: #fff; }
-.lgw-review-pass:hover, .lgw-review-pass.on { border-color: #225cc0; background: #225cc0; }
 
 .lgw-detail > .lgw-panel-box + .lgw-panel-box { margin-top: 18px; }
-.lgw-panel-box > .lgw-basis-table { margin-left: 12px; margin-right: 12px; }
 .lgw-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 12px 20px; }
 .lgw-panel-head h3 { margin: 0; padding: 0; }
 .lgw-detail-blocked { margin: 12px 0 0; padding: 10px 14px; border-radius: 6px; background: #f4f6fa; color: #596780; font-size: 13.5px; }

@@ -37,19 +37,6 @@ export const GATE_CHECKS: Record<string, string[]> = {
   G3: ['대상 차량 사양(UPG-VC)이 적용 가능 범위에 포함되는지'],
 }
 
-// Control Plane 기능·아키텍처 사양서 v0.2 표 17(9 Gate별 입력과 판정 기준).
-export const GATE_INPUTS: Record<string, string> = {
-  G1: 'Feature ID, Owner, 필수 속성',
-  G2: '요구사항 ID, 요구 연결 증거',
-  G3: 'UPG-VC, 차량 사양, 적용 범위',
-  G4: 'Control Point 유형, Safe Default, Rollback, Kill 설정',
-  G5: '시험 결과, 필수 Test Case, HW/SW 형상',
-  G6: 'IF-08 협력사 제출물, SBOM, Function 매핑',
-  G7: 'ASIL, 안전목표, 보안, 안전 시험 결과',
-  G8: '배포 서명, 무결성, 대상 차량, Rollback 계획',
-  G9: '감사 로그, 관측 지표, 경보, 운영 계획',
-}
-
 export const GATE_CRITERIA: Record<string, string> = {
   G1: 'Feature ID + Version 유일, Owner 지정, 필수 속성 입력 완료',
   G2: '유효한 상위 요구사항 최소 1건 연결',
