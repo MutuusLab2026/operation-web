@@ -724,7 +724,7 @@ function RegistryFeatureForm({ mode, featureId, lifecycle = 'PROPOSED', initialD
       <section className="fp-form-section">
         <div className="fp-table-section-head">
           <h2 style={{ margin: 0, padding: 0, border: 0 }}>SW ID</h2>
-          <button type="button" className="fp-plus-link" disabled={!permissions.sw} onClick={() => setSwOpen(true)}>SW 불러오기 <span aria-hidden>+</span></button>
+          <button type="button" className="fp-plus-link" disabled={!permissions.sw} title={!permissions.sw && lifecycle === 'PROPOSED' ? 'SW는 개발 단계(DEVELOPING)에서 구현 담당자가 연결합니다' : undefined} onClick={() => setSwOpen(true)}>SW 불러오기 <span aria-hidden>+</span></button>
         </div>
         <table className="fp-table compact">
           <thead><tr><th>Function ID</th><th>Function 명</th><th>SW ID</th><th>SW 버전</th><th>목적</th><th>제어기 P/NO</th><th style={{ width: 80 }}>삭제</th></tr></thead>
