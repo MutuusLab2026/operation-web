@@ -21,7 +21,7 @@ export function ApprovalDecisionPanel({ placeholder, blockedPlaceholder, blocker
     onReject?.(reason.trim())
   }
   return (
-    <div className="ad-panel">
+    <div className="dec-panel">
       <textarea
         value={reason}
         maxLength={200}
@@ -30,14 +30,14 @@ export function ApprovalDecisionPanel({ placeholder, blockedPlaceholder, blocker
         onChange={(event) => { setReason(event.target.value); setMissing(false) }}
       />
       {(blocked || missing) && (
-        <ul className="ad-blockers" role="status">
+        <ul className="dec-blockers" role="status">
           {blockers.map((line) => <li key={line}>{line}</li>)}
           {missing && <li>반려 사유를 입력해주세요.</li>}
         </ul>
       )}
-      <div className="ad-panel-actions">
-        {onReject && <button type="button" className="ad-panel-btn reject" onClick={reject}>반려</button>}
-        <button type="button" className="ad-panel-btn approve" disabled={!canApprove} onClick={() => onApprove(reason.trim())}>{approveLabel}</button>
+      <div className="dec-panel-actions">
+        {onReject && <button type="button" className="dec-panel-btn reject" onClick={reject}>반려</button>}
+        <button type="button" className="dec-panel-btn approve" disabled={!canApprove} onClick={() => onApprove(reason.trim())}>{approveLabel}</button>
       </div>
     </div>
   )
@@ -47,12 +47,12 @@ export function ApprovalDecisionPanel({ placeholder, blockedPlaceholder, blocker
 export function RejectConfirmModal({ subject, reason, onClose, onConfirm }: { subject: string; reason: string; onClose: () => void; onConfirm: () => void }) {
   return (
     <Modal title="반려" small onClose={onClose}>
-      <div className="ad-reject">
+      <div className="dec-reject">
         <p><b>{subject}</b> 요청을 반려합니다. 작성자에게 사유가 전달되고, 작성자가 수정한 뒤 다시 요청할 수 있습니다.</p>
-        <p className="ad-reject-reason"><span>반려 사유</span>{reason}</p>
-        <div className="ad-actions">
-          <button type="button" className="ad-btn" onClick={onClose}>취소</button>
-          <button type="button" className="ad-btn danger" onClick={onConfirm}>반려</button>
+        <p className="dec-reject-reason"><span>반려 사유</span>{reason}</p>
+        <div className="dec-actions">
+          <button type="button" className="dec-btn" onClick={onClose}>취소</button>
+          <button type="button" className="dec-btn danger" onClick={onConfirm}>반려</button>
         </div>
       </div>
     </Modal>

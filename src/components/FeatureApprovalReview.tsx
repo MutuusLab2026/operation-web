@@ -193,7 +193,7 @@ export function FeatureApprovalReview({ item, history, requestedAt, gates, onOpe
           {bom && (
             <section className="far-card" aria-labelledby="far-checks-title">
               <h2 id="far-checks-title">확인 항목</h2>
-              <ul className="ad-checks">
+              <ul className="dec-checks">
                 {bomCheckItems.map((check) => (
                   <li key={check.label}>
                     <span className="label">{check.label}</span>
