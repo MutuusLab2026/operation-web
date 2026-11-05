@@ -57,7 +57,7 @@ export type RegistryDraft = {
 }
 
 // Lifecycle에 따라 Registry 수정 화면에서 열어 둘 항목을 정한다(Control Plane 사양서 v0.2 표 12·13).
-// - PROPOSED: 모든 속성(승인 전에는 작성자가 고칠 수 있다). ASIL은 기능안전 담당자, UPG-VC는 차량 사양 담당자 몫이지만 시연에서는 작성자 화면에서 함께 입력한다.
+// - PROPOSED: SW 연결을 뺀 모든 속성(승인 전에는 작성자가 고칠 수 있다). ASIL은 기능안전 담당자, UPG-VC는 차량 사양 담당자 몫이지만 시연에서는 작성자 화면에서 함께 입력한다. SW 연결은 DEVELOPING 단계 구현 담당자 몫이라 작성자에게는 막는다(운영자 요청 2026-11-04).
 // - APPROVED: Control Point만(구현 담당자 검토, DEVELOPING 진입 전까지 수정 가능).
 // - DEVELOPING: SW 연결만(Function·SW ID·SW 버전·제어기 P/No.). UPG-VC·ASIL은 승인 뒤 변경이라 새 Version.
 // - VERIFIED 이후: 없음(변경은 새 Version으로 다시 승인).
@@ -71,10 +71,10 @@ export type RegistryEditPermissions = {
 
 const NONE: RegistryEditPermissions = { definition: false, asil: false, controlPoints: false, hw: false, sw: false }
 
-// role: UPG-VC는 차량 사양/Variant 담당자만 연결한다(사양서 표 12·13). 역할을 주지 않으면 Lifecycle 기준만 적용한다.
+// role: UPG-VC는 차량 사양/Variant 담당자만, PROPOSED의 SW 연결은 마스터 계정만 한다(사양서 표 12·13). 역할을 주지 않으면 Lifecycle 기준만 적용한다.
 export const registryEditPermissions = (lifecycle: string, role?: RoleKey): RegistryEditPermissions => {
   if (role === 'variant') return lifecycle === 'PROPOSED' ? { ...NONE, hw: true } : NONE
-  if (lifecycle === 'PROPOSED') return { definition: true, asil: true, controlPoints: true, hw: !role || role === 'master', sw: true }
+  if (lifecycle === 'PROPOSED') return { definition: true, asil: true, controlPoints: true, hw: !role || role === 'master', sw: !role || role === 'master' }
   if (lifecycle === 'APPROVED') return { ...NONE, controlPoints: true }
   if (lifecycle === 'DEVELOPING') return { ...NONE, sw: true }
   return NONE

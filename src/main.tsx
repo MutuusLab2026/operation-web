@@ -5,6 +5,7 @@ import './styles/figma.css'
 import './styles/figmaScale.css'
 import './styles/policyFlags.css'
 import './styles/catalogLifecycle.css'
+import './styles/masterMenu.css'
 
 
 createRoot(document.getElementById('root')!).render(

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { useClickOutside } from './useClickOutside'
 import { findAlmRequirement, searchAlmRequirements } from '../adapters/requirementAdapter'
 import { isLinkableRequirement, type Requirement, type RequirementLink, type RequirementStatus } from '../domain/requirement'
 import { SearchGlyph } from './ui'
@@ -47,14 +48,7 @@ export default function RequirementLinkPicker({ value, onChange, disabled = fals
   const wrapRef = useRef<HTMLDivElement>(null)
   const searchSeq = useRef(0)
 
-  useEffect(() => {
-    if (!open) return
-    const onDown = (event: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) setOpen(false)
-    }
-    window.addEventListener('mousedown', onDown)
-    return () => window.removeEventListener('mousedown', onDown)
-  }, [open])
+  useClickOutside(wrapRef, open, () => setOpen(false))
 
   const search = (text: string) => {
     const seq = ++searchSeq.current

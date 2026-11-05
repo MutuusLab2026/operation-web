@@ -85,8 +85,6 @@ export const roleForRoute = (route: Route): RoleKey => {
 export const DISABLED_MENUS: MenuKey[] = ['audit-history']
 export const isMenuDisabled = (menu: MenuKey) => DISABLED_MENUS.includes(menu)
 export const canAccessMenu = (role: RoleKey, menu: MenuKey) => !isMenuDisabled(menu) && ROLE_MENUS[role].includes(menu)
-export const homeMenuForRole = (role: RoleKey) => ROLE_MENUS[role][0]
-export const menuLabel = (menu: MenuKey) => NAV_GROUPS.flatMap((group) => group.items).find((item) => item.key === menu)?.label ?? menu
 
 // 계정을 바꿨을 때 처음 보여 줄 화면. 역할별 대표 업무 화면으로 이동한다.
 export const HOME_MENU_BY_ROLE: Record<RoleKey, MenuKey> = {

@@ -1,5 +1,4 @@
 import type { RegistryItem } from '../domain/registry'
-import { FEATURE_USER } from '../mocks/userFixtures'
 import type { WorkspaceFeature } from './LifecycleGateWorkspace'
 
 export const approvalFeatureOf = (item: RegistryItem): WorkspaceFeature => ({
@@ -9,7 +8,6 @@ export const approvalFeatureOf = (item: RegistryItem): WorkspaceFeature => ({
   name: item.name,
   owner: item.owner,
   registrant: item.registrant,
-  registrantTeam: FEATURE_USER.team,
   approver: item.approver,
   baselineId: item.baselineId,
   tags: item.tags,

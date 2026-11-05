@@ -14,10 +14,10 @@ import {
   type Feature,
 } from '../domain/catalog'
 import { CATALOG_OWNER, availableFeatures } from '../mocks/catalogFixtures'
+import { uniqueSorted } from '../domain/collections'
+import { MODAL_PAGE_SIZE } from '../components/ItemPickerModal'
 
 // Figma `상품 등록` 화면(기본 정보 입력, 적용 정보 입력, 판매 유형, Feature 연결)과 `매핑 관계 검증` 팝업.
-const MODAL_PAGE_SIZE = 7
-const uniqueSorted = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b))
 const TYPE_LABEL: Record<Exclude<CatalogType, ''>, string> = { PACKAGE: '패키지', SINGLE: '단일 상품' }
 type DefinedType = Exclude<CatalogType, ''>
 
@@ -138,16 +138,16 @@ function MappingVerifyModal({ initial, candidates, catalogType, onCancel, onConf
             <h3 id="cv-confirm-title">등록 전에 확인해 주세요</h3>
             {typeMismatch && catalogType && (
               <section>
-                <h4>상품 유형과 Feature 수가 맞지 않습니다</h4>
+                <h4>판매 유형과 Feature 수가 맞지 않습니다</h4>
                 <dl>
-                  <div><dt>선택한 상품 유형</dt><dd>{TYPE_LABEL[catalogType]}</dd></div>
+                  <div><dt>선택한 판매 유형</dt><dd>{TYPE_LABEL[catalogType]}</dd></div>
                   <div><dt>연결하려는 Feature</dt><dd>{selected.length}개</dd></div>
                 </dl>
                 <ul>
                   <li><b>패키지</b> 상품은 Feature를 <b>2개 이상</b> 연결해야 합니다.</li>
                   <li><b>단일 상품</b>은 Feature를 <b>1개</b>만 연결해야 합니다.</li>
                 </ul>
-                <p className="change">이대로 등록하면 상품 유형이 <b>{expectedType === 'SINGLE' ? '단일 상품' : '패키지'}</b>{expectedType === 'SINGLE' ? '으로' : '로'} 변경됩니다.</p>
+                <p className="change">이대로 등록하면 판매 유형이 <b>{expectedType === 'SINGLE' ? '단일 상품' : '패키지'}</b>{expectedType === 'SINGLE' ? '으로' : '로'} 변경됩니다.</p>
               </section>
             )}
             {warnings.length > 0 && (
@@ -280,7 +280,7 @@ export function CatalogRegisterForm({ draft, extraFeatures, onChange, onSubmit }
             <DatePicker value={draft.validTo} placeholder="종료일 선택" min={draft.validFrom || undefined} onChange={(value) => update('validTo', value)} />
           </div>
         </div>
-        <Notice message={dateInvalid ? '유효 종료일은 유효 시작일보다 빠를 수 없습니다.' : ''} onClose={() => undefined} />
+        <Notice message={dateInvalid ? '유효 종료일은 유효 시작일보다 빠를 수 없습니다.' : ''} />
         <h3>상품 유형</h3>
         <div className="cr-sales" role="radiogroup" aria-label="상품 유형">
           {SALES_TYPE_OPTIONS.map((option) => {

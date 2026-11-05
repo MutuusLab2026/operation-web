@@ -1,3 +1,4 @@
+import { defaultGateGroup, gateAttributesOf, gateRangeLabel, transitionLabelOf } from '../domain/gate'
 import type { ApprovalResultView } from '../domain/approvalResult'
 import { useState } from 'react'
 import { BomLink, Modal } from '../components/ui'
@@ -9,17 +10,8 @@ import { ApprovalSummary } from './ApprovalSummary'
 import { LifecycleGateConditions } from './LifecycleGateConditions'
 import { approvalFeatureOf } from './approvalFeature'
 import { FeatureProperties } from './LifecycleGateWorkspace'
+import { GateBasisRows } from './GateBasisRows'
 import '../styles/featureApprovalReview.css'
-
-const CRITERION_LABELS: Record<string, string> = {
-  'Feature ID + Version 유일': 'Feature ID+Version',
-  'Owner 지정': 'Owner',
-  '필수 속성 입력 완료': '필수 속성',
-  '유효한 상위 요구사항 최소 1건 연결': '요구사항',
-  '대상 차량 사양이 적용 가능한 사양 범위에 포함': '사양 범위',
-}
-
-const criterionLabel = (criterion: string) => CRITERION_LABELS[criterion] ?? criterion
 
 // variant 'bom': 정의 승인 뒤 BOM ID를 발급하는 BOM 승인. Lifecycle 승인과 같은 구성이고,
 // 오른쪽 카드가 `BOM 등록`이며 Gate 이력 아래에 Lifecycle 이력이 더 있고 확인 창이 BOM ID 발급 내용을 보인다.
@@ -54,17 +46,9 @@ export function FeatureApprovalReview({ item, history, requestedAt, gates, onOpe
     featureId: item.featureId,
     version: item.version,
     lifecycle: item.lifecycle,
-    owner: item.owner,
     registeredAt: item.registeredAt,
     requestedAt,
-    name: item.name,
-    description: item.description,
-    asil: item.asil,
-    country: item.country,
-    vehicleModel: item.vehicleModel,
-    trim: item.trim,
-    requirementId: item.requirementId,
-    hwVcs: item.hwVcs,
+    ...gateAttributesOf(item),
   })
   const lifecycleHistory = groups.filter((group) => group.reached && group.state !== 'PROPOSED')
   // BOM 승인자가 확인하는 항목(사양서 표 22)의 현재 상태. 값을 고치는 화면이 아니라 읽기 전용 요약이다.
@@ -82,20 +66,12 @@ export function FeatureApprovalReview({ item, history, requestedAt, gates, onOpe
       { label: '변경 영향', value: '이전 Baseline을 쓰는 상품 확인 필요', tone: 'warn' as const },
     ] : []),
   ]
-  const currentGroup = groups.find((group) => group.state === item.lifecycle)
-  const nextGateGroup = groups.find((group) => group.from === item.lifecycle && group.gates.length > 0)
-  const defaultGroup =
-    currentGroup && (currentGroup.gates.length > 0 || currentGroup.autoCondition)
-      ? currentGroup
-      : nextGateGroup ?? currentGroup ?? groups.find((group) => group.gates.length > 0)
+  const defaultGroup = defaultGateGroup(groups, item.lifecycle)
   const viewGroup = viewStage ? groups.find((group) => group.state === viewStage) : defaultGroup
   const shownGates = viewGroup?.gates ?? gates
   const shownState = viewGroup?.state ?? 'PROPOSED'
-  const transitionLabel = viewGroup?.from ? `${viewGroup.from} → ${shownState}` : shownState
-  const gateNumbers = shownGates.map((gate) => Number(gate.gateId.slice(1)))
-  const gateRange = gateNumbers.length
-    ? `Gate ${Math.min(...gateNumbers)}~Gate ${Math.max(...gateNumbers)}`
-    : 'Gate'
+  const transitionLabel = transitionLabelOf(viewGroup, shownState)
+  const gateRange = gateRangeLabel(shownGates)
 
   return (
     <div className="far-shell">
@@ -148,25 +124,7 @@ export function FeatureApprovalReview({ item, history, requestedAt, gates, onOpe
                 </header>
 
                 {basisItems.length > 0 ? (
-                  <div className="far-gate__rows">
-                    {basisItems.map((basis, index) => {
-                      const value = basis.values?.length ? basis.values.join(', ') : basis.value || '-'
-                      const status = basis.pass ?? basis.warning ?? '-'
-                      const statusTone = basis.pass
-                        ? 'far-status--pass'
-                        : basis.warning
-                          ? 'far-status--fail'
-                          : 'far-status--muted'
-
-                      return (
-                        <div className="far-gate__row" key={`${basis.criterion}-${index}`}>
-                          <span className="far-gate__label">{criterionLabel(basis.criterion)}</span>
-                          <span className="far-gate__value">{value}</span>
-                          <span className={`far-gate__status far-status ${statusTone}`}>{status}</span>
-                        </div>
-                      )
-                    })}
-                  </div>
+                  <GateBasisRows items={basisItems} />
                 ) : (
                   <p className="far-gate__empty">{gate.result === '예정' && gate.basis.startsWith('앞선 Gate') ? gate.basis : '아직 판정 전입니다.'}</p>
                 )}

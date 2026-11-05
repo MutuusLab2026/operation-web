@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useClickOutside } from './useClickOutside'
 import { useBomNav } from '../bomNav'
 
 // 좁은 칸에서 `…`로 잘린 글자를 가리고 있는 줄에 마우스(또는 키보드 포커스)를 올리면 왼쪽으로 흘려 전체를 보여 준다.
@@ -69,12 +70,6 @@ export const FeatureVersionLink = ({ featureId, version }: { featureId: string; 
   return <span className="fp-feature-ref">{label}</span>
 }
 
-// Feature ID의 최신 BOM 상세로 이동한다.
-export const FeatureBomLink = ({ featureId, children }: { featureId: string; children: ReactNode }) => {
-  const nav = useBomNav()
-  return <BomLink baselineId={nav?.latestBaseline(featureId)}>{children}</BomLink>
-}
-
 export const StatusPill = ({ className, label }: { className: string; label: string }) => (
   <span className={`fp-pill ${className}`}><span>{label}</span></span>
 )
@@ -101,22 +96,27 @@ export const RequestSentButton = ({ label }: { label: string }) => (
   </span>
 )
 
-export const Notice = ({ message, onClose }: { message: string; onClose: () => void }) => {
+export const Notice = ({ message, onClose }: { message: string; onClose?: () => void }) => {
   const closeRef = useRef(onClose)
   useEffect(() => { closeRef.current = onClose })
   useEffect(() => {
     // `…`로 끝나는 진행 중 안내(예: RC카에 적용 중…)는 결과로 바뀔 때까지 닫지 않는다.
     if (!message || message.endsWith('…')) return undefined
-    const timer = window.setTimeout(() => closeRef.current(), 6000)
+    const timer = window.setTimeout(() => closeRef.current?.(), 6000)
     return () => window.clearTimeout(timer)
   }, [message])
   return message ? (
     <div className="fp-notice" role="status">
       <span>{message}</span>
-      <button type="button" aria-label="알림 닫기" onClick={onClose}>×</button>
+      {onClose && <button type="button" aria-label="알림 닫기" onClick={onClose}>×</button>}
     </div>
   ) : null
 }
+
+// 목록 표에 결과가 없을 때(또는 불러오는 중) 한 줄로 안내한다.
+export const EmptyRow = ({ colSpan, children }: { colSpan: number; children: ReactNode }) => (
+  <tr><td colSpan={colSpan} className="muted" style={{ textAlign: 'center', padding: 48 }}>{children}</td></tr>
+)
 
 export const KeyValue = ({ label, children, column }: { label: string; children: ReactNode; column?: boolean }) => (
   <div className="fp-kv-row"><dt>{label}</dt><dd className={column ? 'col' : undefined}>{children}</dd></div>
@@ -170,14 +170,7 @@ export const MultiSelectFilter = ({ placeholder, options, value, onChange }: {
   const [query, setQuery] = useState('')
   const wrapRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    if (!open) return
-    const onDown = (event: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) setOpen(false)
-    }
-    window.addEventListener('mousedown', onDown)
-    return () => window.removeEventListener('mousedown', onDown)
-  }, [open])
+  useClickOutside(wrapRef, open, () => setOpen(false))
 
   const visible = useMemo(() => options.filter((option) => option.toLowerCase().includes(query.trim().toLowerCase())), [options, query])
 
@@ -236,14 +229,7 @@ export const DatePicker = ({ value, placeholder, onChange, min, max, disabled }:
   const [view, setView] = useState({ year: initial.getFullYear(), month: initial.getMonth() })
   const wrapRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    if (!open) return
-    const onDown = (event: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) setOpen(false)
-    }
-    window.addEventListener('mousedown', onDown)
-    return () => window.removeEventListener('mousedown', onDown)
-  }, [open])
+  useClickOutside(wrapRef, open, () => setOpen(false))
 
   const firstDow = new Date(view.year, view.month, 1).getDay()
   const days = new Date(view.year, view.month + 1, 0).getDate()

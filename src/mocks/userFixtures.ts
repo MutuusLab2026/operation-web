@@ -12,7 +12,7 @@ export const KILL_USER: UserPersona = { name: '김긴급 책임연구원', team:
 export const AB_USER: UserPersona = { name: '김운영 책임연구원', team: 'UX/CX팀', color: '#d97706' }
 export const APPROVER_USER: UserPersona = { name: '박승인 책임연구원', team: '상품 기획팀', color: '#111827', role: '승인자' }
 // 데모 확인용 임시 마스터 계정. 계정 변경 목록에는 넣지 않고 설정 메뉴에서만 전환한다.
-export const MASTER_USER: UserPersona = { name: '마스터 책임연구원', team: '플랫폼관리팀', color: '#be185d', role: '게이트 마스터', master: true }
+export const MASTER_USER: UserPersona = { name: '마스터 관리자', team: '플랫폼관리팀', color: '#be185d', role: '게이트 마스터', master: true }
 
 // 계정 변경 메뉴에 보여 줄 계정 목록과 순서.
 export const USER_ACCOUNTS: { role: RoleKey; persona: UserPersona }[] = [

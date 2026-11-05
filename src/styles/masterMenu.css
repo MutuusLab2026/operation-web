@@ -1,0 +1,12 @@
+/* 마스터 계정 전용 기준정보 플로팅 메뉴 */
+.mfm-scrim { position: fixed; inset: 0; z-index: 950; background: rgba(20, 24, 31, 0.38); }
+.mfm { position: fixed; right: 24px; bottom: 24px; z-index: 960; display: flex; flex-direction: column; align-items: flex-end; gap: 14px; }
+.mfm-list { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.mfm-list li { display: flex; align-items: center; gap: 14px; }
+.mfm-label { color: #fff; font-size: 15px; font-weight: 600; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); }
+.mfm-item, .mfm-fab { display: grid; place-items: center; border: 0; border-radius: 50%; cursor: pointer; box-shadow: 0 4px 14px rgba(16, 24, 40, 0.22); }
+.mfm-item { width: 50px; height: 50px; margin-right: 3px; background: #fff; color: #2b3240; }
+.mfm-item:hover { background: #f1f4f9; }
+.mfm-fab { width: 56px; height: 56px; background: #06368f; color: #fff; }
+.mfm-fab:hover { background: #052c75; }
+.mfm-item:focus-visible, .mfm-fab:focus-visible { outline: 3px solid #8ab4ff; outline-offset: 2px; }

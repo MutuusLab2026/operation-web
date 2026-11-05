@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { useClickOutside } from './useClickOutside'
 import type { Feature } from '../domain/catalog'
 import { SearchGlyph, TagChips } from './ui'
 
@@ -18,14 +19,7 @@ export default function FeatureSearchSelect({ value, features, onChange, placeho
   const wrapRef = useRef<HTMLDivElement>(null)
   const selected = features.find((feature) => feature.id === value) ?? (selectedFeature?.id === value ? selectedFeature : undefined)
 
-  useEffect(() => {
-    if (!open) return
-    const onDown = (event: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) setOpen(false)
-    }
-    window.addEventListener('mousedown', onDown)
-    return () => window.removeEventListener('mousedown', onDown)
-  }, [open])
+  useClickOutside(wrapRef, open, () => setOpen(false))
 
   const rows = useMemo(() => {
     const text = query.trim().toLowerCase()

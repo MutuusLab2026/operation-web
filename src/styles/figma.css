@@ -52,7 +52,7 @@ a { color: inherit; }
 .fp-user { position: relative; display: flex; align-items: center; gap: 16px; background: none; border: 0; padding: 0; }
 .fp-avatar { width: 40px; height: 40px; border-radius: 50%; background: #1a202c; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 15px; }
 .fp-user-text { text-align: left; }
-.fp-user-name { font-size: 16px; line-height: 16px; color: var(--fp-text); }
+.fp-user-name { min-width: 7.2em; font-size: 16px; line-height: 16px; color: var(--fp-text); } /* `OOO 책임연구원`과 같은 폭으로 맞춰 계정을 바꿔도 알림 아이콘부터 계정 표시까지 위치가 움직이지 않게 한다 */
 .fp-user-team { margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--fp-muted); }
 .fp-user-caret { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; color: #6b7789; transition: transform 0.18s ease, color 0.18s ease; }
 .fp-user-caret.open { transform: rotate(180deg); color: var(--fp-primary); }
@@ -175,7 +175,6 @@ a { color: inherit; }
 .fp-table td { padding: 14px 9px; border-bottom: 1px solid #edf1f7; vertical-align: middle; overflow-wrap: anywhere; }
 .fp-table td .chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .fp-table td.link { color: var(--fp-info); }
-.fp-table tr.row-new td { background: #f2f7ff; }
 .fp-table .link-btn { border: 0; background: none; padding: 0; color: var(--fp-info); font-size: inherit; white-space: nowrap; }
 .fp-table .muted { color: var(--fp-muted); }
 .fp-table.compact { font-size: 14px; }
@@ -335,7 +334,6 @@ a { color: inherit; }
 .cr-name-field input::placeholder { color: #9aa7bd; }
 .cr-name-suffix { flex: none; padding: 3px 8px; border-radius: 4px; background: #eef2f9; color: #3b4a68; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: default; }
 .cr-name-suffix.ghost { border: 1px dashed #c3ccdb; background: transparent; color: #9aa7bd; font-weight: 500; }
-.fp-relation-version { margin-left: 4px; color: var(--fp-light); font-size: 12px; }
 
 /* 헤더 알림: 종 아이콘(읽지 않은 알림이 있으면 빨간 점)과 알림 패널 */
 .fp-right { display: flex; align-items: center; gap: 32px; }

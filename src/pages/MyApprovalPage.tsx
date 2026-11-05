@@ -13,6 +13,7 @@ import { createInitialRegistryItems } from '../mocks/registryFixtures'
 import { FEATURE_USER, PERSONA_BY_ROLE, PRODUCT_USER, type UserPersona } from '../mocks/userFixtures'
 import { CatalogApprovalReview } from '../components/CatalogApprovalReview'
 import { FeatureApprovalReview } from '../components/FeatureApprovalReview'
+import { gateAttributesOf } from '../domain/gate'
 
 // MY APPROVAL: 내가 승인할 요청(NEW APPROVAL), 최근 승인(RECENT APPROVAL), 주간 승인 건수(WEEKLY APPROVAL).
 // 2026-10-16 전달 이미지 기준. Audit & Governance > Approvals 메뉴에서 연다.
@@ -29,7 +30,7 @@ const TYPE_LABEL: Record<ApprovalType, { label: string; target: string; short: s
   BOM: { label: 'BOM 승인', target: 'BOM 등록', short: 'BOM' },
 }
 
-export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs, approvedInDemo, bomPending, notice, onCloseNotice, onOpen, onOpenCatalog, onOpenBom }: {
+export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs, approvedInDemo, bomPending, notice, onCloseNotice, onOpen, onOpenCatalog, onOpenBom, onOpenRecent }: {
   requested: ApprovalRequestKey[] // 승인 요청을 보낸 순서(최근이 앞): 이 순서로 카드 맨 앞에 둔다
   proposed: RegistryItem[] // Registry의 PROPOSED Feature(최근 등록이 앞)
   proposedCatalogs: Catalog[] // PROPOSED 상품(최근 등록이 앞)
@@ -41,6 +42,7 @@ export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs
   onOpen: (key: string) => void
   onOpenCatalog: (id: string) => void
   onOpenBom: (key: string) => void
+  onOpenRecent: (row: RecentApproval) => void // RECENT APPROVAL 승인 항목의 Registry·Catalog 상세
 }) {
   const allCards: ApprovalCard[] = [
     ...proposedCatalogs.map((catalog) => ({ kind: 'CAT' as const, type: 'LIFECYCLE' as const, key: catalog.id, id: catalog.id, version: catalog.version, name: catalog.name, requester: PRODUCT_USER.name, team: PRODUCT_USER.team, date: '', isNew: !initialCatalogIds.has(catalog.id) })),
@@ -117,14 +119,18 @@ export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs
             <div className="ma-recent-head"><button type="button" className="ma-all" disabled title="전체 목록 화면은 아직 없습니다.">전체보기</button></div>
             <table className="ma-recent-table">
               <thead>
-                <tr><th colSpan={2}>승인 항목</th><th>버전</th><th>BOM ID</th><th>승인 종류</th><th>Status</th><th>승인일</th><th>결과</th></tr>
+                <tr><th colSpan={3}>승인 항목</th><th>BOM ID</th><th>승인 종류</th><th>Status</th><th>처리일</th><th>결과</th></tr>
               </thead>
               <tbody>
                 {recent.map((row, index) => (
                   <tr key={`${row.type}-${row.id}-${row.version}-${index}`}>
-                    <td className="ma-recent-id"><span className={`ma-kind ${row.kind.toLowerCase()}`}>{KIND_LABEL[row.kind]}</span><b>{row.id}</b></td>
-                    <td className="ma-recent-name">{row.name}</td>
-                    <td><span className="ma-ver lg">v {row.version}</span></td>
+                    <td className="ma-recent-kind"><span className={`ma-kind ${row.kind.toLowerCase()}`}>{KIND_LABEL[row.kind]}</span></td>
+                    <td className="ma-recent-item">
+                      <button type="button" className="fp-feature-ref link" title={`${row.id} v${row.version} 상세로 이동`} onClick={() => onOpenRecent(row)}>
+                        <span className="fp-feature-ref__id">{row.id}</span><span className="fp-feature-ref__ver">v{row.version}</span>
+                      </button>
+                    </td>
+                    <td className="ma-recent-name" title={row.name}>{row.name}</td>
                     <td>{row.baselineId.startsWith('BL-') ? <BomLink baselineId={row.baselineId}>{row.baselineId}</BomLink> : '-'}</td>
                     <td><span className={`ma-step ${row.type.toLowerCase()}`}>{TYPE_LABEL[row.type].short}</span></td>
                     <td className="ma-status">{row.status}</td>
@@ -199,17 +205,7 @@ export function ApprovalPanel({ item, history, requester, requestedAt, onApprove
   onReject: (reason: string) => void
   onOpenGateDetail?: (gateId: string) => void
 }) {
-  const gates = approvalGateItems(item.featureId, item.version, requestedAt, {
-    owner: item.owner,
-    name: item.name,
-    description: item.description,
-    asil: item.asil,
-    country: item.country,
-    vehicleModel: item.vehicleModel,
-    trim: item.trim,
-    requirementId: item.requirementId,
-    hwVcs: item.hwVcs,
-  })
+  const gates = approvalGateItems(item.featureId, item.version, requestedAt, gateAttributesOf(item))
   return (
     <section className="ma-approve ma-review-plain">
       <FeatureApprovalReview
@@ -272,17 +268,7 @@ export function BomApprovalView({ item, history, requester, requestedAt, bomRequ
   onRegister: (reason: string) => void
   onReject: (reason: string) => void
 }) {
-  const gates = approvalGateItems(item.featureId, item.version, requestedAt, {
-    owner: item.owner,
-    name: item.name,
-    description: item.description,
-    asil: item.asil,
-    country: item.country,
-    vehicleModel: item.vehicleModel,
-    trim: item.trim,
-    requirementId: item.requirementId,
-    hwVcs: item.hwVcs,
-  })
+  const gates = approvalGateItems(item.featureId, item.version, requestedAt, gateAttributesOf(item))
   return (
     <main className="fp-main narrow">
       <Breadcrumb onBack={onBack} items={[{ label: '승인 마스터', onClick: onBack }, { label: '승인 마스터 상세' }]} />

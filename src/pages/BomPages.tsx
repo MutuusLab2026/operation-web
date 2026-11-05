@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
 import { RequirementLinkSummary } from '../components/RequirementLinkPicker'
-import { Breadcrumb, FeatureVersionLink, KeyValue, MultiSelectFilter, Pager, SearchGlyph, TagChips } from '../components/ui'
+import { SwHwTabBar, SwTable, HwTable } from '../components/SwHwTables'
+import { Breadcrumb, FeatureVersionLink, KeyValue, MultiSelectFilter, Pager, SearchGlyph, TagChips, EmptyRow } from '../components/ui'
 import { BOM_LIFECYCLES, DEFAULT_BOM_LIST_FILTERS, filterBomList, type BomItem, type BomListFilters } from '../domain/bom'
-import { DEFAULT_APPROVER, upgPartName } from '../mocks/figmaFixtures'
+import { DEFAULT_APPROVER } from '../mocks/figmaFixtures'
 import { relationTargetVersion } from '../mocks/registryFixtures'
+import { uniqueSorted, toggleValue } from '../domain/collections'
 
 const PAGE_SIZE = 15
-const uniqueSorted = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b))
 
 // ---------- 목록 ----------
 export function BomListPage({ items, teams, filters, onFiltersChange, onOpen }: {
@@ -26,7 +27,7 @@ export function BomListPage({ items, teams, filters, onFiltersChange, onOpen }: 
   const rows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
 
   const change = (patch: Partial<BomListFilters>) => { onFiltersChange({ ...filters, ...patch }); setPage(1) }
-  const toggle = (list: string[], value: string) => (list.includes(value) ? list.filter((item) => item !== value) : [...list, value])
+  const toggle = toggleValue
 
   return (
     <main className="fp-main wide">
@@ -90,7 +91,7 @@ export function BomListPage({ items, teams, filters, onFiltersChange, onOpen }: 
                   <td><div className="chips"><TagChips tags={item.tags} /></div></td>
                 </tr>
               ))}
-              {!rows.length && <tr><td colSpan={7} className="muted" style={{ textAlign: 'center', padding: 48 }}>조건에 해당하는 Feature가 없습니다.</td></tr>}
+              {!rows.length && <EmptyRow colSpan={7}>조건에 해당하는 Feature가 없습니다.</EmptyRow>}
             </tbody>
           </table>
           <Pager page={safePage} totalPages={totalPages} onChange={setPage} />
@@ -161,27 +162,8 @@ export function BomDetailPage({ item, onBack, onOpenLifecycle }: { item: BomItem
           <h2 style={{ margin: 0, fontSize: 22, fontWeight: 500 }}>SW/HW</h2>
           <span className="fp-total" style={{ margin: 0 }}>Total {total}</span>
         </div>
-        <div className="fp-tabs sm" role="tablist" style={{ marginTop: 14 }}>
-          <button type="button" role="tab" aria-selected={tab === 'SW'} className={tab === 'SW' ? 'on' : ''} onClick={() => setTab('SW')}>SW</button>
-          <button type="button" role="tab" aria-selected={tab === 'HW'} className={tab === 'HW' ? 'on' : ''} onClick={() => setTab('HW')}>HW</button>
-        </div>
-        {tab === 'SW' ? (
-          <table className="fp-table compact">
-            <thead><tr><th>Function ID</th><th>Function 명</th><th>SW ID</th><th>SW 버전</th><th>목적</th><th>제어기 P/NO</th></tr></thead>
-            <tbody>
-              {swRows.length ? swRows.map((row) => (
-                <tr key={row.functionId}><td className="link">{row.functionId}</td><td>{row.functionName}</td><td>{row.swId}</td><td>{row.swVersion}</td><td>{row.purpose || '-'}</td><td>{row.controllerPartNo}</td></tr>
-              )) : <tr><td colSpan={6}>연결된 SW가 없습니다.</td></tr>}
-            </tbody>
-          </table>
-        ) : (
-          <table className="fp-table compact">
-            <thead><tr><th>UPG VC</th><th>부품 명칭</th></tr></thead>
-            <tbody>
-              {hwRows.length ? hwRows.map((row) => <tr key={row.upgVc}><td>{row.upgVc}</td><td>{upgPartName(row.upgVc)}</td></tr>) : <tr><td colSpan={2}>연결된 VC가 없습니다.</td></tr>}
-            </tbody>
-          </table>
-        )}
+        <SwHwTabBar tab={tab} onChange={setTab} style={{ marginTop: 14 }} />
+        {tab === 'SW' ? <SwTable rows={swRows} /> : <HwTable rows={hwRows} />}
       </section>
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 22 }}>
         <button type="button" className="fp-btn light lg" disabled>Feature 버전 변경</button>
