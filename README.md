@@ -14,7 +14,7 @@ fixture를 다시 만들려면 `python scripts/generate_mock_fixtures.py "<데�
 
 화면 이동은 브라우저 주소와 연결되어 있어 뒤로가기·앞으로가기, 주소 직접 입력이 됩니다. (`/registry`, `/registry/<key>`, `/bom/<BOM ID>`, `/catalog/<Catalog ID>`, `/policy`, `/kill-switch/<key>` 등) 시연 데이터는 메모리에만 있어 새로고침하면 처음 상태가 되고, 없는 항목의 주소는 해당 메뉴의 목록 화면으로 돌아갑니다.
 
-상단 사용자 메뉴의 `설정`에서 `데모 초기화`를 누르면 모든 Mock 상태가 처음으로 돌아갑니다.
+상단 사용자 메뉴의 `설정`에서 `데모 초기화`를 누르면 모든 Mock 상태가 처음으로 돌아가고, 실행 중인 IVI 화면(dispatcher `4176`)도 처음 상태로 돌아갑니다.
 
 ## 로그인 (시연 계정)
 

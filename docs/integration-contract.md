@@ -105,11 +105,11 @@ RC카 담당자가 전달한 규격이다. 값은 그대로 옮겼다.
 | --- | --- | --- |
 | Policy 상세 `정책 Flag`(또는 구성 Feature별 Flag)를 끔 → 켬 | `policy` | `정책 Flag를 활성화했습니다.`(Feature별은 `<Feature명> Flag를 활성화했습니다.`) |
 | Kill Switch 상세 `Kill Switch 요청` → 확인 팝업 `확인` | `kill` | `Kill Switch 승인 요청이 접수되었습니다.` |
-| 상단 메뉴 `데모 초기화` | `reset` | `데모를 초기화했습니다.` (Unleash의 A/B 정책도 함께 삭제) |
+| 상단 메뉴 `데모 초기화` | `reset`(RC카 연동을 켠 경우) + IVI dispatcher `reset`(항상) | `데모를 초기화했습니다.` (Unleash의 A/B 정책도 함께 삭제) |
 | (연결하지 않음) | `fault` | Operation Web에서는 연동하지 않는다(운영자 결정). 규격에는 있으나 웹이 보내지 않는다 |
 
 - RC카 호출이 실패하거나 응답이 없어도(15초 제한) 화면 시연은 그대로 진행하며, 안내 문구에는 성공·실패 모두 RC카 결과를 표시하지 않는다. 실패는 `RC카 연결됨` 배너가 사라지는 것으로 알 수 있고, `RC카 연결 설정`의 `연결 확인`으로 사유를 볼 수 있다.
-- RC카 연결 상태가 `connected`일 때만 RC카로 보낸다. 꺼짐·확인 중·이벤트 실패·연결 안 됨이면 정책 Flag 활성화는 IVI dispatcher(`4176`)에 `offer`, Kill Switch 요청은 `notification`을 직접 보낸다(운영자 요청, 2026-10-20). 이때 RC카 디스플레이 화면(`display.html`)은 미연동 시연으로 표시한다. `reset`(데모 초기화)은 지금처럼 RC카에만 보낸다.
+- RC카 연결 상태가 `connected`일 때만 RC카로 보낸다. 꺼짐·확인 중·이벤트 실패·연결 안 됨이면 정책 Flag 활성화는 IVI dispatcher(`4176`)에 `offer`, Kill Switch 요청은 `notification`을 직접 보낸다(운영자 요청, 2026-10-20). 이때 RC카 디스플레이 화면(`display.html`)은 미연동 시연으로 표시한다. `reset`(데모 초기화)은 RC카에는 연동을 켠 경우에만 보내고, IVI dispatcher에는 RC카 연결과 상관없이 항상 보낸다(운영자 요청, 2026-11-05). IVI 화면이 처음 상태로 돌아가 수동 `TRIGGER reset`이 필요 없다. 실행 중이 아닌 화면은 dispatcher가 건너뛰고, 전송이 실패해도 초기화는 그대로 진행한다. RC카가 이미 예약한 IVI 알림(`policy` 후 약 20초 안에 도착하는 `offer`)은 웹이 취소할 수 없다.
 - 연동은 **기본으로 꺼져 있다**(Mock, 네트워크 호출 없음). 켜고 주소를 바꾸는 방법은 두 가지이며, 설정한 값은 이 브라우저에 저장되어 다시 열어도 유지된다(데모 초기화로는 지워지지 않는다). 화면 왼쪽 아래의 `RC카 연결됨 · 주소` 배너는 연동을 켜 두는 것만으로는 뜨지 않고, **RC카가 실제로 동작할 때만** 표시된다. 서버가 응답하는 것만으로는 부족하고 `reset` 이벤트가 성공해야 한다. 연동을 켜거나 다시 닿을 때 `reset`을 한 번 보내 확인하고(LED를 모두 끈다), 이후 5초마다 같은 주소에 GET만 보내(이벤트 아님, 3초 안에 응답이 없으면 연결 안 됨) 서버가 살아 있는지 본다. 이벤트를 보낼 때마다 그 결과로 바로 갱신하며, 서버는 응답하나 이벤트가 실패(예: HTTP 502, 처리 중 409)하면 배너를 숨긴다. 이때 진행 중인 LED 동작을 끄지 않도록 `reset`을 자동으로 다시 보내지 않으며, 다음 이벤트가 성공하거나 `RC카 연결 설정`의 `연결 확인`이 성공하면 다시 표시한다. `reset` 확인은 연동을 켤 때와 응답이 없던 서버에 다시 닿을 때만 한 번 보낸다. 성공 응답의 `ack.targets`에서 장치별 ACK 문자열(`response='ACK PRODUCT_ON_FRONT'` 등)을 꺼내 RC카 디스플레이 화면(`display.html`)에 전달하며, 이 메시지 규격은 `src/display/protocol.ts`에 있다. 실제 Jetson은 GET에 404로 응답하며 서버가 응답하면 닿는 것으로 본다. 탭이 숨겨져 있는 동안은 확인을 쉬고 다시 보일 때 바로 확인한다.
   - 상단 사용자 메뉴의 `설정` `RC카 연결 설정`: Wi-Fi 환경이 달라졌을 때 Jetson 터미널에서 `hostname -I`로 IP를 확인해 입력하고 `완료`. `연결 확인`은 `reset`을 한 번 보내 응답을 확인하며, `연동 끄기`도 있다.
   - 주소 끝에 `?rc`(기본 주소) / `?rc=주소:포트` / `?rc=off`.
@@ -125,7 +125,7 @@ IVI 서버(`001_IVI/ivi-app-mock-trigger-3d-2026-10-14`)가 Jetson의 `http://19
 
 ## IVI 이벤트 (A/B Test·RC카 미연동)
 
-A/B 정책을 활성화하면 Operation Web은 IVI dispatcher 단일 포트(기본 `4176`)로 `ab`와 대상군 배분 비율(`ratio`)을 보낸다. dispatcher가 IVI 9대에 A/B를 배정하고 `start` + `view`를 동시에 보낸다. 이미 주행 중이면 먼저 reset한 뒤 새 비율로 다시 출발한다. RC카 연결이 `connected`가 아닐 때는 같은 dispatcher에 정책 Flag 활성화 `offer`, Kill Switch 요청 `notification`을 직접 보낸다. 정책(또는 Feature) Flag를 끄면 RC카 연결과 상관없이 `deactivate`와 끈 정책 이름(`policyName`)을 보낸다. 구현: `src/adapters/iviTriggerAdapter.ts`.
+A/B 정책을 활성화하면 Operation Web은 IVI dispatcher 단일 포트(기본 `4176`)로 `ab`와 대상군 배분 비율(`ratio`)을 보낸다. dispatcher가 IVI 9대에 A/B를 배정하고 `start` + `view`를 동시에 보낸다. 이미 주행 중이면 먼저 reset한 뒤 새 비율로 다시 출발한다. RC카 연결이 `connected`가 아닐 때는 같은 dispatcher에 정책 Flag 활성화 `offer`, Kill Switch 요청 `notification`을 직접 보낸다. 정책(또는 Feature) Flag를 끄면 RC카 연결과 상관없이 `deactivate`와 끈 정책 이름(`policyName`)을 보낸다. `데모 초기화`는 RC카 연결과 상관없이 `reset`을 보내 실행 중인 모든 화면을 처음 상태로 돌린다. 구현: `src/adapters/iviTriggerAdapter.ts`.
 
 | 항목 | 값 |
 | --- | --- |

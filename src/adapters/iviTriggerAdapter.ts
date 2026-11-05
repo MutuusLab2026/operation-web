@@ -59,7 +59,9 @@ export const useIviEndpoint = () => useSyncExternalStore(subscribe, () => endpoi
 // IVI는 전체 화면 중앙에 "Beginner Care Pass가 해제되었습니다" 배너를 띄우고, 확인(또는 reset)으로만 닫혀
 // 초기 화면으로 간다.
 // 세 이벤트 모두 dispatcher가 기능제어 화면(p1)으로 전달한다.
-export type IviEvent = 'offer' | 'notification' | 'deactivate'
+// reset: 데모 초기화 때 RC카 연결과 상관없이 항상 보낸다. dispatcher가 실행 중인 모든 화면을 처음 상태로 돌린다
+// (실행 중이 아닌 화면은 건너뛴다).
+export type IviEvent = 'offer' | 'notification' | 'deactivate' | 'reset'
 export type IviResult = { ok: true } | { ok: false; status?: number; message: string }
 
 const postEvent = async (url: string, event: string, extra?: Record<string, unknown>): Promise<IviResult> => {

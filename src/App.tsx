@@ -358,7 +358,13 @@ function App() {
     // 정책·Kill Switch 결과가 기능제어 화면에 보이도록 IVI dispatcher에 직접 보낸다(policy → offer, kill → notification).
     const viaRcCar = rc.enabled && rcLinkNow() === 'connected'
     const displayId = shown ? announceRcStart(shown, viaRcCar) : null
-    if (event === 'reset') announceRcIdle()
+    if (event === 'reset') {
+      announceRcIdle()
+      // IVI 화면도 처음 상태로 돌린다. RC카 연동과 상관없이 항상 보내며, 실패해도 초기화는 계속한다.
+      void sendIviEvent('reset').then((result) => {
+        if (!result.ok) console.warn(`[IVI] reset 이벤트 실패: ${result.message}`)
+      })
+    }
     setNotice(base)
     if (event === 'policy' || event === 'kill') {
       if (viaRcCar) {
