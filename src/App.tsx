@@ -41,7 +41,7 @@ import { ApprovalPanel, BomApprovalView, CatalogApprovalPanel, MyApprovalPage } 
 import { FeatureLifecycleHistoryPage } from './components/FeatureLifecycleHistoryPage'
 import type { GateFeature } from './components/GateRecordPanel'
 import { LifecycleGateWorkspace } from './components/LifecycleGateWorkspace'
-import { clearGateEvidenceRuns } from './domain/gateEvidence'
+import { clearGateEvidence } from './domain/gateEvidence'
 import { ALL_GATE_IDS, approvalGateBlockers, approvalGateItems } from './mocks/gateRecordFixtures'
 import { createNotification, type AppNotification } from './domain/notifications'
 import { isApprovalWindow, nextApprovalWindowName, requestSnapshot, shareSnapshot, stampSnapshot, subscribeApprovalSync, type ApprovalRequestKey, type ApprovalSnapshot, type ApprovedInDemo } from './adapters/approvalSync'
@@ -407,7 +407,7 @@ function App() {
     setCatalogDraft(newCatalogDraft())
     setPolicies(createInitialPolicies())
     setKillState(createInitialKillSwitchState())
-    clearGateEvidenceRuns()
+    clearGateEvidence()
     // 초기화 결과는 다른 창에 자동으로 전파되지 않는다. 창 참조를 잃어 닫지 못한 승인 창이 옛 데이터로 승인하지 않도록 직접 알린다.
     share({ registryItems: resetRegistryItems, liveBom: [], catalogs: initialCatalogs, approvedInDemo: [], requested: resetRequested, notifications: [] })
     go({ name: 'registry-list' })

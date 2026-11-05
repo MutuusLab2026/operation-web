@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { SwHwTabBar, SwTable, HwTable } from './SwHwTables'
 import { nowText } from '../domain/demoClock'
-import { cacheGateEvidenceItems, cacheGateEvidenceRun, cachedEvidenceItemsFor, cachedEvidenceRunsFor, type EvidenceDraft, type EvidenceItem, type EvidenceRun } from '../domain/gateEvidence'
+import { cacheGateEvidenceItems, cachedEvidenceItemsFor, type EvidenceDraft, type EvidenceItem } from '../domain/gateEvidence'
 import { requiredPropertyRows } from '../domain/gateProperties'
 import { RequirementLinkSummary } from './RequirementLinkPicker'
-import { BomLink, Breadcrumb, FeatureVersionLink, TagChips } from './ui'
+import { BomLink, Breadcrumb, FeatureVersionLink, Modal, Notice, TagChips } from './ui'
 import type { RequirementLink } from '../domain/requirement'
 import type { RegistryRelation, RegistrySw } from '../domain/registry'
 import { upgPartName } from '../mocks/figmaFixtures'
@@ -13,7 +13,6 @@ import { upgVcScopeStatus, type UpgVcScopeStatus } from '../mocks/upgVcScopeFixt
 import { FEATURE_USER, type UserPersona } from '../mocks/userFixtures'
 import {
   GATE_CRITERIA,
-  basisItemsFor,
   buildLifecycleHistory,
   formatGateDate,
   type GateView,
@@ -21,7 +20,7 @@ import {
 } from '../mocks/gateRecordFixtures'
 import type { GateBasisItem } from '../mocks/gateRecordDataset'
 import type { GateFeature } from './GateRecordPanel'
-import { gateAttributesOf } from '../domain/gate'
+import { gateActionsOf, gateAttributesOf } from '../domain/gate'
 import { CheckIcon } from './icons'
 
 // 이 화면은 Gate 판정 정보뿐 아니라 Feature 속성 원문도 함께 보여 준다.
@@ -154,34 +153,6 @@ const criteriaOf = (gate: GateView) => {
   if (gate.basisItems?.length) return gate.basisItems.map((item) => item.criterion)
   if (gate.checks?.length) return gate.checks
   return [GATE_CRITERIA[gate.gateId] ?? '판정 기준 없음']
-}
-
-// 사람이 등록한 증거를 기준으로 Topology가 새 Gate Record를 발급한 상태를 만든다.
-// 기준 문장은 Gate별 Pass 조건과 1:1로 유지하고, 확인값에는 등록 증거만 연결한다.
-const evidenceGateOf = (gate: GateView, run: EvidenceRun, feature: WorkspaceFeature): GateView => {
-  const reference = run.reference || run.files.join(', ') || run.evidenceType
-  const basisItems: ReturnType<typeof basisItemsFor> = isAttributeGate(gate.gateId)
-    ? basisItemsFor(feature.id, feature.version, gate.gateId, {
-      ...gateAttributesOf(feature),
-      requirementId: requirementsOf(feature).map((row) => row.id).join(', ') || feature.requirementId,
-    })
-    : (GATE_PASS_CONDITIONS[gate.gateId] ?? criteriaOf(gate)).map((criterion) => ({
-      criterion,
-      value: `${run.evidenceRef} · ${reference}`,
-      pass: 'Topology 확인',
-    }))
-  return {
-    ...gate,
-    id: run.evidenceRef.replace(/^DEMO-EV-/, 'GR-'),
-    inputResult: 'PASS',
-    result: 'PASS',
-    tone: 'pass',
-    basis: basisItems.map((item) => `${item.criterion}: ${(item.value ?? (item.values ?? []).join(', ')) || '-'}${item.pass ? ` (${item.pass})` : ''}`).join(' / '),
-    basisItems,
-    evidenceRef: run.evidenceRef,
-    judgedAt: run.judgedAt || run.submittedAt,
-    transitionNote: '등록 증거와 Gate 기준을 Topology가 대조해 판정했습니다.',
-  }
 }
 
 const ChevronIcon = () => (
@@ -331,7 +302,7 @@ function EvidenceRegisterScreen({ gate, submitter, crumbs, onBack, onSubmit }: {
   submitter: string
   crumbs: { label: string; onClick?: () => void }[]
   onBack: () => void
-  onSubmit: (draft: EvidenceDraft) => void // 증거만 저장한다(검증은 Gate 상세의 Topology 검증 요청)
+  onSubmit: (draft: EvidenceDraft) => void // 증거만 저장한다(검증은 Gate 상세의 검증 요청으로 담당자에게 따로 요청)
 }) {
   const meta = GATE_EVIDENCE_META[gate.gateId]
   const [draft, setDraft] = useState<EvidenceDraft>(emptyEvidenceDraft)
@@ -345,7 +316,7 @@ function EvidenceRegisterScreen({ gate, submitter, crumbs, onBack, onSubmit }: {
     !draft.evidenceType ? '증거 유형' : '',
     !draft.source ? '출처' : '',
     !hasReference ? '참조 ID 또는 파일' : '',
-    !confirmed ? '책임자 확인' : '',
+    !confirmed ? '확인' : '',
   ].filter(Boolean)
 
   const submit = () => {
@@ -362,12 +333,6 @@ function EvidenceRegisterScreen({ gate, submitter, crumbs, onBack, onSubmit }: {
         <div className="fp-form-grid one">
           <div className="lab">Gate</div>
           <div className="ctl">Gate {gateNo}. {gate.gateName}</div>
-          <div className="lab">판정 주체</div>
-          <div className="ctl">Topology</div>
-          <div className="lab">판정 근거 확인 책임</div>
-          <div className="ctl">{gate.judgeRole || '-'}</div>
-          <div className="lab">판정 결과</div>
-          <div className="ctl">{gateVerdict(gate).text}</div>
           <div className="lab">판정 기준</div>
           <div className="ctl">{criteria.map((criterion) => <span className="fp-chip" key={criterion}>{criterion}</span>)}</div>
         </div>
@@ -428,15 +393,15 @@ function EvidenceRegisterScreen({ gate, submitter, crumbs, onBack, onSubmit }: {
               <div className="ctl">
                 <input className="fp-input" type="text" value={draft.note} onChange={(event) => setDraft((current) => ({ ...current, note: event.target.value }))} placeholder="확인한 기준과 증거 내용을 간단히 기록해주세요" />
               </div>
-              <div className="lab is-required">책임자 확인</div>
+              <div className="lab is-required">확인</div>
               <div className="ctl">
                 <label className="fp-check-row lgw-check-row">
                   <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />
-                  <span>{gate.judgeRole || '판정 근거 확인 책임자'}가 위 증거가 이 Gate 기준을 확인하기에 충분함을 확인했습니다.</span>
+                  <span>위 증거가 이 Gate 기준을 확인하기에 충분함을 확인했습니다.</span>
                 </label>
               </div>
             </div>
-            <p className="lgw-form-note">{missing.length ? `입력 필요: ${missing.join(' · ')}` : `제출자 ${submitter} · 증거를 제출하면 Gate 상세에 접수되며, 검증은 Gate 상세의 Topology 검증 요청으로 따로 요청합니다.`}</p>
+            <p className="lgw-form-note">{missing.length ? `입력 필요: ${missing.join(' · ')}` : `제출자 ${submitter} · 증거를 제출하면 Gate 상세에 접수되며, 검증은 Gate 상세의 검증 요청으로 담당자에게 따로 요청합니다.`}</p>
           </section>
           <div className="fp-center-actions lgw-register-actions">
             <button type="button" className="fp-btn light" onClick={onBack}>취소</button>
@@ -901,13 +866,11 @@ const summaryRowsFor = (feature: WorkspaceFeature, gate: GateView): { label: str
   }
 }
 
-function GateDetail({ bucket, feature, run, items, mode, persona, earlierGateId, onOpenEvidence, onRequestVerification, onEditFeature }: {
+function GateDetail({ bucket, feature, mode, persona, onOpenEvidence, onRequestEvidence, onRequestVerification, onEditFeature }: {
   bucket: GateBucket
-  items: EvidenceItem[] // 접수된(제출만 한) 증거
-  onRequestVerification: () => void // Topology 검증 요청: 접수 증거로 모의 검증을 돌려 결과와 Gate Record를 만든다
-  earlierGateId?: string // 바로 앞 Gate가 PASS가 아니면 그 Gate ID(이 Gate는 아직 판정할 수 없다)
+  onRequestEvidence: () => void // 근거 등록 요청: 담당자에게 요청했다는 안내만 보인다
+  onRequestVerification: () => void // 검증 요청: 담당자에게 요청했다는 안내만 보인다(Gate 결과와 Gate Record는 바뀌지 않는다)
   feature: WorkspaceFeature
-  run?: EvidenceRun
   mode: 'registry' | 'approval'
   persona: UserPersona
   onOpenEvidence: () => void
@@ -916,17 +879,8 @@ function GateDetail({ bucket, feature, run, items, mode, persona, earlierGateId,
   const gate = bucket.latest
   const sections = gateSectionsFor(feature, gate)
   const attributeGate = isAttributeGate(gate.gateId)
-  // 판정 근거 등록은 그 Gate의 `판정 근거 확인 책임` 역할만 할 수 있다(Registry 화면의 사용자는 Feature 작성자).
-  // 판정 근거 등록은 판정 근거 확인 책임 역할만 할 수 있고, 임시 마스터 계정은 Gate와 무관하게 확인할 수 있다.
-  const canSubmitEvidence = Boolean(persona.master) || (Boolean(persona.role) && gate.judgeRole === persona.role)
-  const blockedByEarlier = Boolean(earlierGateId)
-  const earlierReason = earlierGateId ? `Gate ${Number(earlierGateId.slice(1))} PASS 후에 이 Gate를 판정할 수 있습니다.` : ''
-  const roleBlockedReason = `판정 근거 등록은 판정 근거 확인 책임(${gate.judgeRole || '-'})만 할 수 있습니다. 현재 사용자: ${persona.name}(${persona.role ?? '-'})`
-  // 이미 검증한 증거 건수와 같으면 새로 접수된 증거가 없는 것이다(증거를 추가 제출해야 다시 검증을 요청할 수 있다).
-  const verifying = run?.status === 'running'
-  const verifiedCount = run?.status === 'passed' ? run.itemCount ?? 0 : 0
-  const noNewEvidence = items.length > 0 && items.length <= verifiedCount
-  const verifyDisabledReason = items.length === 0 ? '검증할 증거가 없습니다.' : noNewEvidence ? '새로 접수된 증거가 없습니다.' : ''
+  // 계정별 동작: 마스터는 근거 등록, 작성자는 근거 등록 요청, 그 밖의 계정은 조회 전용이다(docs/scenario-map.md).
+  const actions = gateActionsOf(persona)
 
   return (
     <section className="lgw-detail">
@@ -939,29 +893,14 @@ function GateDetail({ bucket, feature, run, items, mode, persona, earlierGateId,
           onEditFeature ? <button type="button" className="fp-btn ghost sm" onClick={onEditFeature}>Registry에서 수정</button> : null
         ) : (
           <div className="lgw-detail-actions">
-            <button type="button" className="fp-btn ghost sm" disabled={verifying || !canSubmitEvidence} title={canSubmitEvidence ? undefined : roleBlockedReason} onClick={onOpenEvidence}>
-              판정 근거 등록
-            </button>
-            <button
-              type="button"
-              className="fp-btn primary sm"
-              disabled={verifying || Boolean(verifyDisabledReason) || !canSubmitEvidence || blockedByEarlier}
-              title={blockedByEarlier ? earlierReason : !canSubmitEvidence ? roleBlockedReason : verifyDisabledReason || undefined}
-              onClick={onRequestVerification}
-            >
-              {verifying ? '검증 중…' : '검증 요청'}
-            </button>
+            {actions.evidence === 'register' && <button type="button" className="fp-btn ghost sm" onClick={onOpenEvidence}>판정 근거 등록</button>}
+            {actions.evidence === 'request' && <button type="button" className="fp-btn ghost sm" onClick={onRequestEvidence}>근거 등록 요청</button>}
+            {actions.verify && (
+              <button type="button" className="fp-btn primary sm" onClick={onRequestVerification}>검증 요청</button>
+            )}
           </div>
         )}
       </header>
-
-      {blockedByEarlier && !attributeGate && gate.result !== 'PASS' && <p className="lgw-detail-blocked" role="status">{earlierReason}</p>}
-
-      <div className="lgw-detail-meta" aria-label="Gate 판정 책임">
-        <div><span>판정 주체</span><b>Topology</b></div>
-        <div><span>판정 근거 확인 책임</span><b>{gate.judgeRole || '-'}</b></div>
-        <div><span>판정 결과</span><b>{gateVerdict(gate).text}</b></div>
-      </div>
 
       {sections.map((section, index) => (
         <section className="lgw-panel-box" key={`${section.kind}-${section.title}`}>
@@ -1077,20 +1016,13 @@ export function LifecycleGateWorkspace({ feature, requestedAt, initialGateId, mo
     requestedAt,
     ...gateAttributesOf(feature),
   })
-  const [evidenceRuns, setEvidenceRuns] = useState<Record<string, EvidenceRun>>(() => cachedEvidenceRunsFor(feature.id, feature.version))
-  // 제출만 한 증거(접수). 검증을 요청하기 전에는 Gate 결과와 Gate Record에 영향을 주지 않는다.
+  // 제출만 한 증거(접수). Gate 결과와 Gate Record에는 영향을 주지 않는다.
   const [evidenceItems, setEvidenceItems] = useState<Record<string, EvidenceItem[]>>(() => cachedEvidenceItemsFor(feature.id, feature.version))
-  const verificationTimers = useRef<Record<string, number>>({})
+  const [requestNotice, setRequestNotice] = useState('')
+  const [confirmingVerifyGate, setConfirmingVerifyGate] = useState<string | null>(null) // 검증 요청을 확인 중인 Gate
   const submitter = persona.name
 
-  useEffect(() => {
-    const timers = verificationTimers.current
-    return () => {
-      Object.values(timers).forEach((timer) => window.clearTimeout(timer))
-    }
-  }, [])
-
-  const baseBuckets: GateBucket[] = groups.flatMap((group) => {
+  const buckets: GateBucket[] = groups.flatMap((group) => {
     const byGate = new Map<string, GateView[]>()
     group.gates.forEach((gate) => {
       const records = byGate.get(gate.gateId) ?? []
@@ -1106,29 +1038,14 @@ export function LifecycleGateWorkspace({ feature, requestedAt, initialGateId, mo
       latest: records[records.length - 1],
     }))
   })
-  const buckets: GateBucket[] = baseBuckets.map((bucket) => {
-    const run = evidenceRuns[bucket.gateId]
-    if (run?.status !== 'passed') return bucket
-    const judged = evidenceGateOf(bucket.latest, run, feature)
-    return { ...bucket, latest: judged, records: [...bucket.records, judged] }
-  })
   const current = lifecycleStateOf(feature.lifecycle)
   const [selectedKey, setSelectedKey] = useState(() => buckets.find((bucket) => bucket.gateId === initialGateId)?.key ?? buckets[0]?.key ?? '')
   const [propsOpen, setPropsOpen] = useState(false)
   const [evidenceGateId, setEvidenceGateId] = useState<string | null>(null)
   const selected = buckets.find((bucket) => bucket.key === selectedKey) ?? buckets[0]
-  // Gate는 G1→G9 순서로 판정한다(사양서 표 17 규칙): 바로 앞 Gate의 최신 결과가 PASS가 아니면 그 Gate ID를 돌려준다.
-  const earlierGateNotPassed = (gateId: string) => {
-    const number = Number(gateId.slice(1))
-    if (number <= 1) return undefined
-    const earlierId = `G${number - 1}`
-    const earlier = buckets.filter((bucket) => bucket.gateId === earlierId).at(-1)
-    return earlier?.latest.result === 'PASS' ? undefined : earlierId
-  }
-
   // 증거 제출: 증거만 저장한다. Gate 결과와 Gate Record는 그대로다.
   const submitEvidence = (gateId: string, draft: EvidenceDraft) => {
-    const target = baseBuckets.find((bucket) => bucket.gateId === gateId)
+    const target = buckets.find((bucket) => bucket.gateId === gateId)
     if (!target) return
     const stamp = new Date()
     const item: EvidenceItem = {
@@ -1143,41 +1060,17 @@ export function LifecycleGateWorkspace({ feature, requestedAt, initialGateId, mo
     setEvidenceItems((current) => ({ ...current, [gateId]: next }))
   }
 
-  // Topology 검증 요청: 접수된 증거를 모두 모아 모의 검증을 돌리고, 끝나면 결과와 Gate Record를 만든다.
-  const requestVerification = (gateId: string) => {
-    const items = evidenceItems[gateId] ?? []
-    const target = baseBuckets.find((bucket) => bucket.gateId === gateId)
-    if (!target || !items.length || earlierGateNotPassed(gateId)) return
-    const unique = (values: string[]) => Array.from(new Set(values.filter(Boolean)))
-    const last = items[items.length - 1]
-    const run: EvidenceRun = {
-      status: 'running',
-      itemCount: items.length,
-      files: unique(items.flatMap((item) => item.files)),
-      reference: unique(items.map((item) => item.reference)).join(', '),
-      evidenceType: unique(items.map((item) => item.evidenceType)).join(', '),
-      source: unique(items.map((item) => item.source)).join(', '),
-      note: last.note,
-      confirmedBy: last.confirmedBy,
-      submittedBy: last.submittedBy,
-      submittedAt: last.submittedAt,
-      judgedAt: '',
-      evidenceRef: `DEMO-EV-${feature.id}-${gateId}-${new Date().getTime().toString(36).toUpperCase()}`,
-    }
-    setEvidenceRuns((currentRuns) => ({ ...currentRuns, [gateId]: run }))
-    const previousTimer = verificationTimers.current[gateId]
-    if (previousTimer) window.clearTimeout(previousTimer)
-    verificationTimers.current[gateId] = window.setTimeout(() => {
-      setEvidenceRuns((currentRuns) => {
-        const active = currentRuns[gateId]
-        if (!active || active.status !== 'running') return currentRuns
-        const passed: EvidenceRun = { ...active, status: 'passed', judgedAt: nowText() }
-        cacheGateEvidenceRun(feature.id, feature.version, gateId, passed)
-        return { ...currentRuns, [gateId]: passed }
-      })
-      delete verificationTimers.current[gateId]
-    }, 1100)
+  // 근거 등록 요청: 담당자에게 요청했다는 안내만 보인다(운영자 결정 2026-11-05).
+  const requestEvidence = (gateId: string) => {
+    setRequestNotice(`Gate ${Number(gateId.slice(1))} 근거 등록을 담당자에게 요청했습니다.`)
   }
+
+  // 검증 요청: 담당자에게 요청했다는 안내만 보이고 Gate 결과와 Gate Record는 바뀌지 않는다(운영자 요청 2026-11-05).
+  // 증거 건수와 상관없이 보내기 전에 확인을 받는다(0건이어도 요청 자체는 막지 않는다).
+  const sendVerificationRequest = (gateId: string) => {
+    setRequestNotice(`Gate ${Number(gateId.slice(1))} 검증을 담당자에게 요청했습니다.`)
+  }
+  const requestVerification = (gateId: string) => setConfirmingVerifyGate(gateId)
 
   if (!selected) return null
 
@@ -1223,6 +1116,7 @@ export function LifecycleGateWorkspace({ feature, requestedAt, initialGateId, mo
         onBack={onBack}
         items={crumbs}
       />
+      <Notice message={requestNotice} onClose={() => setRequestNotice('')} />
 
       <section className="lgw-top-card">
       <header className="lgw-hero">
@@ -1263,18 +1157,28 @@ export function LifecycleGateWorkspace({ feature, requestedAt, initialGateId, mo
           <GateDetail
             bucket={selected}
             feature={feature}
-            run={evidenceRuns[selected.gateId]}
-            items={evidenceItems[selected.gateId] ?? []}
             mode={mode}
             persona={persona}
-            earlierGateId={earlierGateNotPassed(selected.gateId)}
             onOpenEvidence={() => setEvidenceGateId(selected.gateId)}
+            onRequestEvidence={() => requestEvidence(selected.gateId)}
             onRequestVerification={() => requestVerification(selected.gateId)}
             onEditFeature={onEditFeature}
           />
         </section>
         <GateReviewPanel bucket={selected} feature={feature} />
       </div>
+      {confirmingVerifyGate && (
+        <Modal title="검증 요청" small onClose={() => setConfirmingVerifyGate(null)}>
+          <p className="rg-request-text">
+            {(evidenceItems[confirmingVerifyGate] ?? []).length === 0 && <><span className="lgw-verify-warn">제출된 판정 근거가 0건입니다.</span><br /></>}
+            <b>{buckets.find((bucket) => bucket.gateId === confirmingVerifyGate)?.latest.judgeRole || '담당자'}</b>에게 검증 요청을 보내시겠습니까?
+          </p>
+          <div className="fp-modal-actions">
+            <button type="button" className="fp-btn light" onClick={() => setConfirmingVerifyGate(null)}>취소</button>
+            <button type="button" className="fp-btn primary" onClick={() => { sendVerificationRequest(confirmingVerifyGate); setConfirmingVerifyGate(null) }}>확인</button>
+          </div>
+        </Modal>
+      )}
     </main>
   )
 }

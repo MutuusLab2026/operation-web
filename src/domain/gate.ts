@@ -52,3 +52,13 @@ export const gateRangeLabel = (gates: { gateId: string }[]) => {
   const numbers = gates.map((gate) => Number(gate.gateId.slice(1)))
   return numbers.length ? `Gate ${Math.min(...numbers)}~Gate ${Math.max(...numbers)}` : 'Gate'
 }
+
+// G4~G9 Gate 상세에서 계정이 쓸 수 있는 동작(운영자 결정 2026-11-05, docs/scenario-map.md).
+//  evidence: `register`(판정 근거 등록, 외부 연계 대행인 마스터) / `request`(근거 등록 요청, Feature 작성자) / `none`(조회 전용)
+//  verify: 검증 요청 버튼을 보이는지. 기본값은 권한 없음이라 역할값이 없는 계정은 조회 전용이다.
+export type GateActions = { evidence: 'register' | 'request' | 'none'; verify: boolean }
+export const gateActionsOf = (persona: { role?: string; master?: boolean }): GateActions => {
+  if (persona.master) return { evidence: 'register', verify: true }
+  if (persona.role === 'Feature 작성자') return { evidence: 'request', verify: true }
+  return { evidence: 'none', verify: false }
+}
