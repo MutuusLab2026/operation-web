@@ -41,6 +41,7 @@ import { ApprovalPanel, BomApprovalView, CatalogApprovalPanel, MyApprovalPage } 
 import { FeatureLifecycleHistoryPage } from './components/FeatureLifecycleHistoryPage'
 import type { GateFeature } from './components/GateRecordPanel'
 import { LifecycleGateWorkspace } from './components/LifecycleGateWorkspace'
+import { MasterFloatingMenu } from './components/MasterFloatingMenu'
 import { clearGateEvidence } from './domain/gateEvidence'
 import { ALL_GATE_IDS, approvalGateBlockers, approvalGateItems } from './mocks/gateRecordFixtures'
 import { createNotification, type AppNotification } from './domain/notifications'
@@ -1245,6 +1246,8 @@ function App() {
       {/* 연동을 켜 두었어도 RC카가 실제로 동작할 때만 표시한다(마지막 이벤트 결과와 5초마다 서버 응답 확인). */}
       {rcLink === 'connected' && <div className="rc-badge" title="RC카에 연결되어 있습니다. 사용자 메뉴의 RC카 연결 설정에서 바꿀 수 있습니다.">RC카 연결됨 · {rc.endpoint.replace(/^https?:\/\//, '').replace(/\/event$/, '')}</div>}
       {rcSettingsOpen && <RcCarSettingsModal onClose={() => setRcSettingsOpen(false)} />}
+      {/* 마스터 계정에서만: Registry·Topology 기준정보 변경과 데이터셋 속성 수정 요청(DA)을 위한 메타시스템 메뉴. */}
+      {role === 'master' && <MasterFloatingMenu />}
     </div>
   )
 }
