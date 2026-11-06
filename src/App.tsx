@@ -930,8 +930,14 @@ function App() {
     const total = rawA + rawB
     const a = total > 0 ? Math.round((rawA / total) * 100) : 50
     const b = 100 - a
-    void sendIviAbRatio({ a, b }).then((result) => {
-      if (!result.ok) console.warn(`[IVI] A/B 비율 전달 실패: ${result.message}`)
+    void sendIviAbRatio({ a, b }, { flag: policy.id }).then((result) => {
+      if (!result.ok) {
+        console.warn(`[IVI] A/B 비율 전달 실패: ${result.message}`)
+        return
+      }
+      if (!result.assignment) return
+      const method = result.assignment.source === 'sdk' ? 'Unleash SDK 평가' : '비율 배정'
+      setNotice(`${base} IVI ${result.assignment.aCount + result.assignment.bCount}대 배정: A ${result.assignment.aCount} · B ${result.assignment.bCount} (${method})`)
     })
   }
   const abCreated = (policy: AbPolicy) => {

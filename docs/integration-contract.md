@@ -125,22 +125,22 @@ IVI 서버(`001_IVI/ivi-app-mock-trigger-3d-2026-10-14`)가 Jetson의 `http://19
 
 ## IVI 이벤트 (A/B Test·RC카 미연동)
 
-A/B 정책을 활성화하면 Operation Web은 IVI dispatcher 단일 포트(기본 `4176`)로 `ab`와 대상군 배분 비율(`ratio`)을 보낸다. dispatcher가 IVI 9대에 A/B를 배정하고 `start` + `view`를 동시에 보낸다. 이미 주행 중이면 먼저 reset한 뒤 새 비율로 다시 출발한다. RC카 연결이 `connected`가 아닐 때는 같은 dispatcher에 정책 Flag 활성화 `offer`, Kill Switch 요청 `notification`을 직접 보낸다. 정책(또는 Feature) Flag를 끄면 RC카 연결과 상관없이 `deactivate`와 끈 정책 이름(`policyName`)을 보낸다. `데모 초기화`는 RC카 연결과 상관없이 `reset`을 보내 실행 중인 모든 화면을 처음 상태로 돌린다. 구현: `src/adapters/iviTriggerAdapter.ts`.
+A/B 정책을 활성화하면 Operation Web은 IVI dispatcher 단일 포트(기본 `4176`)로 `ab`와 대상군 배분 비율(`ratio`)을 보낸다. dispatcher가 IVI 9대에 A/B를 배정하고 `start` + `view`를 동시에 보낸다. 이미 주행 중이면 먼저 reset한 뒤 새 비율로 다시 출발한다. dispatcher가 `/health`의 `capabilities`에 `ab-flag`를 알리면 웹은 정책 ID(`AB.<Feature ID>.<번호>`)를 `flag`로 함께 보내고, dispatcher의 Unleash Node SDK가 화면별 Variant를 평가할 수 있다. SDK가 꺼져 있거나 평가할 수 없으면 dispatcher가 기존 `ratio` 배정으로 폴백한다. 웹에는 SDK나 클라이언트 토큰을 넣지 않는다. RC카 연결이 `connected`가 아닐 때는 같은 dispatcher에 정책 Flag 활성화 `offer`, Kill Switch 요청 `notification`을 직접 보낸다. 정책(또는 Feature) Flag를 끄면 RC카 연결과 상관없이 `deactivate`와 끈 정책 이름(`policyName`)을 보낸다. `데모 초기화`는 RC카 연결과 상관없이 `reset`을 보내 실행 중인 모든 화면을 처음 상태로 돌린다. 구현: `src/adapters/iviTriggerAdapter.ts`.
 
 | 항목 | 값 |
 | --- | --- |
 | 주소 | 기능제어와 A/B 모두 dispatcher 단일 포트 `4176`(`http://<IVI>:4176/mock/trigger`). IVI 주소는 `RC카 연결 설정`의 `IVI Dispatcher 주소`(또는 웹 주소 끝 `?ivi=IP[:포트]`)에서 가져오며 브라우저에 저장 |
-| 방식·본문 | `POST`, `Content-Type: application/json`. A/B는 `{"event":"ab","ratio":{"a":70,"b":30}}`(ratio는 퍼센트, 합 100), 기능제어는 `{"event":"offer"}`, `{"event":"notification"}` 또는 `{"event":"deactivate","policyName":"<끈 정책 이름>"}`(`policyName`은 선택, 문자열 120자 이하) |
+| 방식·본문 | `POST`, `Content-Type: application/json`. A/B는 `{"event":"ab","ratio":{"a":70,"b":30}}`(ratio는 퍼센트, 합 100)이며, `/health`가 `ab-flag`를 알릴 때만 `"flag":"AB.<Feature ID>.<번호>"`를 추가한다. 기능제어는 `{"event":"offer"}`, `{"event":"notification"}` 또는 `{"event":"deactivate","policyName":"<끈 정책 이름>"}`(`policyName`은 선택, 문자열 120자 이하) |
 | 보내는 시점 | `ab`: A/B 정책 상세의 `정책 활성화`(RC카에는 보내지 않음)<br>`offer`: Policy 상세의 정책 Flag(또는 Feature별 Flag)를 켤 때(배포 완료만으로는 보내지 않음, 운영자 요청 2026-11-02) RC카 연결이 `connected`가 아닐 때<br>`notification`: Kill Switch 상세의 `Kill Switch 요청` 확인 시 RC카 연결이 `connected`가 아닐 때<br>`deactivate`: Policy 상세에서 배포완료 정책 Flag 또는 Feature Flag를 끌 때. RC카 계약이 없어 RC카 연결과 상관없이 항상 IVI로 보낸다. `policyName`은 끈 정책의 이름이며, Feature Flag 하나를 끈 경우에도 그 Feature가 속한 정책 이름을 보낸다. `policyName`은 IVI 화면에 나오지 않고 기록용으로만 남는다(IVI `/health`의 `policyName`). 기능제어 화면이 활성화 화면(`active`)일 때만 받아 전체 화면 중앙에 `Beginner Care Pass가 해제되었습니다` 배너(꺼진 기능 3개와 `확인`)를 띄운다. 배너는 자동으로 닫히지 않으며, IVI에서 `확인`을 누르거나 `reset`이 와야 닫히고 초기 화면으로 돌아간다. 다른 상태면 `409`(실패는 콘솔 경고만) |
-| 응답 | 성공 `200`, `delivered`/`failed`/`results`. `ratio` 오류·`ab` 미지원은 `400`, 화면 상태가 맞지 않으면 `409`, 일부 화면 실패는 `502` |
-| IVI 동작 | dispatcher가 9대에 A/B를 배정하고 A는 2D, B는 3D로 **동시에** 출발한다. 이미 주행 중이면 먼저 reset한다. 50/50 → 5/4, 70/30 → 6/3, 0/100 → 0/9. `reset`은 다시 2D |
+| 응답 | 성공 `200`, `delivered`/`failed`/`results`. `ab-flag`를 지원하는 dispatcher는 `assignment:{source:"sdk"|"ratio", reason?, flag?, aCount, bCount, perScreen[]}`를 더한다. 구버전 IVI는 `assignment`를 보내지 않는다. `ratio` 오류·`ab` 미지원은 `400`, 화면 상태가 맞지 않으면 `409`, 일부 화면 실패는 `502` |
+| IVI 동작 | dispatcher가 9대에 A/B를 배정하고 A는 2D, B는 3D로 **동시에** 출발한다. 이미 주행 중이면 먼저 reset한다. 50/50 → 5/4, 70/30 → 6/3, 0/100 → 0/9. SDK 모드에서도 같은 A/B 대수를 유지하도록 화면별로 일치하는 시연용 사용자 ID를 찾아 평가하며, SDK를 사용할 수 없으면 같은 `ratio` 규칙으로 폴백한다. `reset`은 다시 2D |
 | 조건 | IVI dispatcher와 화면 서버가 켜져 있고 브라우저에서 그 주소로 닿을 것 |
 
 - 브라우저가 직접 보내므로 Operation Web을 다른 서버(예: 사내 프록시 주소)에서 열어도 요청은 발표 PC의 127.0.0.1로 간다.
 - 다른 출처 요청이라 IVI 서버가 CORS를 허용해야 한다. dispatcher 제어 포트(`4176`)와 `/mock/trigger`·`/health`에 CORS(사설망 접근 포함)를 허용한다.
 - Operation Web을 `https://`(예: 사내 프록시 주소)로 열면 브라우저가 `http://<IP>` 요청을 막을 수 있다(`127.0.0.1`은 허용).
 - `ab` 요청이 실패해도 웹 시연은 그대로 진행하고 브라우저 콘솔에만 `[IVI] A/B 비율 전달 실패`를 남긴다.
-- IVI 9대는 사용자 9명이 아니라 화면 9개다. `ratio`는 화면 A/B 대수의 **시각적 근사**이며, 50/50은 5/4, 70/30은 6/3처럼 9대 단위로 반올림된다. Unleash의 사용자별 Variant 평가를 IVI에 그대로 전달하는 연동은 범위 밖이다.
+- IVI 9대는 사용자 9명이 아니라 화면 9개다. `ratio`는 화면 A/B 대수의 **시각적 근사**이며, 50/50은 5/4, 70/30은 6/3처럼 9대 단위로 반올림된다. SDK 모드의 dispatcher는 화면별로 `ivi-<화면ID>-<시드번호>` 사용자 ID를 바꿔 가며 원하는 Variant가 나오는 첫 시드를 쓴다. 이는 같은 입력에서 같은 배정을 보여 주기 위한 **시연용 결정화 장치**이며, 실제 운영에서는 차량 ID의 해시 분포를 써야 한다.
 - Unleash가 꺼져 있어도 Web의 Mock A/B 정책 weight를 그대로 사용하므로 `ab` 비율 전송은 동작한다.
 
 ## A/B Test (Unleash)
@@ -162,7 +162,7 @@ A/B Test 화면은 Unleash(로컬 Docker, `unleash/docker-compose.yml`, Unleash 
 
 - Unleash가 응답하지 않으면 같은 동작을 하는 Mock으로 진행한다. 미연결 안내 배지는 표시하지 않으며 Mock은 데모 초기화로 비워진다.
 - 정책을 활성화하면(등록과 함께 또는 상세의 `정책 활성화`) RC카에는 이벤트를 보내지 않고 IVI dispatcher(`4176`)로 `ab` + ratio를 보낸다. dispatcher가 9대에 A/B를 배정해 동시에 출발시킨다.
-- 차량(IVI)이 Unleash에서 Variant를 받아 화면을 바꾸는 연동(SDK·Frontend API, 클라이언트 토큰)은 이 저장소 범위가 아니며 정하지 않았다.
+- 차량(IVI) 쪽은 dispatcher 안에서 Unleash Node SDK를 선택적으로 사용해 Variant를 평가한다. 웹은 SDK·클라이언트 토큰을 갖지 않고 `/health`의 `ab-flag` capability가 있을 때만 정책 ID를 `flag`로 보내며, 응답의 `assignment.source`와 A/B 대수를 안내 문구에 표시한다. SDK가 꺼져 있거나 준비되지 않았거나 Flag·Segment·Variant를 평가할 수 없으면 dispatcher가 기존 `ratio` 경로로 폴백한다.
 
 ## ALM 요구사항 연결 (화면만, 2026-10-19)
 

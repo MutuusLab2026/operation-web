@@ -123,7 +123,7 @@ Operation Web 조작보다 주행 영상과 IVI 동기화가 중심인 Scene이�
 
 v0.7은 IVI 1대로 A와 B를 순차 시연하고, 차량에서 수집한 텔레메트리를 대시보드에서 비교하는 방식이다.
 
-Operation Web의 A/B Test 메뉴는 우리 화면(목록·등록·상세)으로 만들고, 저장과 실행은 Unleash 관리 API로 한다(운영자 결정, 2026-10-14. 시나리오 v0.8은 Unleash 관리 UI로 대체 시연을 전제로 하나, 화면을 플랫폼과 같은 모양으로 맞추기 위해 바꿈). 등록 화면은 시나리오 v0.81 Scene 1 Step 2의 입력(정책명, 대상 Feature, 대상 그룹, 조건 항목별 기준값, 대상군별 배분 비율, 적용 기간)만 받는다. 활성화는 등록과 분리해 상세 화면의 `정책 활성화`(v0.81 Scene 2 Step 1)로 하며, 활성화 시 RC카에는 이벤트를 보내지 않고 IVI dispatcher(`4176`)로 `ab` + ratio를 보낸다. dispatcher가 9대에 A/B를 배정해 동시에 출발시킨다(운영자 요청, 2026-10-20). Unleash가 꺼져 있으면 같은 동작의 시연용 데이터(Mock)로 진행한다. Unleash 원본 관리 화면은 `/ab-test/unleash`에 관리자 확인용으로 남겨 두고 상단 사용자 메뉴의 `설정`(`Unleash 관리 화면`)에서 연다(운영자 요청, 2026-10-15). Unleash와 주고받는 내용은 `docs/integration-contract.md`의 `A/B Test (Unleash)` 절에 있다.
+Operation Web의 A/B Test 메뉴는 우리 화면(목록·등록·상세)으로 만들고, 저장과 실행은 Unleash 관리 API로 한다(운영자 결정, 2026-10-14. 시나리오 v0.8은 Unleash 관리 UI로 대체 시연을 전제로 하나, 화면을 플랫폼과 같은 모양으로 맞추기 위해 바꿈). 등록 화면은 시나리오 v0.81 Scene 1 Step 2의 입력(정책명, 대상 Feature, 대상 그룹, 조건 항목별 기준값, 대상군별 배분 비율, 적용 기간)만 받는다. 활성화는 등록과 분리해 상세 화면의 `정책 활성화`(v0.81 Scene 2 Step 1)로 하며, 활성화 시 RC카에는 이벤트를 보내지 않고 IVI dispatcher(`4176`)로 `ab` + ratio를 보낸다. dispatcher가 9대에 A/B를 배정해 동시에 출발시킨다(운영자 요청, 2026-10-20). IVI dispatcher가 `ab-flag` capability를 알리면 웹은 정책 ID를 `flag`로도 보내며, dispatcher는 선택적으로 Unleash Node SDK로 화면별 Variant를 평가하고 실패하면 ratio로 폴백한다(2026-11-06). Unleash가 꺼져 있으면 같은 동작의 시연용 데이터(Mock)로 진행한다. Unleash 원본 관리 화면은 `/ab-test/unleash`에 관리자 확인용으로 남겨 두고 상단 사용자 메뉴의 `설정`(`Unleash 관리 화면`)에서 연다(운영자 요청, 2026-10-15). Unleash와 주고받는 내용은 `docs/integration-contract.md`의 `A/B Test (Unleash)` 절에 있다.
 
 ### Scene 1 A/B Test 정책 등록 (v0.81)
 
@@ -139,7 +139,7 @@ Operation Web의 A/B Test 메뉴는 우리 화면(목록·등록·상세)으로 
 
 | Step | 시연 행동 | Operation Web 화면과 표시 | IVI 결과 |
 | --- | --- | --- | --- |
-| 1 | 정책 상세 확인 후 `정책 활성화` | 정책명, 대상 Feature, 대상 그룹·조건, 대상군 구성 및 배분 비율, 적용 기간 / 정책 활성화 완료(IVI `ab` + ratio, RC카에는 보내지 않음) | - |
+| 1 | 정책 상세 확인 후 `정책 활성화` | 정책명, 대상 Feature, 대상 그룹·조건, 대상군 구성 및 배분 비율, 적용 기간 / 정책 활성화 완료(IVI `ab` + ratio, capability 지원 시 `flag` 포함, RC카에는 보내지 않음). 응답의 `assignment.source`에 따라 `IVI 9대 배정: A 5 · B 4 (Unleash SDK 평가)` 또는 `(비율 배정)`을 기존 완료 문구 뒤에 덧붙인다 | A/B 9대 동시 출발. `assignment.source=sdk`이면 Unleash Variant 평가, `ratio`이면 같은 비율 규칙으로 폴백 |
 | 2 | 표준 대조군(Variant A) 확인 | - | 2D 내비게이션 기반 표준 경로·거리 안내 |
 | 3 | 실험군(Variant B) 확인 | - | 3D 내비게이션 기반 경로·차선 시각화 UI |
 
@@ -269,6 +269,7 @@ Operation Web의 A/B Test 메뉴는 우리 화면(목록·등록·상세)으로 
 
 ## 미결정 사항
 
+- A/B SDK 연동(운영자 결정, 2026-11-06): 웹에는 SDK를 넣지 않고 IVI dispatcher 한 곳에서만 Unleash Node SDK를 선택적으로 사용한다. 웹은 `/health`의 `ab-flag` capability가 있을 때만 정책 ID를 `flag`로 보내고 응답 `assignment`를 안내 문구에 표시한다. SDK off·미준비·Flag 없음·Segment 불일치·Variant/stickiness 문제·평가 오류면 기존 ratio로 폴백하므로 구버전 IVI와 SDK 없는 시연도 그대로 동작한다. SDK 모드에서도 A/B 대수를 맞추기 위해 화면별 `ivi-<화면ID>-<시드번호>`를 탐색하는데, 이는 시연용 결정화 장치이며 운영에서는 실제 차량 사용자 ID 분포로 대체해야 한다.
 - MY APPROVAL: 이미지의 카드·목록 값(FEAT-00001 v2.1.0 `원격 스마트 주차 보조`, CAT-00323 등)은 반복된 예시라 카드는 실제로 승인 요청을 보낸 Feature·상품만(PROPOSED 전체가 아님, 운영자 요청 2026-10-16), RECENT APPROVAL은 데이터셋의 RELEASED Catalog·Feature로 채웠다. 승인일·주간 승인 건수·Gate 통과일·요청자 소속은 데이터셋에 없어 시연용 값(이미지 값)이다. 이미지의 `PROSED`/`APPLOVED`/`WEEKILY APPLOVAL`/`Regsisrty`는 `PROPOSED`/`APPROVED`/`WEEKLY APPROVAL`/`Registry`로 고쳤고, 승인하기의 경로 표시는 돌아갈 곳에 맞춰 `MY APPROVAL / Registry 상세`로 했다. 이미지의 `Gate 1~3`은 사양서 이름(G1 Feature·G2 Requirement·G3 Variant Gate)으로 표시한다(운영자 요청, 2026-10-16). 승인하기의 `APPROVED`는 Lifecycle만 APPROVED로 바꾼다. `전체보기` 목록 화면, 승인 대상(Catalog·Kill Switch 포함 여부), 헤더 메뉴 위치는 미정이다
 
 - MY APPROVAL의 LIFECYCLE HISTORY는 `Feature_Catalog_BOM_DATASET_v0.81.xlsx`의 `Topology_Gate Record`(477건)를 쓴다. 표 순서는 Control Plane 기능·아키텍처 사양서 v0.2 표 3의 전이(PROPOSED -(G1~G3)-> APPROVED -(개발 진입)-> DEVELOPING -(G4~G7)-> VERIFIED -(G8~G9)-> RELEASED)를 따르고, Gate별 입력 항목·기준은 표 17을 쓴다. Gate Record가 없는 이후 단계는 `예정`으로 표시한다. 같은 Gate를 다시 판정한 기록은 사양서대로 별도 행(새 Gate Record)으로 보여 준다. 시연 대상 `FEAT-00022`는 데이터셋에서 RELEASED·전 Gate PASS이지만 웹에서는 이번에 등록하는 PROPOSED Feature이므로, G1~G3만 승인 요청일에 PASS로 맞추고 G4~G9는 `예정`으로 둔다(데이터셋 판정자·Evidence는 유지).
