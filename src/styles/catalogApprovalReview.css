@@ -156,25 +156,6 @@
   font-size: 14px;
 }
 
-.car-detail-footer {
-  margin-top: 18px;
-}
-
-.car-detail-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: #3563e9;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.car-detail-link:hover {
-  color: #2f5ce0;
-  text-decoration: underline;
-}
-
-.car-detail-link:focus-visible,
 .car-modal-confirm:focus-visible {
   outline: 2px solid #3563e9;
   outline-offset: 2px;
