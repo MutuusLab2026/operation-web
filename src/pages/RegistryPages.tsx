@@ -27,6 +27,7 @@ import { FEATURE_USER, PERSONA_BY_ROLE } from '../mocks/userFixtures'
 import InfoTooltip from '../components/InfoTooltip'
 import { REGISTRY_APPROVER, registryRelationTargets, registryScopeById, relationTargetVersion } from '../mocks/registryFixtures'
 import { uniqueSorted, toggleValue } from '../domain/collections'
+import { isBomId } from '../domain/bom'
 
 const ASIL_OPTIONS = ['QM', 'A', 'B', 'C', 'D']
 const CONTROL_POINT_OPTIONS = ['Flag', 'Parameter', 'Signal', 'DTC']
@@ -201,7 +202,7 @@ export function RegistryDetailPage({ item, notice, onCloseNotice, onBack, onRequ
           <dl className="fp-kv">
             <KeyValue label="Feature 버전">{item.version}</KeyValue>
             <KeyValue label="BOM ID">
-              {item.baselineId.startsWith('BL-')
+              {isBomId(item.baselineId)
                 ? <BomLink baselineId={item.baselineId}>{item.baselineId}</BomLink>
                 : item.baselineId === '미발급'
                   ? (sentRequest?.type === 'BOM' ? <span className="rg-baseline-pending">승인 대기</span> : item.baselineId)

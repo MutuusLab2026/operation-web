@@ -4,7 +4,7 @@ import type { BomItem } from '../domain/bom'
 // Demo에서 직접 등록하는 Feature(전방 안전거리 3단계)는 예시에서 제외했다.
 export const bomItems: BomItem[] = [
   {
-    "baselineId": "BL-00001",
+    "baselineId": "BOM-00001",
     "featureId": "FEAT-00001",
     "featureName": "원격 스마트 주차 보조",
     "featureDescription": "차량 외부에서 전·후진 주차를 제어",
@@ -64,7 +64,7 @@ export const bomItems: BomItem[] = [
     ]
   },
   {
-    "baselineId": "BL-00002",
+    "baselineId": "BOM-00002",
     "featureId": "FEAT-00001",
     "featureName": "원격 스마트 주차 보조",
     "featureDescription": "차량 외부에서 전·후진 주차를 제어하고, 원격 조작 입력 해제 시 차량 정지 조건을 명시",
@@ -125,7 +125,7 @@ export const bomItems: BomItem[] = [
     ]
   },
   {
-    "baselineId": "BL-00003",
+    "baselineId": "BOM-00003",
     "featureId": "FEAT-00002",
     "featureName": "주차 충돌방지 보조",
     "featureDescription": "주차 중 장애물 충돌 위험 시 제동 지원",
@@ -167,7 +167,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00004",
+    "baselineId": "BOM-00004",
     "featureId": "FEAT-00002",
     "featureName": "주차 충돌방지 보조",
     "featureDescription": "주차 중 장애물 충돌 위험 시 제동을 지원하며, 장애물 감지 신뢰도 저하 시 경고·제동 제한 조건을 명시",
@@ -210,7 +210,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00005",
+    "baselineId": "BOM-00005",
     "featureId": "FEAT-00003",
     "featureName": "서라운드 뷰 모니터",
     "featureDescription": "차량 주변 360도 영상을 운전자에게 제공",
@@ -252,7 +252,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00006",
+    "baselineId": "BOM-00006",
     "featureId": "FEAT-00003",
     "featureName": "서라운드 뷰 모니터",
     "featureDescription": "차량 주변 360도 영상을 운전자에게 제공하고, 저속 주차 중 화면 전환 조건을 명시",
@@ -295,7 +295,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00007",
+    "baselineId": "BOM-00007",
     "featureId": "FEAT-00004",
     "featureName": "고속도로 주행 보조 2",
     "featureDescription": "고속도로에서 차간거리·차로·차선변경 보조",
@@ -346,7 +346,7 @@ export const bomItems: BomItem[] = [
     ]
   },
   {
-    "baselineId": "BL-00008",
+    "baselineId": "BOM-00008",
     "featureId": "FEAT-00004",
     "featureName": "고속도로 주행 보조 2",
     "featureDescription": "고속도로에서 차간거리·차로·차선변경을 보조하며, 차로변경 실행 전 운전자 확인 조건을 명시",
@@ -398,7 +398,7 @@ export const bomItems: BomItem[] = [
     ]
   },
   {
-    "baselineId": "BL-00009",
+    "baselineId": "BOM-00009",
     "featureId": "FEAT-00005",
     "featureName": "스마트 크루즈 컨트롤",
     "featureDescription": "선행 차량과의 설정 거리 및 속도 유지",
@@ -440,7 +440,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00010",
+    "baselineId": "BOM-00010",
     "featureId": "FEAT-00005",
     "featureName": "스마트 크루즈 컨트롤",
     "featureDescription": "선행 차량과의 설정 거리 및 속도를 유지하며, 정지 후 재출발 시 운전자 확인 조건을 명시",
@@ -483,7 +483,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00014",
+    "baselineId": "BOM-00014",
     "featureId": "FEAT-00008",
     "featureName": "실외 V2L 전원 공급",
     "featureDescription": "구동 배터리 전력을 외부 기기에 공급",
@@ -505,7 +505,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00016",
+    "baselineId": "BOM-00016",
     "featureId": "FEAT-00010",
     "featureName": "운전자 모니터링 시스템",
     "featureDescription": "시선·눈감음·주의분산을 감지해 단계별 경고",
@@ -552,7 +552,7 @@ export const bomItems: BomItem[] = [
     ]
   },
   {
-    "baselineId": "BL-00017",
+    "baselineId": "BOM-00017",
     "featureId": "FEAT-00011",
     "featureName": "스마트폰 디지털 키",
     "featureDescription": "UWB·BLE 기반 스마트폰 인증으로 도어 및 시동 제어",
@@ -594,7 +594,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00018",
+    "baselineId": "BOM-00018",
     "featureId": "FEAT-00012",
     "featureName": "전자식 차동 제한 제어",
     "featureDescription": "노면과 주행 모드에 따라 좌우 구동 토크를 배분",
@@ -616,7 +616,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00020",
+    "baselineId": "BOM-00020",
     "featureId": "FEAT-00014",
     "featureName": "증강현실 HUD 내비게이션",
     "featureDescription": "전방 영상과 지도 정보를 정합해 HUD에 안내 표시",
@@ -659,7 +659,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00021",
+    "baselineId": "BOM-00021",
     "featureId": "FEAT-00015",
     "featureName": "지능형 속도 제한 보조",
     "featureDescription": "표지판과 지도 속도 제한을 융합해 경고·제어",
@@ -706,7 +706,7 @@ export const bomItems: BomItem[] = [
     ]
   },
   {
-    "baselineId": "BL-00023",
+    "baselineId": "BOM-00023",
     "featureId": "FEAT-00017",
     "featureName": "후석 엔터테인먼트 Gen1",
     "featureDescription": "구형 후석 디스플레이에 로컬 미디어와 미러링 제공",
@@ -749,7 +749,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00024",
+    "baselineId": "BOM-00024",
     "featureId": "FEAT-00018",
     "featureName": "레거시 원격 시동 Gen1",
     "featureDescription": "3G 기반 구형 원격 시동 서비스로 통신망 종료에 따라 폐기",
@@ -791,7 +791,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00029",
+    "baselineId": "BOM-00029",
     "featureId": "FEAT-00023",
     "featureName": "급가속 억제",
     "featureDescription": "가속페달을 급격하게 밟아도 구동 토크와 가속도 상승을 완만하게 조절",
@@ -838,7 +838,7 @@ export const bomItems: BomItem[] = [
     ]
   },
   {
-    "baselineId": "BL-00030",
+    "baselineId": "BOM-00030",
     "featureId": "FEAT-00024",
     "featureName": "IC·JC 경로 사전안내",
     "featureDescription": "고속도로 주행 중 전방 IC·JC 진입·진출 방향, 남은 거리와 필요한 차선을 실제 차선 형태로 IVI에 사전 안내",
@@ -880,7 +880,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00031",
+    "baselineId": "BOM-00031",
     "featureId": "FEAT-00025",
     "featureName": "전방 안전거리 확대",
     "featureDescription": "전방 차량과의 목표 차간거리를 기존보다 크게 설정하고 주행 중 해당 거리를 유지하도록 속도를 조절",
@@ -927,7 +927,7 @@ export const bomItems: BomItem[] = [
     ]
   },
   {
-    "baselineId": "BL-00032",
+    "baselineId": "BOM-00032",
     "featureId": "FEAT-00026",
     "featureName": "급가속 억제",
     "featureDescription": "가속페달을 급격하게 밟아도 구동 토크와 가속도 상승을 완만하게 조절",
@@ -974,7 +974,7 @@ export const bomItems: BomItem[] = [
     ]
   },
   {
-    "baselineId": "BL-00033",
+    "baselineId": "BOM-00033",
     "featureId": "FEAT-00027",
     "featureName": "고속도로 IC·JC 상세 안내",
     "featureDescription": "고속도로 주행 중 전방 IC·JC 정보, 진행 방향, 확대 지도 및 권장 차로를 IVI에 상세 표시",
@@ -1016,7 +1016,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00034",
+    "baselineId": "BOM-00034",
     "featureId": "FEAT-00028",
     "featureName": "전방 안전거리 확대",
     "featureDescription": "전방 차량과의 목표 차간거리를 기존보다 크게 설정하고 주행 중 해당 거리를 유지하도록 속도를 조절",
@@ -1063,7 +1063,7 @@ export const bomItems: BomItem[] = [
     ]
   },
   {
-    "baselineId": "BL-00035",
+    "baselineId": "BOM-00035",
     "featureId": "FEAT-00029",
     "featureName": "급가속 억제",
     "featureDescription": "가속페달을 급격하게 밟아도 구동 토크와 가속도 상승을 완만하게 조절",
@@ -1110,7 +1110,7 @@ export const bomItems: BomItem[] = [
     ]
   },
   {
-    "baselineId": "BL-00036",
+    "baselineId": "BOM-00036",
     "featureId": "FEAT-00030",
     "featureName": "고속도로 IC·JC 상세 안내",
     "featureDescription": "고속도로 주행 중 전방 IC·JC 정보, 진행 방향, 확대 지도 및 권장 차로를 IVI에 상세 표시",
@@ -1152,7 +1152,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00037",
+    "baselineId": "BOM-00037",
     "featureId": "FEAT-00031",
     "featureName": "전방 안전거리 확대",
     "featureDescription": "전방 차량과의 목표 차간거리를 기존보다 크게 설정하고 주행 중 해당 거리를 유지하도록 속도를 조절",
@@ -1199,7 +1199,7 @@ export const bomItems: BomItem[] = [
     ]
   },
   {
-    "baselineId": "BL-00038",
+    "baselineId": "BOM-00038",
     "featureId": "FEAT-00032",
     "featureName": "급가속 억제",
     "featureDescription": "가속페달을 급격하게 밟아도 구동 토크와 가속도 상승을 완만하게 조절",
@@ -1246,7 +1246,7 @@ export const bomItems: BomItem[] = [
     ]
   },
   {
-    "baselineId": "BL-00039",
+    "baselineId": "BOM-00039",
     "featureId": "FEAT-00033",
     "featureName": "고속도로 IC·JC 상세 안내",
     "featureDescription": "고속도로 주행 중 전방 IC·JC 정보, 진행 방향, 확대 지도 및 권장 차로를 IVI에 상세 표시",
@@ -1288,7 +1288,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00076",
+    "baselineId": "BOM-00076",
     "featureId": "FEAT-00060",
     "featureName": "운전자 모니터링 시스템",
     "featureDescription": "시선·눈감음·주의분산을 감지해 단계별 경고",
@@ -1335,7 +1335,7 @@ export const bomItems: BomItem[] = [
     ]
   },
   {
-    "baselineId": "BL-00077",
+    "baselineId": "BOM-00077",
     "featureId": "FEAT-00061",
     "featureName": "운전자 모니터링 시스템",
     "featureDescription": "시선·눈감음·주의분산을 감지해 단계별 경고",
@@ -1382,7 +1382,7 @@ export const bomItems: BomItem[] = [
     ]
   },
   {
-    "baselineId": "BL-00078",
+    "baselineId": "BOM-00078",
     "featureId": "FEAT-00062",
     "featureName": "운전자 모니터링 시스템",
     "featureDescription": "시선·눈감음·주의분산을 감지해 단계별 경고",
@@ -1429,7 +1429,7 @@ export const bomItems: BomItem[] = [
     ]
   },
   {
-    "baselineId": "BL-00080",
+    "baselineId": "BOM-00080",
     "featureId": "FEAT-00064",
     "featureName": "스마트폰 디지털 키",
     "featureDescription": "UWB·BLE 기반 스마트폰 인증으로 도어 및 시동 제어",
@@ -1471,7 +1471,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00081",
+    "baselineId": "BOM-00081",
     "featureId": "FEAT-00065",
     "featureName": "지능형 속도 제한 보조",
     "featureDescription": "표지판과 지도 속도 제한을 융합해 경고·제어",
@@ -1518,7 +1518,7 @@ export const bomItems: BomItem[] = [
     ]
   },
   {
-    "baselineId": "BL-00082",
+    "baselineId": "BOM-00082",
     "featureId": "FEAT-00066",
     "featureName": "지능형 속도 제한 보조",
     "featureDescription": "표지판과 지도 속도 제한을 융합해 경고·제어",
@@ -1565,7 +1565,7 @@ export const bomItems: BomItem[] = [
     ]
   },
   {
-    "baselineId": "BL-00083",
+    "baselineId": "BOM-00083",
     "featureId": "FEAT-00067",
     "featureName": "지능형 속도 제한 보조",
     "featureDescription": "표지판과 지도 속도 제한을 융합해 경고·제어",
@@ -1612,7 +1612,7 @@ export const bomItems: BomItem[] = [
     ]
   },
   {
-    "baselineId": "BL-00097",
+    "baselineId": "BOM-00097",
     "featureId": "FEAT-00081",
     "featureName": "후석 엔터테인먼트 Gen1",
     "featureDescription": "구형 후석 디스플레이에 로컬 미디어와 미러링 제공",
@@ -1655,7 +1655,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00098",
+    "baselineId": "BOM-00098",
     "featureId": "FEAT-00082",
     "featureName": "레거시 원격 시동 Gen1",
     "featureDescription": "3G 기반 구형 원격 시동 서비스로 통신망 종료에 따라 폐기",
@@ -1697,7 +1697,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00100",
+    "baselineId": "BOM-00100",
     "featureId": "FEAT-00084",
     "featureName": "스마트 크루즈 컨트롤",
     "featureDescription": "선행 차량과의 설정 거리 및 속도 유지",
@@ -1739,7 +1739,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00101",
+    "baselineId": "BOM-00101",
     "featureId": "FEAT-00084",
     "featureName": "스마트 크루즈 컨트롤",
     "featureDescription": "선행 차량과의 설정 거리 및 속도를 유지하며, 정지 후 재출발 시 운전자 확인 조건을 명시",
@@ -1782,7 +1782,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00114",
+    "baselineId": "BOM-00114",
     "featureId": "FEAT-00097",
     "featureName": "전자식 차동 제한 제어",
     "featureDescription": "노면과 주행 모드에 따라 좌우 구동 토크를 배분",
@@ -1804,7 +1804,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00115",
+    "baselineId": "BOM-00115",
     "featureId": "FEAT-00098",
     "featureName": "증강현실 HUD 내비게이션",
     "featureDescription": "전방 영상과 지도 정보를 정합해 HUD에 안내 표시",
@@ -1847,7 +1847,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00116",
+    "baselineId": "BOM-00116",
     "featureId": "FEAT-00099",
     "featureName": "스마트폰 디지털 키",
     "featureDescription": "UWB·BLE 기반 스마트폰 인증으로 도어 및 시동 제어",
@@ -1889,7 +1889,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00117",
+    "baselineId": "BOM-00117",
     "featureId": "FEAT-00100",
     "featureName": "증강현실 HUD 내비게이션",
     "featureDescription": "전방 영상과 지도 정보를 정합해 HUD에 안내 표시",
@@ -1932,7 +1932,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00153",
+    "baselineId": "BOM-00153",
     "featureId": "FEAT-00136",
     "featureName": "후석 엔터테인먼트 Gen1",
     "featureDescription": "구형 후석 디스플레이에 로컬 미디어와 미러링 제공",
@@ -1975,7 +1975,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00154",
+    "baselineId": "BOM-00154",
     "featureId": "FEAT-00137",
     "featureName": "후석 엔터테인먼트 Gen1",
     "featureDescription": "구형 후석 디스플레이에 로컬 미디어와 미러링 제공",
@@ -2018,7 +2018,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00161",
+    "baselineId": "BOM-00161",
     "featureId": "FEAT-00144",
     "featureName": "서라운드 뷰 모니터",
     "featureDescription": "차량 주변 360도 영상을 운전자에게 제공",
@@ -2060,7 +2060,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00162",
+    "baselineId": "BOM-00162",
     "featureId": "FEAT-00144",
     "featureName": "서라운드 뷰 모니터",
     "featureDescription": "차량 주변 360도 영상을 운전자에게 제공하고, 저속 주차 중 화면 전환 조건을 명시",
@@ -2103,7 +2103,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00163",
+    "baselineId": "BOM-00163",
     "featureId": "FEAT-00145",
     "featureName": "스마트 크루즈 컨트롤",
     "featureDescription": "선행 차량과의 설정 거리 및 속도 유지",
@@ -2145,7 +2145,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00164",
+    "baselineId": "BOM-00164",
     "featureId": "FEAT-00145",
     "featureName": "스마트 크루즈 컨트롤",
     "featureDescription": "선행 차량과의 설정 거리 및 속도를 유지하며, 정지 후 재출발 시 운전자 확인 조건을 명시",
@@ -2188,7 +2188,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00173",
+    "baselineId": "BOM-00173",
     "featureId": "FEAT-00150",
     "featureName": "스마트 크루즈 컨트롤",
     "featureDescription": "선행 차량과의 설정 거리 및 속도 유지",
@@ -2230,7 +2230,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00174",
+    "baselineId": "BOM-00174",
     "featureId": "FEAT-00150",
     "featureName": "스마트 크루즈 컨트롤",
     "featureDescription": "선행 차량과의 설정 거리 및 속도를 유지하며, 정지 후 재출발 시 운전자 확인 조건을 명시",
@@ -2273,7 +2273,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00199",
+    "baselineId": "BOM-00199",
     "featureId": "FEAT-00163",
     "featureName": "차로 유지 보조",
     "featureDescription": "차선 이탈을 감지해 조향을 보조",
@@ -2315,7 +2315,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00200",
+    "baselineId": "BOM-00200",
     "featureId": "FEAT-00163",
     "featureName": "차로 유지 보조",
     "featureDescription": "차선 이탈을 감지해 조향을 보조하며, 차선 인식 신뢰도 저하 시 보조 해제 조건을 명시",
@@ -2358,7 +2358,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00214",
+    "baselineId": "BOM-00214",
     "featureId": "FEAT-00175",
     "featureName": "증강현실 HUD 내비게이션",
     "featureDescription": "전방 영상과 지도 정보를 정합해 HUD에 안내 표시",
@@ -2401,7 +2401,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00215",
+    "baselineId": "BOM-00215",
     "featureId": "FEAT-00176",
     "featureName": "증강현실 HUD 내비게이션",
     "featureDescription": "전방 영상과 지도 정보를 정합해 HUD에 안내 표시",
@@ -2444,7 +2444,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00216",
+    "baselineId": "BOM-00216",
     "featureId": "FEAT-00177",
     "featureName": "증강현실 HUD 내비게이션",
     "featureDescription": "전방 영상과 지도 정보를 정합해 HUD에 안내 표시",
@@ -2487,7 +2487,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00217",
+    "baselineId": "BOM-00217",
     "featureId": "FEAT-00178",
     "featureName": "증강현실 HUD 내비게이션",
     "featureDescription": "전방 영상과 지도 정보를 정합해 HUD에 안내 표시",
@@ -2530,7 +2530,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00220",
+    "baselineId": "BOM-00220",
     "featureId": "FEAT-00181",
     "featureName": "전자식 차동 제한 제어",
     "featureDescription": "노면과 주행 모드에 따라 좌우 구동 토크를 배분",
@@ -2552,7 +2552,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00221",
+    "baselineId": "BOM-00221",
     "featureId": "FEAT-00182",
     "featureName": "전자식 차동 제한 제어",
     "featureDescription": "노면과 주행 모드에 따라 좌우 구동 토크를 배분",
@@ -2574,7 +2574,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00222",
+    "baselineId": "BOM-00222",
     "featureId": "FEAT-00183",
     "featureName": "스마트 크루즈 컨트롤",
     "featureDescription": "선행 차량과의 설정 거리 및 속도 유지",
@@ -2616,7 +2616,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00223",
+    "baselineId": "BOM-00223",
     "featureId": "FEAT-00183",
     "featureName": "스마트 크루즈 컨트롤",
     "featureDescription": "선행 차량과의 설정 거리 및 속도를 유지하며, 정지 후 재출발 시 운전자 확인 조건을 명시",
@@ -2659,7 +2659,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00224",
+    "baselineId": "BOM-00224",
     "featureId": "FEAT-00184",
     "featureName": "전자식 차동 제한 제어",
     "featureDescription": "노면과 주행 모드에 따라 좌우 구동 토크를 배분",
@@ -2681,7 +2681,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00225",
+    "baselineId": "BOM-00225",
     "featureId": "FEAT-00185",
     "featureName": "스마트 크루즈 컨트롤",
     "featureDescription": "선행 차량과의 설정 거리 및 속도 유지",
@@ -2723,7 +2723,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00226",
+    "baselineId": "BOM-00226",
     "featureId": "FEAT-00185",
     "featureName": "스마트 크루즈 컨트롤",
     "featureDescription": "선행 차량과의 설정 거리 및 속도를 유지하며, 정지 후 재출발 시 운전자 확인 조건을 명시",
@@ -2766,7 +2766,7 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BL-00227",
+    "baselineId": "BOM-00227",
     "featureId": "FEAT-00186",
     "featureName": "전자식 차동 제한 제어",
     "featureDescription": "노면과 주행 모드에 따라 좌우 구동 토크를 배분",

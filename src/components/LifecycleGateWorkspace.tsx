@@ -22,6 +22,7 @@ import type { GateBasisItem } from '../mocks/gateRecordDataset'
 import type { GateFeature } from './GateRecordPanel'
 import { gateActionsOf, gateAttributesOf } from '../domain/gate'
 import { CheckIcon } from './icons'
+import { isBomId } from '../domain/bom'
 
 // 이 화면은 Gate 판정 정보뿐 아니라 Feature 속성 원문도 함께 보여 준다.
 export type WorkspaceFeature = GateFeature & {
@@ -227,7 +228,7 @@ export function FeatureProperties({ feature, open, onToggle, bomPending = false 
               <dl>
                 <PropRow label="Feature 버전">{feature.version || '-'}</PropRow>
                 <PropRow label="BOM ID">
-                  {feature.baselineId?.startsWith('BL-')
+                  {isBomId(feature.baselineId)
                     ? <BomLink baselineId={feature.baselineId}>{feature.baselineId}</BomLink>
                     : feature.baselineId === '미발급'
                       ? (bomPending ? <span className="rg-baseline-pending">승인 대기</span> : feature.baselineId)
