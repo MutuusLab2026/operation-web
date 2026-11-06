@@ -29,7 +29,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Premium",
     "version": "2.1.0",
-    "baselineId": "BL-00001",
+    "baselineId": "BOM-00001",
     "lifecycle": "VERIFIED",
     "owner": "Parking기획팀",
     "tags": [
@@ -89,7 +89,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Premium",
     "version": "2.2.0",
-    "baselineId": "BL-00002",
+    "baselineId": "BOM-00002",
     "lifecycle": "VERIFIED",
     "owner": "Parking기획팀",
     "tags": [
@@ -150,7 +150,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Premium",
     "version": "1.5.0",
-    "baselineId": "BL-00003",
+    "baselineId": "BOM-00003",
     "lifecycle": "RELEASED",
     "owner": "ADAS기획팀",
     "tags": [
@@ -192,7 +192,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Premium",
     "version": "1.6.0",
-    "baselineId": "BL-00004",
+    "baselineId": "BOM-00004",
     "lifecycle": "RELEASED",
     "owner": "ADAS기획팀",
     "tags": [
@@ -235,7 +235,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Inspiration",
     "version": "3.2.0",
-    "baselineId": "BL-00005",
+    "baselineId": "BOM-00005",
     "lifecycle": "VERIFIED",
     "owner": "UX기획팀",
     "tags": [
@@ -277,7 +277,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Inspiration",
     "version": "3.3.0",
-    "baselineId": "BL-00006",
+    "baselineId": "BOM-00006",
     "lifecycle": "VERIFIED",
     "owner": "UX기획팀",
     "tags": [
@@ -320,7 +320,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "GN7",
     "trim": "Calligraphy",
     "version": "4.0.1",
-    "baselineId": "BL-00007",
+    "baselineId": "BOM-00007",
     "lifecycle": "RELEASED",
     "owner": "ADAS기획팀",
     "tags": [
@@ -371,7 +371,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "GN7",
     "trim": "Calligraphy",
     "version": "4.1.0",
-    "baselineId": "BL-00008",
+    "baselineId": "BOM-00008",
     "lifecycle": "RELEASED",
     "owner": "ADAS기획팀",
     "tags": [
@@ -423,7 +423,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "GN7",
     "trim": "Premium",
     "version": "5.4.2",
-    "baselineId": "BL-00009",
+    "baselineId": "BOM-00009",
     "lifecycle": "RELEASED",
     "owner": "ADAS기획팀",
     "tags": [
@@ -465,7 +465,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "GN7",
     "trim": "Premium",
     "version": "5.5.0",
-    "baselineId": "BL-00010",
+    "baselineId": "BOM-00010",
     "lifecycle": "RELEASED",
     "owner": "ADAS기획팀",
     "tags": [
@@ -508,7 +508,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NE PE",
     "trim": "Prestige",
     "version": "3.0.0",
-    "baselineId": "BL-00014",
+    "baselineId": "BOM-00014",
     "lifecycle": "APPROVED",
     "owner": "EV기획팀",
     "tags": [
@@ -530,7 +530,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "MX5",
     "trim": "Premium",
     "version": "2.0.0",
-    "baselineId": "BL-00016",
+    "baselineId": "BOM-00016",
     "lifecycle": "DEVELOPING",
     "owner": "Cabin안전기획팀",
     "tags": [
@@ -577,7 +577,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "CT2",
     "trim": "Limited",
     "version": "1.3.0",
-    "baselineId": "BL-00017",
+    "baselineId": "BOM-00017",
     "lifecycle": "DEVELOPING",
     "owner": "Digital Key기획팀",
     "tags": [
@@ -619,7 +619,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "EV5",
     "trim": "AWD GT",
     "version": "1.1.0",
-    "baselineId": "BL-00018",
+    "baselineId": "BOM-00018",
     "lifecycle": "APPROVED",
     "owner": "Driving성능팀",
     "tags": [
@@ -671,7 +671,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "GN8",
     "trim": "Executive",
     "version": "1.0.0",
-    "baselineId": "BL-00020",
+    "baselineId": "BOM-00020",
     "lifecycle": "DEVELOPING",
     "owner": "UX기획팀",
     "tags": [
@@ -714,7 +714,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "MX5",
     "trim": "Premium",
     "version": "1.2.0",
-    "baselineId": "BL-00021",
+    "baselineId": "BOM-00021",
     "lifecycle": "DEVELOPING",
     "owner": "Regulation기획팀",
     "tags": [
@@ -761,7 +761,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "LX2",
     "trim": "Limited",
     "version": "2.5.0",
-    "baselineId": "BL-00023",
+    "baselineId": "BOM-00023",
     "lifecycle": "DEPRECATED",
     "owner": "Infotainment상품팀",
     "tags": [
@@ -804,7 +804,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "DM",
     "trim": "Premium",
     "version": "1.8.4",
-    "baselineId": "BL-00024",
+    "baselineId": "BOM-00024",
     "lifecycle": "RETIRED",
     "owner": "Legacy Service팀",
     "tags": [
@@ -902,7 +902,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Premium",
     "version": "1.0.0",
-    "baselineId": "BL-00029",
+    "baselineId": "BOM-00029",
     "lifecycle": "RELEASED",
     "owner": "차량제어상품기획팀",
     "tags": [
@@ -949,7 +949,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Premium",
     "version": "1.0.0",
-    "baselineId": "BL-00030",
+    "baselineId": "BOM-00030",
     "lifecycle": "RELEASED",
     "owner": "IVI상품기획팀",
     "tags": [
@@ -991,7 +991,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Ultimate",
     "version": "1.0.0",
-    "baselineId": "BL-00031",
+    "baselineId": "BOM-00031",
     "lifecycle": "RELEASED",
     "owner": "ADAS상품기획팀",
     "tags": [
@@ -1038,7 +1038,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Ultimate",
     "version": "1.0.0",
-    "baselineId": "BL-00032",
+    "baselineId": "BOM-00032",
     "lifecycle": "RELEASED",
     "owner": "차량제어상품기획팀",
     "tags": [
@@ -1085,7 +1085,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Ultimate",
     "version": "1.0.0",
-    "baselineId": "BL-00033",
+    "baselineId": "BOM-00033",
     "lifecycle": "RELEASED",
     "owner": "IVI상품기획팀",
     "tags": [
@@ -1127,7 +1127,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Limited",
     "version": "1.0.0",
-    "baselineId": "BL-00034",
+    "baselineId": "BOM-00034",
     "lifecycle": "RELEASED",
     "owner": "ADAS상품기획팀",
     "tags": [
@@ -1174,7 +1174,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Limited",
     "version": "1.0.0",
-    "baselineId": "BL-00035",
+    "baselineId": "BOM-00035",
     "lifecycle": "RELEASED",
     "owner": "차량제어상품기획팀",
     "tags": [
@@ -1221,7 +1221,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Limited",
     "version": "1.0.0",
-    "baselineId": "BL-00036",
+    "baselineId": "BOM-00036",
     "lifecycle": "RELEASED",
     "owner": "IVI상품기획팀",
     "tags": [
@@ -1263,7 +1263,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Highlander",
     "version": "1.0.0",
-    "baselineId": "BL-00037",
+    "baselineId": "BOM-00037",
     "lifecycle": "RELEASED",
     "owner": "ADAS상품기획팀",
     "tags": [
@@ -1310,7 +1310,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Highlander",
     "version": "1.0.0",
-    "baselineId": "BL-00038",
+    "baselineId": "BOM-00038",
     "lifecycle": "RELEASED",
     "owner": "차량제어상품기획팀",
     "tags": [
@@ -1357,7 +1357,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Highlander",
     "version": "1.0.0",
-    "baselineId": "BL-00039",
+    "baselineId": "BOM-00039",
     "lifecycle": "RELEASED",
     "owner": "IVI상품기획팀",
     "tags": [
@@ -1399,7 +1399,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "MX5",
     "trim": "Prestige",
     "version": "2.0.0",
-    "baselineId": "BL-00076",
+    "baselineId": "BOM-00076",
     "lifecycle": "DEVELOPING",
     "owner": "Cabin안전기획팀",
     "tags": [
@@ -1446,7 +1446,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "MX5",
     "trim": "Exclusive",
     "version": "2.0.0",
-    "baselineId": "BL-00077",
+    "baselineId": "BOM-00077",
     "lifecycle": "DEVELOPING",
     "owner": "Cabin안전기획팀",
     "tags": [
@@ -1493,7 +1493,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "MX5",
     "trim": "Signature",
     "version": "2.0.0",
-    "baselineId": "BL-00078",
+    "baselineId": "BOM-00078",
     "lifecycle": "DEVELOPING",
     "owner": "Cabin안전기획팀",
     "tags": [
@@ -1540,7 +1540,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "CT2",
     "trim": "Limited",
     "version": "1.3.0",
-    "baselineId": "BL-00080",
+    "baselineId": "BOM-00080",
     "lifecycle": "DEVELOPING",
     "owner": "Digital Key기획팀",
     "tags": [
@@ -1582,7 +1582,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "MX5",
     "trim": "Prestige",
     "version": "1.2.0",
-    "baselineId": "BL-00081",
+    "baselineId": "BOM-00081",
     "lifecycle": "DEVELOPING",
     "owner": "Regulation기획팀",
     "tags": [
@@ -1629,7 +1629,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "MX5",
     "trim": "Exclusive",
     "version": "1.2.0",
-    "baselineId": "BL-00082",
+    "baselineId": "BOM-00082",
     "lifecycle": "DEVELOPING",
     "owner": "Regulation기획팀",
     "tags": [
@@ -1676,7 +1676,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "MX5",
     "trim": "Signature",
     "version": "1.2.0",
-    "baselineId": "BL-00083",
+    "baselineId": "BOM-00083",
     "lifecycle": "DEVELOPING",
     "owner": "Regulation기획팀",
     "tags": [
@@ -1723,7 +1723,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "LX2",
     "trim": "Limited",
     "version": "2.5.0",
-    "baselineId": "BL-00097",
+    "baselineId": "BOM-00097",
     "lifecycle": "DEPRECATED",
     "owner": "Infotainment상품팀",
     "tags": [
@@ -1766,7 +1766,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "DM",
     "trim": "Premium",
     "version": "1.8.4",
-    "baselineId": "BL-00098",
+    "baselineId": "BOM-00098",
     "lifecycle": "RETIRED",
     "owner": "Legacy Service팀",
     "tags": [
@@ -1834,7 +1834,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "GN7",
     "trim": "Calligraphy",
     "version": "5.4.2",
-    "baselineId": "BL-00100",
+    "baselineId": "BOM-00100",
     "lifecycle": "RELEASED",
     "owner": "ADAS기획팀",
     "tags": [
@@ -1876,7 +1876,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "GN7",
     "trim": "Calligraphy",
     "version": "5.5.0",
-    "baselineId": "BL-00101",
+    "baselineId": "BOM-00101",
     "lifecycle": "RELEASED",
     "owner": "ADAS기획팀",
     "tags": [
@@ -2001,7 +2001,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "EV5",
     "trim": "AWD",
     "version": "1.1.0",
-    "baselineId": "BL-00114",
+    "baselineId": "BOM-00114",
     "lifecycle": "APPROVED",
     "owner": "Driving성능팀",
     "tags": [
@@ -2023,7 +2023,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "CT2",
     "trim": "Limited",
     "version": "1.0.0",
-    "baselineId": "BL-00115",
+    "baselineId": "BOM-00115",
     "lifecycle": "DEVELOPING",
     "owner": "UX기획팀",
     "tags": [
@@ -2066,7 +2066,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "CT2",
     "trim": "Executive",
     "version": "1.3.0",
-    "baselineId": "BL-00116",
+    "baselineId": "BOM-00116",
     "lifecycle": "DEVELOPING",
     "owner": "Digital Key기획팀",
     "tags": [
@@ -2108,7 +2108,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "CT2",
     "trim": "Executive",
     "version": "1.0.0",
-    "baselineId": "BL-00117",
+    "baselineId": "BOM-00117",
     "lifecycle": "DEVELOPING",
     "owner": "UX기획팀",
     "tags": [
@@ -2263,7 +2263,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "CE1",
     "trim": "Premium",
     "version": "2.5.0",
-    "baselineId": "BL-00153",
+    "baselineId": "BOM-00153",
     "lifecycle": "DEPRECATED",
     "owner": "Infotainment상품팀",
     "tags": [
@@ -2306,7 +2306,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "CE1",
     "trim": "Premium",
     "version": "2.5.0",
-    "baselineId": "BL-00154",
+    "baselineId": "BOM-00154",
     "lifecycle": "DEPRECATED",
     "owner": "Infotainment상품팀",
     "tags": [
@@ -2349,7 +2349,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Premium",
     "version": "3.2.0",
-    "baselineId": "BL-00161",
+    "baselineId": "BOM-00161",
     "lifecycle": "VERIFIED",
     "owner": "UX기획팀",
     "tags": [
@@ -2391,7 +2391,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Premium",
     "version": "3.3.0",
-    "baselineId": "BL-00162",
+    "baselineId": "BOM-00162",
     "lifecycle": "VERIFIED",
     "owner": "UX기획팀",
     "tags": [
@@ -2434,7 +2434,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Premium",
     "version": "5.4.2",
-    "baselineId": "BL-00163",
+    "baselineId": "BOM-00163",
     "lifecycle": "RELEASED",
     "owner": "ADAS기획팀",
     "tags": [
@@ -2476,7 +2476,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Premium",
     "version": "5.5.0",
-    "baselineId": "BL-00164",
+    "baselineId": "BOM-00164",
     "lifecycle": "RELEASED",
     "owner": "ADAS기획팀",
     "tags": [
@@ -2519,7 +2519,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Ultimate",
     "version": "5.4.2",
-    "baselineId": "BL-00173",
+    "baselineId": "BOM-00173",
     "lifecycle": "RELEASED",
     "owner": "ADAS기획팀",
     "tags": [
@@ -2561,7 +2561,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Ultimate",
     "version": "5.5.0",
-    "baselineId": "BL-00174",
+    "baselineId": "BOM-00174",
     "lifecycle": "RELEASED",
     "owner": "ADAS기획팀",
     "tags": [
@@ -2604,7 +2604,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "GN7",
     "trim": "Calligraphy",
     "version": "3.7.0",
-    "baselineId": "BL-00199",
+    "baselineId": "BOM-00199",
     "lifecycle": "RELEASED",
     "owner": "ADAS기획팀",
     "tags": [
@@ -2646,7 +2646,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "GN7",
     "trim": "Calligraphy",
     "version": "3.8.0",
-    "baselineId": "BL-00200",
+    "baselineId": "BOM-00200",
     "lifecycle": "RELEASED",
     "owner": "ADAS기획팀",
     "tags": [
@@ -2715,7 +2715,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "MX5",
     "trim": "Premium",
     "version": "1.0.0",
-    "baselineId": "BL-00214",
+    "baselineId": "BOM-00214",
     "lifecycle": "DEVELOPING",
     "owner": "UX기획팀",
     "tags": [
@@ -2758,7 +2758,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "MX5",
     "trim": "Prestige",
     "version": "1.0.0",
-    "baselineId": "BL-00215",
+    "baselineId": "BOM-00215",
     "lifecycle": "DEVELOPING",
     "owner": "UX기획팀",
     "tags": [
@@ -2801,7 +2801,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "MX5",
     "trim": "Exclusive",
     "version": "1.0.0",
-    "baselineId": "BL-00216",
+    "baselineId": "BOM-00216",
     "lifecycle": "DEVELOPING",
     "owner": "UX기획팀",
     "tags": [
@@ -2844,7 +2844,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "MX5",
     "trim": "Signature",
     "version": "1.0.0",
-    "baselineId": "BL-00217",
+    "baselineId": "BOM-00217",
     "lifecycle": "DEVELOPING",
     "owner": "UX기획팀",
     "tags": [
@@ -2913,7 +2913,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Premium",
     "version": "1.1.0",
-    "baselineId": "BL-00220",
+    "baselineId": "BOM-00220",
     "lifecycle": "APPROVED",
     "owner": "Driving성능팀",
     "tags": [
@@ -2935,7 +2935,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Ultimate",
     "version": "1.1.0",
-    "baselineId": "BL-00221",
+    "baselineId": "BOM-00221",
     "lifecycle": "APPROVED",
     "owner": "Driving성능팀",
     "tags": [
@@ -2957,7 +2957,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Limited",
     "version": "5.4.2",
-    "baselineId": "BL-00222",
+    "baselineId": "BOM-00222",
     "lifecycle": "RELEASED",
     "owner": "ADAS기획팀",
     "tags": [
@@ -2999,7 +2999,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Limited",
     "version": "5.5.0",
-    "baselineId": "BL-00223",
+    "baselineId": "BOM-00223",
     "lifecycle": "RELEASED",
     "owner": "ADAS기획팀",
     "tags": [
@@ -3042,7 +3042,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Limited",
     "version": "1.1.0",
-    "baselineId": "BL-00224",
+    "baselineId": "BOM-00224",
     "lifecycle": "APPROVED",
     "owner": "Driving성능팀",
     "tags": [
@@ -3064,7 +3064,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Highlander",
     "version": "5.4.2",
-    "baselineId": "BL-00225",
+    "baselineId": "BOM-00225",
     "lifecycle": "RELEASED",
     "owner": "ADAS기획팀",
     "tags": [
@@ -3106,7 +3106,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Highlander",
     "version": "5.5.0",
-    "baselineId": "BL-00226",
+    "baselineId": "BOM-00226",
     "lifecycle": "RELEASED",
     "owner": "ADAS기획팀",
     "tags": [
@@ -3149,7 +3149,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Highlander",
     "version": "1.1.0",
-    "baselineId": "BL-00227",
+    "baselineId": "BOM-00227",
     "lifecycle": "APPROVED",
     "owner": "Driving성능팀",
     "tags": [

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useClickOutside } from './useClickOutside'
 import { useBomNav } from '../bomNav'
+import { isBomId } from '../domain/bom'
 
 // 좁은 칸에서 `…`로 잘린 글자를 가리고 있는 줄에 마우스(또는 키보드 포커스)를 올리면 왼쪽으로 흘려 전체를 보여 준다.
 // 잘리지 않은 글자는 움직이지 않고, 줄에서 벗어나면 원래 자리로 돌아간다.
@@ -45,7 +46,7 @@ export const TagChips = ({ tags }: { tags: string[] }) => (
 // 유효한 BOM ID를 눌러 Feature BOM 상세로 이동한다. BOM ID가 없거나 미발급 상태면 글자만 보여준다.
 export const BomLink = ({ baselineId, children }: { baselineId?: string; children: ReactNode }) => {
   const nav = useBomNav()
-  if (!baselineId || !/^BL-\d+$/.test(baselineId) || !nav) return <>{children}</>
+  if (!isBomId(baselineId) || !nav) return <>{children}</>
   return <button type="button" className="fp-kv-link" title={`${baselineId} Feature BOM 상세로 이동`} onClick={() => nav.openBom(baselineId)}>{children}</button>
 }
 

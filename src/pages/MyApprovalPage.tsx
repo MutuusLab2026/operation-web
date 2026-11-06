@@ -14,6 +14,7 @@ import { FEATURE_USER, PERSONA_BY_ROLE, PRODUCT_USER, type UserPersona } from '.
 import { CatalogApprovalReview } from '../components/CatalogApprovalReview'
 import { FeatureApprovalReview } from '../components/FeatureApprovalReview'
 import { gateAttributesOf } from '../domain/gate'
+import { isBomId } from '../domain/bom'
 
 // MY APPROVAL: 내가 승인할 요청(NEW APPROVAL), 최근 승인(RECENT APPROVAL), 주간 승인 건수(WEEKLY APPROVAL).
 // 2026-10-16 전달 이미지 기준. Audit & Governance > Approvals 메뉴에서 연다.
@@ -131,7 +132,7 @@ export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs
                       </button>
                     </td>
                     <td className="ma-recent-name" title={row.name}>{row.name}</td>
-                    <td>{row.baselineId.startsWith('BL-') ? <BomLink baselineId={row.baselineId}>{row.baselineId}</BomLink> : '-'}</td>
+                    <td>{isBomId(row.baselineId) ? <BomLink baselineId={row.baselineId}>{row.baselineId}</BomLink> : '-'}</td>
                     <td><span className={`ma-step ${row.type.toLowerCase()}`}>{TYPE_LABEL[row.type].short}</span></td>
                     <td className="ma-status">{row.status}</td>
                     <td>{row.date}</td>

@@ -2,11 +2,12 @@ import type { ApprovalResultView } from '../domain/approvalResult'
 import { REGISTRANT, REGISTRY_APPROVER } from './registryFixtures'
 import { PRODUCT_USER } from './userFixtures'
 import { registryDatasetRows } from './registryDataset'
+import { isBomId } from '../domain/bom'
 
 // `승인 이력 보기` 팝업의 시연용 과거 이력. 데이터셋 v0.81에는 승인 이력이 없어 PROPOSED가 아닌 모든 Feature Version에 규칙으로 만들어 둔다.
 // 같은 입력에 같은 결과가 나오도록 Registry 순서만으로 날짜를 정하고, 모두 시연 시작 전(2026-10-26 이전)의 값이다.
 //  - APPROVED 승인: 모든 Version. 일부(4건 중 1건)는 먼저 반려된 뒤 보완해 다시 요청한 이력이 있다.
-//  - BOM 승인: BOM ID(BL-)가 있는 Version
+//  - BOM 승인: BOM ID(BOM-)가 있는 Version
 //  - RELEASED 승인: RELEASED·DEPRECATED·RETIRED Version
 // FEAT-00001만 전달 이미지(승인이력 팝업)의 값을 그대로 쓴다. 승인 사유는 선택이라 비워 두고, 반려 사유만 적는다.
 // 시연 중 보낸 요청이 같은 구분에 있으면 그 기록이 이 값을 대신한다.
@@ -51,7 +52,7 @@ export const APPROVAL_HISTORY_FIXTURES: Record<string, ApprovalResultView[]> = O
     const rejected: Span | undefined = index % 4 === 1 ? [stamp(day, 9, 30), stamp(day, 15, 10)] : undefined
     const approvedDay = rejected ? day + 2 : day
     const approved: Span = [stamp(approvedDay, 10, 0), stamp(approvedDay, 14, 20)]
-    const bom: Span | undefined = row.baselineId.startsWith('BL-') ? [stamp(approvedDay + 1, 9, 40), stamp(approvedDay + 1, 16, 5)] : undefined
+    const bom: Span | undefined = isBomId(row.baselineId) ? [stamp(approvedDay + 1, 9, 40), stamp(approvedDay + 1, 16, 5)] : undefined
     const released: Span | undefined = ['RELEASED', 'DEPRECATED', 'RETIRED'].includes(row.lifecycle) ? [stamp(approvedDay + 3, 10, 30), stamp(approvedDay + 4, 11, 0)] : undefined
     return [[key, buildHistory(rejected, REJECTION_REASONS[index % REJECTION_REASONS.length], approved, bom, released)]]
   }),

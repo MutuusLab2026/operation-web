@@ -68,11 +68,17 @@ export const filterBomList = (items: BomItem[], filters: BomListFilters) => {
   })
 }
 
-// 새 Baseline ID는 가장 큰 번호 다음 값을 쓴다. (BL-{5자리 숫자})
+// BOM ID는 `BOM-{5자리 숫자}`다(운영자 요청 2026-11-06, 사양서 `BL-`에서 변경). 접두어 판별·채번은 이 한 곳만 쓴다.
+export const BOM_ID_PREFIX = 'BOM'
+const BOM_ID_PATTERN = new RegExp(`^${BOM_ID_PREFIX}-(\\d+)$`)
+// 발급된 BOM ID인지. 아직 발급 전인 Version은 빈 값이나 `-`다.
+export const isBomId = (id?: string): id is string => Boolean(id) && BOM_ID_PATTERN.test(id as string)
+
+// 새 BOM ID는 가장 큰 번호 다음 값을 쓴다. (BOM-{5자리 숫자})
 export const getNextBaselineId = (existingIds: string[]) => {
   const max = existingIds.reduce((current, id) => {
-    const match = /^BL-(\d+)$/.exec(id)
+    const match = BOM_ID_PATTERN.exec(id)
     return match ? Math.max(current, Number(match[1])) : current
   }, 0)
-  return `BL-${String(max + 1).padStart(5, '0')}`
+  return `${BOM_ID_PREFIX}-${String(max + 1).padStart(5, '0')}`
 }

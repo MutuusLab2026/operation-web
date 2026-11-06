@@ -13,7 +13,7 @@ export const DEMO_FEATURE_NAME = '전방 안전거리 3단계'
 // 데이터셋 v0.81의 FEAT-00022 값. Registry 예시 목록에서 빠져 있어 따로 둔다.
 // - Baseline: 시연 중 처음 확정하는 Baseline이 받는다(CAT-00019의 구성 Baseline과 같은 번호).
 // - UPG-VC: `VC 불러오기` 후보에 넣는다.
-export const DEMO_BASELINE_ID = 'BL-00028'
+export const DEMO_BASELINE_ID = 'BOM-00028'
 export const DEMO_UPG_VC = 'F111A114001'
 // 처음부터 Registry 목록에 있는 Feature. 이 밖의 Feature는 시연 중 등록한 것이다.
 export const initialFeatureIds = new Set(registryDatasetRows.map((row) => row.featureId))

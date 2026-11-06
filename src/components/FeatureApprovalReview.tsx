@@ -11,6 +11,7 @@ import { LifecycleGateConditions } from './LifecycleGateConditions'
 import { approvalFeatureOf } from './approvalFeature'
 import { FeatureProperties } from './LifecycleGateWorkspace'
 import { GateBasisRows } from './GateBasisRows'
+import { isBomId } from '../domain/bom'
 import '../styles/featureApprovalReview.css'
 
 // variant 'bom': 정의 승인 뒤 BOM ID를 발급하는 BOM 승인. Lifecycle 승인과 같은 구성이고,
@@ -30,7 +31,7 @@ export function FeatureApprovalReview({ item, history, requestedAt, gates, onOpe
   nextBaselineId?: string
 }) {
   const bom = variant === 'bom'
-  const hasBaseline = item.baselineId.startsWith('BL-')
+  const hasBaseline = isBomId(item.baselineId)
   const [confirming, setConfirming] = useState(false)
   const [rejecting, setRejecting] = useState(false)
   // 처리 카드에 적은 사유(확인 창에서 보여 주고 처리할 때 함께 보낸다)
