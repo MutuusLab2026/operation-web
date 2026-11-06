@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { BomLink, Breadcrumb, KeyValue, MultiSelectFilter, Notice, Pager, SearchGlyph, StatusPill, TagChips, EmptyRow } from '../components/ui'
 import { useBomNav } from '../bomNav'
+import { DEMO_BASELINE_ID, DEMO_FEATURE_ID } from '../mocks/registryFixtures'
 import type { Feature } from '../domain/catalog'
 import type { Policy } from '../domain/policy'
 import { CatalogFeatureCards } from './CatalogPages'
@@ -234,12 +235,14 @@ export function PolicyDetailPage({ policy, features, deploying, notice, onCloseN
                   <h2 className="fp-card-title">적용 Feature</h2>
                   <div className="pf-feature-list">
                     {features.length ? features.map((feature) => {
-                      const baselineId = nav?.baselineOf(feature.id, feature.version)
+                      const issuedBaselineId = nav?.baselineOf(feature.id, feature.version)
+                      // 시연 Feature는 BOM 등록 전이라도 정책 상세에는 등록 때 발급될 BOM ID를 기본값으로 보인다(발급 전에는 링크처럼 보이기만 하고 동작하지 않는다).
+                      const baselineId = issuedBaselineId ?? (feature.id === DEMO_FEATURE_ID ? DEMO_BASELINE_ID : undefined)
                       return (
                         <div className="pf-feature-row" key={`${feature.id}-${feature.version}`}>
                           <div className="pf-feature-copy">
                             <strong className="pf-feature-name">{feature.name}</strong>
-                            <span className="pf-feature-bom">BOM ID <BomLink baselineId={baselineId}>{baselineId ?? '-'}</BomLink></span>
+                            <span className="pf-feature-bom">BOM ID {issuedBaselineId || !baselineId ? <BomLink baselineId={issuedBaselineId}>{baselineId ?? '-'}</BomLink> : <span className="fp-kv-link">{baselineId}</span>}</span>
                           </div>
                           <PolicyFlagSwitch
                             checked={deployed && policy.enabled && (policy.featureFlags[feature.id] ?? true)}
