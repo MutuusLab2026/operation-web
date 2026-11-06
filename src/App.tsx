@@ -900,8 +900,10 @@ function App() {
 
     const notes: string[] = []
     if (!write || write.kind === 'mock') notes.push('Unleash 기록 실패(Mock)')
-    if (ivi.ok) notes.push(`IVI 반영: ${ivi.source === 'sdk' ? 'Unleash SDK 평가' : '직접 전달'}`)
-    else if (ivi.unsupported) {
+    // IVI에 정상 반영되면 별도 문구 없이 기본 안내만 보여준다.
+    if (ivi.ok) {
+      // 추가 안내 없음
+    } else if (ivi.unsupported) {
       if (enabled) {
         sendSceneEvent('policy', base)
         notes.push('구버전 IVI: 정책 단위로 반영')
@@ -927,9 +929,6 @@ function App() {
     }))
     const notes: string[] = []
     if (results.some((result) => !result.write || result.write.kind === 'mock')) notes.push('Unleash 기록 실패(Mock)')
-    const modern = results.flatMap((result) => result.ivi.ok ? [result.ivi.source] : [])
-    if (modern.includes('sdk')) notes.push('IVI 반영: Unleash SDK 평가')
-    else if (modern.length) notes.push('IVI 반영: 직접 전달')
     if (notes.length) setNotice(`${base} ${notes.join(' ')}`)
   }
 
