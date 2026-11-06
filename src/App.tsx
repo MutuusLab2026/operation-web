@@ -6,7 +6,7 @@ import { rcLinkNow, reportRcResult, useRcCar, useRcLink } from './adapters/rcCar
 import { announceRcFinish, announceRcIdle, announceRcStart } from './adapters/rcDisplayChannel'
 import RcCarSettingsModal from './components/RcCarSettingsModal'
 import type { RcCarEvent } from './adapters/types'
-import { DEFAULT_BOM_LIST_FILTERS, getNextBaselineId, type BomItem, type BomListFilters } from './domain/bom'
+import { DEFAULT_BOM_LIST_FILTERS, getNextBaselineId, isBomId, type BomItem, type BomListFilters } from './domain/bom'
 import {
   NEW_CATALOG_LIFECYCLE,
   NEW_CATALOG_VERSION,
@@ -82,7 +82,7 @@ const MENU_HOME: Record<MenuKey, Route> = {
 // BOM 반영 자격(사양서 표 21): APPROVED·DEVELOPING·VERIFIED·RELEASED만 BOM 승인을 요청할 수 있다. PROPOSED는 불가, DEPRECATED·RETIRED는 신규 반영을 제한한다.
 const BOM_ELIGIBLE_LIFECYCLES = ['APPROVED', 'DEVELOPING', 'VERIFIED', 'RELEASED']
 // 반영 자격이 있지만 BOM ID가 아직 없는 Feature: BOM 승인(BOM 등록) 대상
-const isBomPending = (entry: RegistryItem) => BOM_ELIGIBLE_LIFECYCLES.includes(entry.lifecycle) && !entry.baselineId.startsWith('BL-')
+const isBomPending = (entry: RegistryItem) => BOM_ELIGIBLE_LIFECYCLES.includes(entry.lifecycle) && !isBomId(entry.baselineId)
 const toFeatureId = (text: string) => /FEAT-\d+/.exec(text)?.[0] ?? text.trim()
 
 // 등록한 Registry 항목을 BOM 항목으로 바꾼다. (Baseline 확정 승인 뒤 BOM에 저장되는 Snapshot)
@@ -500,7 +500,7 @@ function App() {
   const demoFeatureOf = (featureId: string) => registryItems.find((entry) => entry.featureId === featureId && isDemoFeature(entry))
   const nextBaselineId = getNextBaselineId([...bomItems.map((entry) => entry.baselineId), ...registryItems.map((entry) => entry.baselineId), ...liveBom.map((entry) => entry.baselineId)])
   const usedBaselineIds = new Set([...bomItems.map((entry) => entry.baselineId), ...registryItems.map((entry) => entry.baselineId), ...liveBom.map((entry) => entry.baselineId)])
-  // 시연 시나리오의 첫 BOM 등록은 CAT-00019 구성 Baseline과 같은 BL-00028을 쓴다.
+  // 시연 시나리오의 첫 BOM 등록은 CAT-00019 구성 Baseline과 같은 BOM-00028을 쓴다.
   const nextApprovalBaselineId = usedBaselineIds.has(DEMO_BASELINE_ID) ? nextBaselineId : DEMO_BASELINE_ID
   // 정의 승인(APPROVED)을 마쳤지만 아직 BOM ID가 없는 Feature가 BOM 승인 대상이다.
   const bomPending = registryItems.filter(isBomPending)
@@ -848,7 +848,7 @@ function App() {
   // 시연 Feature를 등록하기 전에는 이름만 시나리오 값으로 보여 준다.
   const killFeatureOf = (featureId: string): BomItem | undefined => {
     const registered = demoFeatureOf(featureId)
-    if (registered) return { ...toBomItem(registered), baselineId: registered.baselineId.startsWith('BL-') ? registered.baselineId : '' }
+    if (registered) return { ...toBomItem(registered), baselineId: isBomId(registered.baselineId) ? registered.baselineId : '' }
     const fromBom = allBom.find((entry) => entry.featureId === featureId)
     if (fromBom || featureId !== DEMO_FEATURE_ID) return fromBom
     return { baselineId: '', featureId, featureName: DEMO_FEATURE_NAME, featureDescription: '', version: '', lifecycle: '', owner: '', tags: [], asil: '', upgVc: '', country: '', vehicleModel: '', trim: '', functions: [], controlPoints: [], relations: [] }
@@ -1265,7 +1265,7 @@ function App() {
             onCloseNotice={() => setNotice('')}
             onBack={back}
             onOpenGateDetail={(gateId) => go({ name: 'approval-gate', key: item.key, gateId })}
-            previousBaselineId={registryItems.find((entry) => entry.featureId === item.featureId && entry.key !== item.key && entry.baselineId.startsWith('BL-'))?.baselineId}
+            previousBaselineId={registryItems.find((entry) => entry.featureId === item.featureId && entry.key !== item.key && isBomId(entry.baselineId))?.baselineId}
             onRegister={(reason) => registerBom(item.key, reason)}
             onReject={(reason) => rejectBom(item.key, reason)}
           />
