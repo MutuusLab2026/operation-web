@@ -8,6 +8,8 @@ export const DEFAULT_IVI_ADDRESS = '127.0.0.1:4176'
 const KEY = 'fp-ivi'
 const TIMEOUT_MS = 5000
 const HEALTH_TIMEOUT_MS = 1000
+const FEATURE_TIMEOUT_MS = 1000
+const CAPABILITY_CACHE_MS = 10_000
 
 // `IP[:포트]` 또는 `http(s)://호스트[:포트]`를 trigger 주소로 바꾼다. 형식이 맞지 않으면 null.
 export const parseIviAddress = (input: string): string | null => {
@@ -44,11 +46,13 @@ const initial = (): string => {
 }
 
 let endpoint = initial()
+let featureCapabilityCache: { endpoint: string; supported: boolean; expiresAt: number } | null = null
 const listeners = new Set<() => void>()
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
 
 export const setIviEndpoint = (next: string) => {
   endpoint = next
+  featureCapabilityCache = null
   write(next)
   listeners.forEach((listener) => listener())
 }
@@ -78,6 +82,9 @@ export type IviAssignment = {
   perScreen: IviAssignmentScreen[]
 }
 export type IviResult = { ok: true; assignment?: IviAssignment } | { ok: false; status?: number; message: string }
+export type IviFeatureResult =
+  | { ok: true; featureId: string; enabled: boolean; source: 'sdk' | 'push' | 'default' }
+  | { ok: false; unsupported?: boolean; status?: number; message: string }
 
 const parseAssignmentScreen = (value: unknown): IviAssignmentScreen | null => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null
@@ -176,6 +183,31 @@ const supportsAbFlag = async (): Promise<boolean> => {
   }
 }
 
+const supportsFeatureFlag = async (): Promise<boolean> => {
+  const now = Date.now()
+  if (featureCapabilityCache && featureCapabilityCache.endpoint === endpoint && featureCapabilityCache.expiresAt > now) {
+    return featureCapabilityCache.supported
+  }
+  const url = healthEndpoint(endpoint)
+  if (!url) return false
+  const controller = new AbortController()
+  const timer = window.setTimeout(() => controller.abort(), HEALTH_TIMEOUT_MS)
+  let supported = false
+  try {
+    const response = await fetch(url, { cache: 'no-store', signal: controller.signal })
+    if (response.ok) {
+      const payload = await response.json().catch(() => null) as { capabilities?: unknown } | null
+      supported = Array.isArray(payload?.capabilities) && payload.capabilities.includes('feature-flag')
+    }
+  } catch {
+    supported = false
+  } finally {
+    window.clearTimeout(timer)
+  }
+  featureCapabilityCache = { endpoint, supported, expiresAt: now + CAPABILITY_CACHE_MS }
+  return supported
+}
+
 // A/B 정책의 대상군 배분 비율을 dispatcher(4176)로 보낸다.
 // dispatcher가 9대에 A/B를 배정하고 start+view를 동시에 보낸다. SDK를 지원하는
 // dispatcher에는 정책 ID(Unleash Flag 이름)도 보내 실제 Variant 평가를 요청한다.
@@ -186,4 +218,39 @@ export const sendIviAbRatio = async (
   const extra: Record<string, unknown> = { ratio }
   if (options?.flag && await supportsAbFlag()) extra.flag = options.flag
   return postEvent(endpoint, 'ab', extra, true)
+}
+
+// Feature 하나만 켜고 끈다. dispatcher가 `feature-flag` capability를 제공할 때만 보내
+// 구버전 IVI(`deactivate`/`policy`만 지원)는 호출부가 기존 방식으로 폴백하게 한다.
+export const sendIviFeature = async (featureId: string, enabled: boolean): Promise<IviFeatureResult> => {
+  if (!await supportsFeatureFlag()) {
+    return { ok: false, unsupported: true, message: 'IVI dispatcher가 Feature별 Flag 제어를 지원하지 않습니다.' }
+  }
+  const controller = new AbortController()
+  const timer = window.setTimeout(() => controller.abort(), FEATURE_TIMEOUT_MS)
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event: 'feature', featureId, enabled }),
+      signal: controller.signal,
+    })
+    if (response.ok) {
+      const payload = await response.json().catch(() => null) as { source?: unknown } | null
+      const source = payload?.source === 'sdk' || payload?.source === 'push' || payload?.source === 'default'
+        ? payload.source
+        : 'push'
+      return { ok: true, featureId, enabled, source }
+    }
+    return {
+      ok: false,
+      status: response.status,
+      message: response.status === 409 ? 'IVI가 지금 화면에서 Feature Flag를 받을 수 없습니다(409)' : `IVI가 오류로 응답했습니다(HTTP ${response.status})`,
+    }
+  } catch (error) {
+    const timedOut = error instanceof DOMException && error.name === 'AbortError'
+    return { ok: false, message: timedOut ? `${FEATURE_TIMEOUT_MS / 1000}초 안에 IVI 응답이 없습니다` : `IVI 서버에 연결할 수 없습니다(${endpoint})` }
+  } finally {
+    window.clearTimeout(timer)
+  }
 }

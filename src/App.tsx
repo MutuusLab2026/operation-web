@@ -51,7 +51,9 @@ import { FEATURE_USER, PERSONA_BY_ROLE, PRODUCT_USER } from './mocks/userFixture
 
 import { AbTestDetailPage, AbTestListPage, AbTestRegisterPage, type AbFeatureOption } from './pages/AbTestPages'
 import { resetAbPolicies } from './adapters/abTestAdapter'
-import { sendIviEvent, sendIviAbRatio } from './adapters/iviTriggerAdapter'
+import { resetFeatureFlags, setFeatureFlag } from './adapters/featureFlagAdapter'
+import { sendIviEvent, sendIviAbRatio, sendIviFeature } from './adapters/iviTriggerAdapter'
+import { FEATURE_FLAGS, isFeatureFlagId } from './domain/featureFlagKeys'
 import type { AbPolicy } from './domain/abTest'
 import type { DisplayEvent } from './display/protocol'
 import { fromPath, toPath, type Route } from './routes'
@@ -59,6 +61,7 @@ import { gateAttributesOf } from './domain/gate'
 
 // 승인 창이 열리면 승인자 계정으로 전환하는 화면을 이 시간(ms)만큼은 보여 준다. 데이터 동기화가 더 빨라도 깜빡이지 않게 한다.
 const APPROVAL_LOADING_MS = 2500
+const DEMO_FEATURE_FLAG_IDS = Object.keys(FEATURE_FLAGS) as Array<keyof typeof FEATURE_FLAGS>
 
 // 상품 등록 초안은 Owner를 로그인 사용자 팀 고정값으로 채운다.
 const newCatalogDraft = (owner = CATALOG_OWNER): Catalog => ({ ...createEmptyCatalog(), owner })
@@ -393,8 +396,11 @@ function App() {
     policyDeployTimersRef.current.clear()
     setDeployingPolicyIds([])
     await demoAdapter.reset()
-    // Unleash의 A/B 정책은 DB에 남으므로 함께 지운다. 실패해도 나머지 초기화는 계속한다.
-    const abResetFailed = await resetAbPolicies().then(() => false, () => true)
+    // Unleash의 A/B 정책과 Feature Flag는 DB에 남으므로 함께 지운다. 실패해도 나머지 초기화는 계속한다.
+    const [abResetFailed, featureResetFailed] = await Promise.all([
+      resetAbPolicies().then(() => false, () => true),
+      resetFeatureFlags().then(() => false, () => true),
+    ])
     const resetRegistryItems = createInitialRegistryItems()
     const resetRequested: ApprovalRequestKey[] = []
     setRegistryItems(resetRegistryItems)
@@ -412,7 +418,8 @@ function App() {
     // 초기화 결과는 다른 창에 자동으로 전파되지 않는다. 창 참조를 잃어 닫지 못한 승인 창이 옛 데이터로 승인하지 않도록 직접 알린다.
     share({ registryItems: resetRegistryItems, liveBom: [], catalogs: initialCatalogs, approvedInDemo: [], requested: resetRequested, notifications: [] })
     go({ name: 'registry-list' })
-    sendSceneEvent('reset', abResetFailed ? '데모를 초기화했습니다. Unleash의 A/B 정책은 지우지 못했습니다(Unleash 연결 확인).' : '데모를 초기화했습니다.')
+    const unleashResetFailed = abResetFailed || featureResetFailed
+    sendSceneEvent('reset', unleashResetFailed ? '데모를 초기화했습니다. Unleash 정책·Feature Flag 일부는 지우지 못했습니다(Unleash 연결 확인).' : '데모를 초기화했습니다.')
   }
 
   useEffect(() => { snapshotRef.current = { registryItems, liveBom, catalogs, approvedInDemo, requested, notifications, updatedAt: lastUpdatedRef.current } }, [registryItems, liveBom, catalogs, approvedInDemo, requested, notifications])
@@ -867,16 +874,63 @@ function App() {
     policyDeployTimersRef.current.set(id, timer)
   }
 
-  // 정책(또는 그 Feature Flag)을 끄면 기능제어 화면(p1)에 비활성화를 알린다(`deactivate`).
-  // RC카에는 이 이벤트의 계약이 없으므로 RC카 연결 여부와 상관없이 IVI dispatcher(4176)로 직접 보낸다.
-  // IVI는 활성화 화면(`active`)에서만 받고 그 밖에는 409로 거절한다. 실패해도 웹 시연은 계속한다.
-  // IVI는 전체 화면 중앙에 "Beginner Care Pass가 해제되었습니다" 배너를 띄우고, 확인을 누르거나 reset이 와야
-  // 닫혀 초기 화면으로 간다. 끈 정책의 이름을 `policyName`으로 함께 보내지만 화면에는 나오지 않고 기록용으로만
-  // 남는다(IVI `/health`). Feature Flag 하나를 끈 경우에도 그 Feature가 속한 정책 이름을 보낸다.
+  // 정책 전체 Flag를 끌 때만 기능제어 화면(p1)에 정책 해제를 알린다(`deactivate`).
+  // Feature 하나를 끄는 조작은 아래 `feature` 이벤트만 보내며 이 배너를 띄우지 않는다.
   const sendIviDeactivate = (policyName?: string) => {
     void sendIviEvent('deactivate', { policyName }).then((result) => {
       if (!result.ok) console.warn(`[IVI] deactivate 이벤트 실패: ${result.message}`)
     })
+  }
+
+  // Feature Flag 하나를 Unleash에 기록하고 IVI의 해당 안내만 켜고 끈다.
+  // 구버전 dispatcher는 `feature-flag` capability가 없으므로 정책 단위 이벤트로 폴백한다.
+  const applyFeatureControl = async (
+    policyName: string,
+    featureId: keyof typeof FEATURE_FLAGS,
+    enabled: boolean,
+    base: string,
+  ) => {
+    const [write, ivi] = await Promise.all([
+      setFeatureFlag(featureId, enabled).catch((error: unknown) => {
+        console.warn(`[Unleash] Feature Flag 기록 실패: ${error instanceof Error ? error.message : String(error)}`)
+        return null
+      }),
+      sendIviFeature(featureId, enabled),
+    ])
+
+    const notes: string[] = []
+    if (!write || write.kind === 'mock') notes.push('Unleash 기록 실패(Mock)')
+    if (ivi.ok) notes.push(`IVI 반영: ${ivi.source === 'sdk' ? 'Unleash SDK 평가' : '직접 전달'}`)
+    else if (ivi.unsupported) {
+      if (enabled) {
+        sendSceneEvent('policy', base)
+        notes.push('구버전 IVI: 정책 단위로 반영')
+      } else {
+        const legacy = await sendIviEvent('deactivate', { policyName })
+        notes.push(legacy.ok ? '구버전 IVI: 정책 단위로 반영' : 'IVI 반영 실패')
+      }
+    } else {
+      notes.push('IVI 반영 실패')
+    }
+    setNotice([base, ...notes].join(' '))
+  }
+
+  // 정책 전체 Flag를 켤 때 기존 offer 흐름은 그대로 두고 3개 Feature Flag를 함께 켠다.
+  const enablePolicyFeatures = async (base: string) => {
+    const results = await Promise.all(DEMO_FEATURE_FLAG_IDS.map(async (featureId) => {
+      const write = await setFeatureFlag(featureId, true).catch((error: unknown) => {
+        console.warn(`[Unleash] Feature Flag 기록 실패: ${error instanceof Error ? error.message : String(error)}`)
+        return null
+      })
+      const ivi = await sendIviFeature(featureId, true)
+      return { write, ivi }
+    }))
+    const notes: string[] = []
+    if (results.some((result) => !result.write || result.write.kind === 'mock')) notes.push('Unleash 기록 실패(Mock)')
+    const modern = results.flatMap((result) => result.ivi.ok ? [result.ivi.source] : [])
+    if (modern.includes('sdk')) notes.push('IVI 반영: Unleash SDK 평가')
+    else if (modern.length) notes.push('IVI 반영: 직접 전달')
+    if (notes.length) setNotice(`${base} ${notes.join(' ')}`)
   }
 
   // 정책 Flag는 배포 후에만 바꿀 수 있다. 끄면 적용 Feature의 Flag도 함께 끄고, 켜면 모두 켠다.
@@ -884,10 +938,17 @@ function App() {
     const target = policies.find((entry) => entry.id === id)
     const featureFlags = Object.fromEntries((target ? featuresOfPolicy(target) : []).map((feature) => [feature.id, enabled]))
     setPolicies((current) => current.map((entry) => (entry.id === id ? { ...entry, enabled, featureFlags } : entry)))
-    if (enabled) sendSceneEvent('policy', `${target?.name ?? id} 정책 Flag를 활성화했습니다.`)
+    if (enabled) {
+      const base = `${target?.name ?? id} 정책 Flag를 활성화했습니다.`
+      sendSceneEvent('policy', base)
+      void enablePolicyFeatures(base)
+    }
     else {
       setNotice(`${target?.name ?? id} 정책 Flag를 비활성화했습니다.`)
       sendIviDeactivate(target?.name)
+      void Promise.all(DEMO_FEATURE_FLAG_IDS.map((featureId) => setFeatureFlag(featureId, false))).catch((error: unknown) => {
+        console.warn(`[Unleash] 정책 비활성화 중 Feature Flag 정리 실패: ${error instanceof Error ? error.message : String(error)}`)
+      })
     }
   }
 
@@ -899,9 +960,15 @@ function App() {
     )))
     const target = policies.find((entry) => entry.id === policyId)
     const featureName = target ? featuresOfPolicy(target).find((feature) => feature.id === featureId)?.name : undefined
-    if (enabled) sendSceneEvent('policy', `${featureName ?? featureId} Flag를 활성화했습니다.`)
+    const base = `${featureName ?? featureId} Flag를 ${enabled ? '활성화' : '비활성화'}했습니다.`
+    setNotice(base)
+    if (target?.enabled && isFeatureFlagId(featureId)) {
+      void applyFeatureControl(target.name, featureId, enabled, base)
+      return
+    }
+    // 정책이 꺼져 있거나 매핑에 없는 Feature는 기존 정책 단위 동작을 유지한다.
+    if (enabled) sendSceneEvent('policy', base)
     else {
-      setNotice(`${featureName ?? featureId} Flag를 비활성화했습니다.`)
       sendIviDeactivate(target?.name)
     }
   }
