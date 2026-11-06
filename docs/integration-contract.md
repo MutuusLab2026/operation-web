@@ -164,6 +164,29 @@ A/B Test 화면은 Unleash(로컬 Docker, `unleash/docker-compose.yml`, Unleash 
 - 정책을 활성화하면(등록과 함께 또는 상세의 `정책 활성화`) RC카에는 이벤트를 보내지 않고 IVI dispatcher(`4176`)로 `ab` + ratio를 보낸다. dispatcher가 9대에 A/B를 배정해 동시에 출발시킨다.
 - 차량(IVI) 쪽은 dispatcher 안에서 Unleash Node SDK를 선택적으로 사용해 Variant를 평가한다. 웹은 SDK·클라이언트 토큰을 갖지 않고 `/health`의 `ab-flag` capability가 있을 때만 정책 ID를 `flag`로 보내며, 응답의 `assignment.source`와 A/B 대수를 안내 문구에 표시한다. SDK가 꺼져 있거나 준비되지 않았거나 Flag·Segment·Variant를 평가할 수 없으면 dispatcher가 기존 `ratio` 경로로 폴백한다.
 
+## IVI 이벤트 (Feature Flag)
+
+배포된 정책의 Feature Flag를 개별로 바꿀 때는 정책 전체 해제와 분리해 `feature` 이벤트만 보낸다. 정책 Flag OFF만 기존 `deactivate`를 보낸다. 웹은 dispatcher `/health`의 `feature-flag` capability를 확인한 뒤에만 이 이벤트를 보내며, 구버전 IVI면 기존 `deactivate`/`offer` 동작으로 폴백한다.
+
+| Feature | Flag key | IVI 제어 |
+| --- | --- | --- |
+| `FEAT-00022` 전방 안전거리 3단계 | `care_00022_signal` | 전방 안전거리 경고 카드·단계 색상 |
+| `FEAT-00023` 급가속 억제 | `care_00023_flag` (제안 이름) | 없음(상태만 기록) |
+| `FEAT-00024` IC·JC 경로 사전 안내 | `ivi_00024_guide` | 친절한 IC·JC 사전 안내, 일반 안내는 유지 |
+
+```http
+POST http://127.0.0.1:4176/mock/trigger
+Content-Type: application/json
+
+{"event":"feature","featureId":"FEAT-00022","enabled":false}
+```
+
+- `featureId`와 `enabled`는 `feature` 이벤트에서만 허용한다. 대상은 기능제어 화면(p1) 하나이며 화면 상태와 무관하게 받는다.
+- 응답은 기존 필드에 `featureId`, `enabled`, `applied`, `source`(`sdk`/`push`/`default`), 선택 `reason`을 더한다.
+- dispatcher `/health`는 `feature-flag` capability와 `features` 배열을, p1 `/health`는 `features` 객체를 제공한다. p1 `GET /mock/features`와 SSE `features` 이벤트는 같은 객체를 준다.
+- Flag 기본값은 모두 ON이다. SDK를 쓸 수 없으면 마지막 웹 힌트를 쓰고 힌트가 없으면 ON이다. SDK가 준비됐다가 끊기면 마지막 SDK 값을 유지한다. 웹 힌트 뒤 3초 동안은 SDK의 늦은 값이 다르면 무시해 깜빡임을 막는다.
+- `care_00023_flag`는 참고 플랫폼에 없는 제안 이름이며, 나머지 두 이름은 참고 플랫폼의 Feature·Control Point 규칙을 따른다.
+
 ## ALM 요구사항 연결 (화면만, 2026-10-19)
 
 실제 ALM 연동은 없다. Feature 등록의 Requirement ID 선택 화면을 ALM(Jira 등) 조회처럼 보이게 꾸민 것이며, 요구사항 목록은 웹 코드 안의 시연용 데이터(`src/mocks/requirementFixtures.ts`)다. ALM 서버·API·네트워크 통신은 없고, 연결 결과는 화면 상태에만 남아 새로고침하면 사라진다. 아래 표는 Control Plane 사양서 v0.2 IF-01(요구관리 연계)과 비교한 것이다.
