@@ -872,8 +872,9 @@ function App() {
       policyDeployTimersRef.current.delete(id)
       const target = policies.find((entry) => entry.id === id)
       // 상품이 아직 없어도 배포는 진행한다(구성 Feature는 정책의 기본값).
-      // 배포 후 Flag는 꺼 둔다: 발표자가 직접 켜는 것을 보여 주고, RC카 이벤트도 Flag를 켤 때 보낸다.
-      const featureFlags = Object.fromEntries((target ? featuresOfPolicy(target) : []).map((feature) => [feature.id, false]))
+      // 배포 후 정책 Flag는 꺼 둔다: 발표자가 직접 켜는 것을 보여 주고, RC카 이벤트도 Flag를 켤 때 보낸다.
+      // 적용 Feature는 모두 선택된 상태로 시작하고, Flag를 켜기 전에 빼고 싶은 Feature를 끌 수 있다.
+      const featureFlags = Object.fromEntries((target ? featuresOfPolicy(target) : []).map((feature) => [feature.id, true]))
       setPolicies((current) => current.map((entry) => (entry.id === id ? { ...entry, deployState: '배포완료', enabled: false, featureFlags, approver: POLICY_APPROVER, deployedAt: todayText() } : entry)))
       setDeployingPolicyIds((current) => current.filter((policyId) => policyId !== id))
       setNotice('정책 배포가 완료되었습니다. Flag를 켜면 차량에 적용됩니다.')
@@ -921,25 +922,32 @@ function App() {
     setNotice([base, ...notes].join(' '))
   }
 
-  // 정책 전체 Flag를 켤 때 기존 offer 흐름은 그대로 두고 3개 Feature Flag를 함께 켠다.
-  const enablePolicyFeatures = async () => {
+  // 정책 Flag를 켜기 전에 IVI의 Feature 상태를 먼저 맞춘다: 선택한 Feature는 켜고 선택하지 않은 Feature는 끈다.
+  // 그래야 이어서 오는 제안·적용 카드가 켜진 기능만 안내한다.
+  const syncPolicyFeatures = async (selectedIds: string[]) => {
     await Promise.all(DEMO_FEATURE_FLAG_IDS.map(async (featureId) => {
-      await setFeatureFlag(featureId, true).catch((error: unknown) => {
+      const enabled = selectedIds.includes(featureId)
+      await setFeatureFlag(featureId, enabled).catch((error: unknown) => {
         console.warn(`[Unleash] Feature Flag 기록 실패: ${error instanceof Error ? error.message : String(error)}`)
       })
-      await sendIviFeature(featureId, true)
+      await sendIviFeature(featureId, enabled)
     }))
   }
 
-  // 정책 Flag는 배포 후에만 바꿀 수 있다. 끄면 적용 Feature의 Flag도 함께 끄고, 켜면 모두 켠다.
+  // 정책 Flag는 배포 후에만 바꿀 수 있다. 켜면 선택한 Feature만 켜고(기본은 모두 선택), 끄면 Flag를 모두 끈다.
+  // 선택 상태(`featureFlags`)는 끄고 켜도 유지한다.
   const setPolicyEnabled = (id: string, enabled: boolean) => {
     const target = policies.find((entry) => entry.id === id)
-    const featureFlags = Object.fromEntries((target ? featuresOfPolicy(target) : []).map((feature) => [feature.id, enabled]))
-    setPolicies((current) => current.map((entry) => (entry.id === id ? { ...entry, enabled, featureFlags } : entry)))
+    const features = target ? featuresOfPolicy(target) : []
+    const selectedIds = features.filter((feature) => target?.featureFlags[feature.id] ?? true).map((feature) => feature.id)
+    if (enabled && !selectedIds.length) {
+      setNotice('정책 Flag를 켜려면 적용 Feature를 하나 이상 켜 주세요.')
+      return
+    }
+    setPolicies((current) => current.map((entry) => (entry.id === id ? { ...entry, enabled } : entry)))
     if (enabled) {
       const base = `${target?.name ?? id} 정책 Flag를 활성화했습니다.`
-      sendSceneEvent('policy', base)
-      void enablePolicyFeatures()
+      void syncPolicyFeatures(selectedIds).then(() => sendSceneEvent('policy', base))
     }
     else {
       setNotice(`${target?.name ?? id} 정책 Flag를 비활성화했습니다.`)
@@ -951,13 +959,27 @@ function App() {
   }
 
   const setPolicyFeatureEnabled = (policyId: string, featureId: string, enabled: boolean) => {
+    const target = policies.find((entry) => entry.id === policyId)
+    const features = target ? featuresOfPolicy(target) : []
+    const featureName = features.find((feature) => feature.id === featureId)?.name
+    // 정책이 켜진 동안에는 Feature가 하나 이상 켜져 있어야 한다. 모두 끄려면 정책 Flag를 끈다.
+    if (target?.enabled && !enabled) {
+      const othersOn = features.some((feature) => feature.id !== featureId && (target.featureFlags[feature.id] ?? true))
+      if (!othersOn) {
+        setNotice('정책이 켜져 있는 동안에는 적용 Feature가 하나 이상 켜져 있어야 합니다. 모두 끄려면 정책 Flag를 꺼 주세요.')
+        return
+      }
+    }
     setPolicies((current) => current.map((entry) => (
       entry.id === policyId
         ? { ...entry, featureFlags: { ...entry.featureFlags, [featureId]: enabled } }
         : entry
     )))
-    const target = policies.find((entry) => entry.id === policyId)
-    const featureName = target ? featuresOfPolicy(target).find((feature) => feature.id === featureId)?.name : undefined
+    // 정책이 꺼져 있을 때는 선택만 바꾼다. 차량(IVI)과 Unleash에는 정책 Flag를 켤 때 반영한다.
+    if (target && !target.enabled) {
+      setNotice(`${featureName ?? featureId}을(를) ${enabled ? '켜기' : '끄기'}로 선택했습니다. 정책 Flag를 켜면 선택한 Feature만 차량에 적용됩니다.`)
+      return
+    }
     const base = `${featureName ?? featureId} Flag를 ${enabled ? '활성화' : '비활성화'}했습니다.`
     setNotice(base)
     if (target?.enabled && isFeatureFlagId(featureId)) {
