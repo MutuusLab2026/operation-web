@@ -64,7 +64,8 @@ export const createInitialPolicies = (): Policy[] => {
     catalogVersion: '1.0.0',
     owner: '선행상품기획팀',
     tags: ['care', 'safety', 'highway'],
-    lifecycle: 'APPROVED',
+    // 정책 화면은 상품의 실제 상태와 관계없이 RELEASED로 보인다(임시 처리). 상품 등록 전 기본값도 같게 둔다.
+    lifecycle: 'RELEASED',
     segments: policySegmentsForCatalog({ name: 'Beginner Care Pass [1일 체험]', country: 'KR', vehicleModel: 'NX4 PE', trim: 'Premium', salesType: '체험' }),
     provisionRule: '조건 충족 대상',
     provisionRate: 100,

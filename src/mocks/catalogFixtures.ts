@@ -2392,6 +2392,13 @@ export const initialCatalogs: Catalog[] = datasetCatalogs.map(withSalesFixture)
 // Catalog 상품 등록 화면의 Owner는 팀 고정값을 쓴다.
 export const CATALOG_OWNER = '선행상품기획팀'
 
+// 새 상품 유효기간 기본값: 접속한 날짜부터 시연 종료일(2026-11-30)까지. 접속일이 종료일을 넘으면 종료일은 비워 둔다.
+const DEFAULT_CATALOG_VALID_TO = '2026-11-30'
+const todayText = () => {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+}
+
 export const createEmptyCatalog = (): Catalog => ({
   id: '-',
   name: '',
@@ -2407,7 +2414,7 @@ export const createEmptyCatalog = (): Catalog => ({
   owner: '',
   lifecycle: NEW_CATALOG_LIFECYCLE,
   catalogType: '',
-  validFrom: '',
-  validTo: '',
+  validFrom: todayText(),
+  validTo: todayText() <= DEFAULT_CATALOG_VALID_TO ? DEFAULT_CATALOG_VALID_TO : '',
   features: [],
 })

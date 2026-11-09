@@ -216,7 +216,7 @@ export const MultiSelectFilter = ({ placeholder, options, value, onChange }: {
 const pad = (value: number) => String(value).padStart(2, '0')
 const toDateText = (year: number, month: number, day: number) => `${year}-${pad(month + 1)}-${pad(day)}`
 
-// Figma 상품 등록의 달력 팝업 (일~토, 2026년 10월 형식)
+// Figma 상품 등록의 달력 팝업 (일~토). 값이 없으면 오늘이 속한 달(최소 날짜가 더 늦으면 그 달)을 먼저 보여준다.
 export const DatePicker = ({ value, placeholder, onChange, min, max, disabled }: {
   disabled?: boolean
   value: string
@@ -225,7 +225,12 @@ export const DatePicker = ({ value, placeholder, onChange, min, max, disabled }:
   min?: string
   max?: string
 }) => {
-  const initial = value ? new Date(value) : new Date(2026, 9, 1)
+  const fallbackDate = () => {
+    const today = new Date()
+    const minDate = min ? new Date(min) : null
+    return minDate && minDate > today ? minDate : today
+  }
+  const initial = value ? new Date(value) : fallbackDate()
   const [open, setOpen] = useState(false)
   const [view, setView] = useState({ year: initial.getFullYear(), month: initial.getMonth() })
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -241,7 +246,7 @@ export const DatePicker = ({ value, placeholder, onChange, min, max, disabled }:
     setView({ year: next.getFullYear(), month: next.getMonth() })
   }
   const openCalendar = () => {
-    const selected = value ? new Date(value) : new Date(2026, 9, 1)
+    const selected = value ? new Date(value) : fallbackDate()
     setView({ year: selected.getFullYear(), month: selected.getMonth() })
     setOpen(true)
   }

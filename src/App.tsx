@@ -1275,7 +1275,7 @@ function App() {
         const back = () => go({ name: 'my-approval' })
         return catalog ? (
           <CatalogApprovalView notice={notice} onCloseNotice={() => setNotice('')} onBack={back}
-            panel={<CatalogApprovalPanel catalog={catalog} history={approvalResultsOf(catalog.id, 'CAT')} requestedAt={requestedOn('CAT', catalog.id)} featureState={currentFeatureState} onOpenDetail={() => go({ name: 'catalog-lifecycle', id: catalog.id, from: 'approval' })} onApprove={(reason) => approveCatalogFromMyApproval(catalog.id, reason)} onReject={(reason) => rejectCatalogFromMyApproval(catalog.id, reason)} />} />
+            panel={<CatalogApprovalPanel catalog={catalog} history={approvalResultsOf(catalog.id, 'CAT')} requestedAt={requestedOn('CAT', catalog.id)} featureState={currentFeatureState} onApprove={(reason) => approveCatalogFromMyApproval(catalog.id, reason)} onReject={(reason) => rejectCatalogFromMyApproval(catalog.id, reason)} />} />
         ) : null
       }
     }
