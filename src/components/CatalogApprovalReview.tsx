@@ -136,12 +136,11 @@ export function CatalogApprovalProperties({ catalog, open, onToggle }: { catalog
   )
 }
 
-export function CatalogApprovalReview({ catalog, history, requestedAt, features, onOpenDetail, onApprove, onReject }: {
+export function CatalogApprovalReview({ catalog, history, requestedAt, features, onApprove, onReject }: {
   catalog: Catalog
   history?: ApprovalResultView[]
   requestedAt?: string
   features: CatalogApprovalFeature[]
-  onOpenDetail?: () => void
   onApprove: (reason: string) => void
   onReject?: (reason: string) => void
 }) {
@@ -217,14 +216,6 @@ export function CatalogApprovalReview({ catalog, history, requestedAt, features,
           </header>
 
           <CatalogFeatureValidationCard rows={featureRows.map(({ feature, state, issues, bomId }) => ({ id: feature.id, version: feature.version, state, issues, bomId }))} />
-
-          {onOpenDetail && (
-            <div className="car-detail-footer">
-              <button type="button" className="car-detail-link" onClick={onOpenDetail}>
-                Lifecycle 상세 보기 <span aria-hidden="true">→</span>
-              </button>
-            </div>
-          )}
         </div>
 
         <aside className="car-sidebar" aria-label="Lifecycle 승인 조건과 변경">

@@ -34,6 +34,8 @@ export function CatalogInfoCards({ catalog, policies, onOpenPolicy, onOpenLifecy
             <KeyValue label="승인자">{DEFAULT_APPROVER}</KeyValue>
           </dl>
         </section>
+        {/* 정책은 미리 등록해 두지만, 상품이 승인(APPROVED)되기 전에는 연결된 정책을 보이지 않는다. */}
+        {catalog.lifecycle !== 'PROPOSED' && (
         <section className="fp-card">
           <h2 className="fp-card-title">연결된 정책</h2>
           {linkedPolicies.length ? (
@@ -47,6 +49,7 @@ export function CatalogInfoCards({ catalog, policies, onOpenPolicy, onOpenLifecy
             </ul>
           ) : <p className="catalog-policy-empty">연결된 정책이 없습니다.</p>}
         </section>
+        )}
       </div>
       <div className="stack">
         <section className="fp-card">
