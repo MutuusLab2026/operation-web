@@ -185,7 +185,7 @@ Content-Type: application/json
 - `featureId`와 `enabled`는 `feature` 이벤트에서만 허용한다. 대상은 기능제어 화면(p1) 하나이며 화면 상태와 무관하게 받는다.
 - 응답은 기존 필드에 `featureId`, `enabled`, `applied`, `source`(`sdk`/`push`/`default`), 선택 `reason`을 더한다.
 - dispatcher `/health`는 `feature-flag` capability와 `features` 배열을, p1 `/health`는 `features` 객체를 제공한다. p1 `GET /mock/features`와 SSE `features` 이벤트는 같은 객체를 준다.
-- Flag 기본값은 모두 ON이다. SDK를 쓸 수 없으면 마지막 웹 힌트를 쓰고 힌트가 없으면 ON이다. SDK가 준비됐다가 끊기면 마지막 SDK 값을 유지한다. 웹 힌트 뒤 3초 동안은 SDK의 늦은 값이 다르면 무시해 깜빡임을 막는다.
+- Flag 기본값은 모두 ON이다. SDK를 쓸 수 없으면(없거나 끊김) 웹이 마지막으로 보낸 값을 쓰고, 웹 명령이 없으면 마지막 SDK 값, 그것도 없으면 ON이다. 연결이 끊겼다는 이유로 옛 SDK 값으로 되돌리지 않는다(시연 안정성을 위한 PoC 규칙이며 로컬 정책 캐시는 범위 밖). 웹 힌트 뒤 3초 동안은 SDK의 늦은 값이 다르면 무시해 깜빡임을 막는다. 웹은 Unleash에 쓰지 못한 동안 정한 Flag 값을 기억했다가 Unleash가 다시 응답하면 다음 Flag 조작 때 함께 다시 기록한다.
 - `care_00023_flag`는 참고 플랫폼에 없는 제안 이름이며, 나머지 두 이름은 참고 플랫폼의 Feature·Control Point 규칙을 따른다.
 
 ## ALM 요구사항 연결 (화면만, 2026-10-19)
