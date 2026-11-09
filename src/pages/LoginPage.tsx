@@ -101,10 +101,10 @@ export default function LoginPage({ onLogin }: { onLogin: (role: RoleKey) => voi
             {errorOn('password') && <span className="lg-error" role="alert">{errorOn('password')}</span>}
           </label>
           <div className="lg-find">
-            <button type="button" disabled title="시연에서는 사용하지 않습니다.">비밀번호 찾기</button>
+            <button type="button" disabled>비밀번호 찾기</button>
           </div>
           <button type="submit" className="lg-submit">로그인</button>
-          <p className="lg-request">권한이 없으신가요? <button type="button" disabled title="시연에서는 사용하지 않습니다.">권한요청하기</button></p>
+          <p className="lg-request">권한이 없으신가요? <button type="button" disabled>권한요청하기</button></p>
         </form>
       </section>
     </main>

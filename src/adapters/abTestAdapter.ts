@@ -21,8 +21,9 @@ const API_TIMEOUT_MS = 8000
 const HEALTH_TIMEOUT_MS = 4000
 const kstDate = (iso: string) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date(iso))
 const kstStart = (date: string) => new Date(`${date}T00:00:00+09:00`).toISOString()
+// 일련번호는 Feature와 상관없이 A/B 정책 전체에서 하나씩 늘어난다(화면 ID `AB-00001`이 정책마다 겹치지 않게).
 const nextId = (featureId: string, ids: string[]) => {
-  const used = ids.filter((id) => id.startsWith(`${PREFIX}${featureId}.`)).map((id) => Number(id.split('.').pop()) || 0)
+  const used = ids.filter((id) => id.startsWith(PREFIX)).map((id) => Number(id.split('.').pop()) || 0)
   return `${PREFIX}${featureId}.${String(Math.max(0, ...used) + 1).padStart(3, '0')}`
 }
 const byNewest = (left: AbPolicy, right: AbPolicy) => right.createdAt.localeCompare(left.createdAt) || right.id.localeCompare(left.id)
