@@ -606,6 +606,11 @@ function App() {
   useEffect(() => {
     if (window.location.pathname !== routePath) window.history.replaceState(null, '', routePath)
   }, [routePath])
+  // 로그인 전에는 어느 주소로 들어왔든 주소창을 `/login`으로 보인다. 로그인하면 계정의 대표 화면 주소로 바뀐다.
+  // 위의 주소 맞춤 효과들보다 뒤에 선언해야 마지막에 적용된다.
+  useEffect(() => {
+    if (!loggedIn && window.location.pathname !== '/login') window.history.replaceState(null, '', '/login')
+  }, [loggedIn])
 
   const submitRegistry = (draft: RegistryDraft) => {
     // 저장 시에도 적용 범위를 다시 확인한다(화면에서 한 번 막지만 저장 경로에서도 한 번 더 거른다).
