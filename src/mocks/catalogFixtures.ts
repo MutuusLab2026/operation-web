@@ -2399,6 +2399,12 @@ const todayText = () => {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 
+// 새 상품·시연 정책의 유효기간 기본값(접속일 ~ 2026-11-30).
+export const defaultValidity = () => ({
+  validFrom: todayText(),
+  validTo: todayText() <= DEFAULT_CATALOG_VALID_TO ? DEFAULT_CATALOG_VALID_TO : '',
+})
+
 export const createEmptyCatalog = (): Catalog => ({
   id: '-',
   name: '',
@@ -2414,7 +2420,6 @@ export const createEmptyCatalog = (): Catalog => ({
   owner: '',
   lifecycle: NEW_CATALOG_LIFECYCLE,
   catalogType: '',
-  validFrom: todayText(),
-  validTo: todayText() <= DEFAULT_CATALOG_VALID_TO ? DEFAULT_CATALOG_VALID_TO : '',
+  ...defaultValidity(),
   features: [],
 })
