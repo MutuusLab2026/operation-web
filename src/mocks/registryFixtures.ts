@@ -12,6 +12,10 @@ export const DEMO_FEATURE_ID = 'FEAT-00022'
 export const DEMO_FEATURE_NAME = '전방 안전거리 3단계'
 // 등록 전에 정책의 구성 Feature 탭에 보이는 시연 Feature 설명(시연용 기본값)
 export const DEMO_FEATURE_DESCRIPTION = '전방 차량과의 거리를 3단계로 나누어 가까워질수록 단계별로 경고하고 거리 확대를 안내'
+// 등록 전에 정책 구성 Feature 탭과 Kill Switch 상세에 보이는 나머지 기본값(시연용). Owner는 Feature 작성자의 팀을 쓴다.
+export const DEMO_FEATURE_VERSION = '1.0.0'
+export const DEMO_FEATURE_TAGS = ['adas', 'distance-control']
+export const DEMO_FEATURE_ASIL = 'B'
 // 데이터셋 v0.81의 FEAT-00022 값. Registry 예시 목록에서 빠져 있어 따로 둔다.
 // - Baseline: 시연 중 처음 확정하는 Baseline이 받는다(CAT-00019의 구성 Baseline과 같은 번호).
 // - UPG-VC: `VC 불러오기` 후보에 넣는다.

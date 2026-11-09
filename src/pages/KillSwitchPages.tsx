@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { todayText } from '../domain/demoClock'
 import { BomLink, Breadcrumb, FeatureVersionLink, KeyValue, Notice, SearchGlyph, TagChips } from '../components/ui'
-import { relationTargetVersion } from '../mocks/registryFixtures'
+import { DEMO_BASELINE_ID, DEMO_FEATURE_ID, relationTargetVersion } from '../mocks/registryFixtures'
 import type { Catalog } from '../domain/catalog'
 import {
   KILL_STEPS, isKillAwaitingApproval, isKillRequested, killStepProgress,
@@ -304,7 +304,12 @@ export function KillSwitchDetailPage({ item, featureOf, featureApprover, feature
               <h2 className="fp-card-title">Feature 상세 정보</h2>
               <dl className="fp-kv">
                 <KeyValue label="Feature 버전">{feature?.version ?? '-'}</KeyValue>
-                <KeyValue label="BOM ID"><BomLink baselineId={feature?.baselineId}>{feature?.baselineId ?? '-'}</BomLink></KeyValue>
+                {/* 시연 Feature는 BOM이 발급되기 전에도 발급될 BOM ID를 보인다(링크처럼 보이기만 하고 동작하지 않는다) */}
+                <KeyValue label="BOM ID">
+                  {feature?.baselineId || item.featureId !== DEMO_FEATURE_ID
+                    ? <BomLink baselineId={feature?.baselineId}>{feature?.baselineId ?? '-'}</BomLink>
+                    : <span className="fp-kv-link">{DEMO_BASELINE_ID}</span>}
+                </KeyValue>
                 <KeyValue label="Owner">{feature?.owner ?? '-'}</KeyValue>
                 <KeyValue label="Tag"><TagChips tags={feature?.tags ?? []} /></KeyValue>
                 {/* 표기만 RELEASED로 보인다(임시 처리, docs/scenario-map.md 미결정 사항) */}
