@@ -261,7 +261,7 @@ export function PolicyDetailPage({ policy, features, deploying, notice, onCloseN
         )}
 
         {tab === '구성 Feature' && (
-          <CatalogFeatureCards title={`구성 Feature (${features.length})`} features={features} />
+          <CatalogFeatureCards title={`구성 Feature (${features.length})`} features={features} assumedBaselineId={(feature) => (feature.id === DEMO_FEATURE_ID ? DEMO_BASELINE_ID : undefined)} />
         )}
 
       </div>

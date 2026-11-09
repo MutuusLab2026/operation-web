@@ -341,10 +341,6 @@
 .ab-head { display: flex; align-items: center; justify-content: space-between; }
 .ab-head .fp-btn { height: 38px; padding: 0 18px; }
 .ab-table td small.ab-sub { display: block; margin-top: 2px; color: #98a2b3; font-size: 12px; }
-.ab-filter-foot { display: grid; gap: 8px; justify-items: start; }
-.ab-source { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 12px; background: #f1f3f7; color: #7f8da8; font-size: 12px; font-weight: 600; }
-.ab-source::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.ab-source.on { background: #eaf8f0; color: #168553; }
 .ab-error { margin: 8px 0; color: #d12f2f; font-size: 13px; font-weight: 600; }
 .fp-input.ab-num { width: 84px; }
 .ab-cond, .ab-variants { margin-top: 14px; }

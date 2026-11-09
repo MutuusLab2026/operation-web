@@ -24,7 +24,7 @@ const OpenIcon = () => (
 
 // 요구 ID: 링크처럼 보이지만 시연에서는 ALM을 열지 않는다.
 const RequirementKey = ({ id }: { id: string }) => (
-  <span className="alm-key" title="ALM에서 열기 (시연에서는 열리지 않습니다)">{id}<OpenIcon /></span>
+  <span className="alm-key" title="ALM에서 열기">{id}<OpenIcon /></span>
 )
 
 const RefreshIcon = () => (

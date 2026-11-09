@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { connectAbTest, type AbTestAdapter } from '../adapters/abTestAdapter'
 import { Breadcrumb, DatePicker, KeyValue, Modal, Notice, Pager, SearchGlyph, StatusPill, EmptyRow } from '../components/ui'
 import {
-  AB_FIELDS, AB_OPERATORS, abDraftProblems, createAbDraft, fieldLabel, isNumericField, operatorLabel, toDateText,
+  AB_FIELDS, AB_OPERATORS, abDisplayId, abDraftProblems, createAbDraft, fieldLabel, isNumericField, operatorLabel, toDateText,
   type AbCondition, type AbDraft, type AbOperator, type AbPolicy, type AbVariant,
 } from '../domain/abTest'
 
@@ -23,13 +23,6 @@ const useAbAdapter = () => {
     return () => { alive = false }
   }, [])
   return adapter
-}
-
-function SourceBadge({ adapter }: { adapter: AbTestAdapter | null }) {
-  if (!adapter) return <span className="ab-source">연결 확인 중…</span>
-  return adapter.kind === 'unleash'
-    ? <span className="ab-source on" title="정책은 Unleash에 저장되고 실행됩니다.">Unleash 연결됨</span>
-    : null
 }
 
 function VariantBar({ policy }: { policy: Pick<AbPolicy, 'variants'> }) {
@@ -70,7 +63,7 @@ export function AbTestListPage({ featureName, notice, onCloseNotice, onOpen, onA
     const text = query.trim().toLowerCase()
     return (policies ?? []).filter((policy) => (
       (!states.length || states.includes(policy.enabled ? '활성' : '비활성'))
-      && (!text || [policy.id, policy.name, policy.featureId, featureName(policy.featureId), policy.targetGroup].join(' ').toLowerCase().includes(text))
+      && (!text || [policy.id, abDisplayId(policy.id), policy.name, policy.featureId, featureName(policy.featureId), policy.targetGroup].join(' ').toLowerCase().includes(text))
     ))
   }, [policies, query, states, featureName])
   const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE))
@@ -98,9 +91,6 @@ export function AbTestListPage({ featureName, notice, onCloseNotice, onOpen, onA
           <section>
             <button type="button" className="fp-reset" onClick={() => { setQuery(''); setStates([]); setPage(1) }}>초기화</button>
           </section>
-          <section className="ab-filter-foot">
-            <SourceBadge adapter={adapter} />
-          </section>
         </aside>
 
         <section className="fp-table-card">
@@ -115,7 +105,7 @@ export function AbTestListPage({ featureName, notice, onCloseNotice, onOpen, onA
             <tbody>
               {rows.map((policy) => (
                 <tr key={policy.id} className="clickable" onClick={() => onOpen(policy.id)}>
-                  <td><button type="button" className="link-btn" onClick={(event) => { event.stopPropagation(); onOpen(policy.id) }}>{policy.id}</button></td>
+                  <td><button type="button" className="link-btn" onClick={(event) => { event.stopPropagation(); onOpen(policy.id) }}>{abDisplayId(policy.id)}</button></td>
                   <td>{policy.name}</td>
                   <td>{featureName(policy.featureId)}<small className="ab-sub">{policy.featureId}</small></td>
                   <td>{policy.targetGroup}</td>
@@ -189,7 +179,7 @@ export function AbTestRegisterPage({ features, onBack, onCreated }: {
       <Breadcrumb onBack={onBack} items={[{ label: 'A/B Test', onClick: onBack }, { label: 'A/B 정책 등록' }]} />
 
       <section className="fp-form-section">
-        <h2 className="row">기본 정보 <SourceBadge adapter={adapter} /></h2>
+        <h2 className="row">기본 정보</h2>
         <div className="fp-form-grid">
           <div className="lab">정책명</div>
           <div className="ctl span3"><input className="fp-input" style={{ flex: 1 }} value={draft.name} onChange={(event) => update('name', event.target.value)} placeholder="정책명을 입력해주세요" aria-label="정책명" /></div>
@@ -356,10 +346,9 @@ export function AbTestDetailPage({ id, featureName, notice, onCloseNotice, onBac
         <div className="fp-detail-box">
           <div className="fp-detail-head">
             <div>
-              <h1 className="fp-detail-id">{policy.id}</h1>
+              <h1 className="fp-detail-id">{abDisplayId(policy.id)}</h1>
               <p className="fp-detail-name">{policy.name}</p>
             </div>
-            <SourceBadge adapter={adapter} />
           </div>
           <div className="fp-policy-grid" style={{ marginTop: 22 }}>
             <div className="stack">
@@ -419,7 +408,7 @@ export function AbTestDetailPage({ id, featureName, notice, onCloseNotice, onBac
       {confirmingDelete && policy && adapter && (
         <Modal title="정책 삭제" small onClose={() => { if (!deleting) setConfirmingDelete(false) }}>
           <div className="ab-delete-confirm">
-            <p><b>{policy.name}</b> ({policy.id}) 정책을 삭제하시겠습니까?</p>
+            <p><b>{policy.name}</b> ({abDisplayId(policy.id)}) 정책을 삭제하시겠습니까?</p>
             <p className="sub">
               {adapter.kind === 'unleash'
                 ? 'Unleash에서 정책과 대상 그룹 조건이 함께 완전히 삭제되며 되돌릴 수 없습니다.'

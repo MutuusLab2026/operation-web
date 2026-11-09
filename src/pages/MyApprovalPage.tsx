@@ -111,13 +111,12 @@ export function MyApprovalPage({ requested, proposed, proposedCatalogs, catalogs
             </button>
           ))}
         </div>
-      ) : <div className="fp-card"><div className="fp-empty">받은 승인 요청이 없습니다. Registry 또는 Catalog 상세에서 `승인 요청`을 보내면 여기에 나타납니다.</div></div>}
+      ) : <div className="fp-card"><div className="fp-empty">처리할 승인 요청이 없습니다.</div></div>}
 
       <div className="ma-bottom">
         <section>
           <h2 className="ma-title">RECENT APPROVAL</h2>
           <div className="ma-recent">
-            <div className="ma-recent-head"><button type="button" className="ma-all" disabled title="전체 목록 화면은 아직 없습니다.">전체보기</button></div>
             <table className="ma-recent-table">
               <thead>
                 <tr><th colSpan={3}>승인 항목</th><th>BOM ID</th><th>승인 종류</th><th>Status</th><th>처리일</th><th>결과</th></tr>
