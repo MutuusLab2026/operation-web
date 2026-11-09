@@ -53,7 +53,8 @@ export const policySegmentsForCatalog = (catalog: Pick<Catalog, 'name' | 'countr
     const usageItem = catalog.salesType === '구독' ? '구독 중인 상품'
       : catalog.salesType === '구매' ? '보유한 구매 상품'
         : '이용 중인 상품'
-    segments.push({ type: '서비스 이용', item: usageItem, operator: '≠', value: catalog.name })
+    // 구독·구매 상품의 정책은 그 상품을 구독 중이거나 보유한 고객이 대상이다(서비스는 가입해야 쓸 수 있다).
+    segments.push({ type: '서비스 이용', item: usageItem, operator: '=', value: catalog.name })
   }
   return segments
 }
