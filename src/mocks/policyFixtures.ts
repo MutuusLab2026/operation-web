@@ -1,6 +1,6 @@
 import { policySegmentsForCatalog, type Policy } from '../domain/policy'
 import type { Catalog, Feature } from '../domain/catalog'
-import { availableFeatures, initialCatalogs } from './catalogFixtures'
+import { availableFeatures, defaultValidity, initialCatalogs } from './catalogFixtures'
 import { DEMO_FEATURE_ID, DEMO_FEATURE_NAME } from './registryFixtures'
 
 // 정책은 데이터셋(v0.81)에 없다. 그래서 값은 두 가지로 나뉜다.
@@ -69,8 +69,8 @@ export const createInitialPolicies = (): Policy[] => {
     segments: policySegmentsForCatalog({ name: 'Beginner Care Pass [1일 체험]', country: 'KR', vehicleModel: 'NX4 PE', trim: 'Premium', salesType: '체험' }),
     provisionRule: '조건 충족 대상',
     provisionRate: 100,
-    validFrom: '2026-10-01',
-    validTo: '2026-10-31',
+    // 시연 상품을 등록하기 전에 보이는 유효기간. 등록하면 그 상품의 유효기간을 따른다.
+    ...defaultValidity(),
   }
   // 한 상품에 정책이 여러 개 붙을 수 있음을 보이기 위해 CAT-00013에는 단계 배포 정책을 하나 더 둔다.
   const phased = initialCatalogs.find((catalog) => catalog.id === 'CAT-00013')
