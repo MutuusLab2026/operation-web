@@ -85,7 +85,8 @@ const fromConstraint = (constraint: UnleashConstraint): AbCondition => ({
 const toUnleashVariant = (variant: AbVariant, stickiness: AbStickiness, weight: number): UnleashVariant & Record<string, unknown> => ({
   name: variant.key,
   weight,
-  weightType: 'variable',
+  // Keep one variable variant; fix A except at 100%, where B is fixed at 0.
+  weightType: weight === 0 || (variant.key === 'A' && weight < 1000) ? 'fix' : 'variable',
   stickiness: stickiness === 'random' ? 'random' : stickiness,
   payload: { type: 'json', value: JSON.stringify({ group: variant.group, mode: variant.mode }) },
 })
