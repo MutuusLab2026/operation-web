@@ -2,7 +2,9 @@ import { daysBetween, nowText, shiftDays, todayText } from '../domain/demoClock'
 import type { KillItem, KillProgress, KillSwitchState } from '../domain/killSwitch'
 
 // Figma Demo > Kill Switch (2026-10-14 디자인)의 구성. 첫 줄(KS-1)은 시나리오 v0.81 Scene 4의 대상인 시연 Feature(FEAT-00022 전방 안전거리 3단계)이고,
-// 나머지 줄(KS-2~9)은 데이터셋(v0.81, BOM)의 RELEASED Feature 중 이름이 서로 다른 8개를 쓴다(같은 이름이 여러 번 나오지 않게).
+// 나머지 줄(KS-2~8)은 데이터셋(v0.81, BOM)의 Feature 중 이름이 서로 다른 것을 쓴다(같은 이름이 여러 번 나오지 않게). 차량 안내가 있는
+// Feature(전방 안전거리·급가속 억제·IC·JC)와 이름이 비슷한 줄은 요청 현황에 미리 넣지 않는다: 이상 감지에는 IC·JC 경로 사전안내(KS-2)만 남기고,
+// 시연에서 요청을 보내면 요청 현황에 나타난다. 배포 완료 줄은 폐기·종료된 Gen1 Feature(후석 엔터테인먼트, 레거시 원격 시동)다.
 // 위험도·감지 시각·요청 날짜·진행률·VIN 수·위험도 분포·월 완료 건수는 데이터셋에 없어 Figma 값을 쓴다.
 // 날짜는 시연하는 날을 기준으로 옮긴다(운영자 요청, 2026-10-27): 아래 값은 Figma 기준일(FIXTURE_DAY) 기준이며,
 // 화면을 여는 날과의 차이만큼 날짜를 옮기고 시각은 그대로 둔다. KS-1(시연 Feature)의 감지 시각은 데모를 시작한 시각 10분 전이다.
@@ -10,14 +12,13 @@ const FIXTURE_DAY = '2026-10-15'
 const CCS = 'CCS'
 const items: KillItem[] = [
   { key: 'KS-1', featureId: 'FEAT-00022', risk: '긴급', detectedAt: '2026-10-15 14:13', status: '이상 감지', approverDept: CCS },
-  { key: 'KS-2', featureId: 'FEAT-00023', risk: '높음', detectedAt: '2026-10-15 09:13', status: '이상 감지', approverDept: CCS },
-  { key: 'KS-3', featureId: 'FEAT-00024', risk: '높음', detectedAt: '2026-10-15 08:11', status: '이상 감지', approverDept: CCS },
-  { key: 'KS-4', featureId: 'FEAT-00002', risk: '긴급', detectedAt: '2026-10-15 08:40', status: '담당자 검토', approverDept: CCS, approver: '김철수 책임연구원', requestedAt: '2026-10-15 09:13' },
-  { key: 'KS-5', featureId: 'FEAT-00004', risk: '높음', detectedAt: '2026-10-15 07:52', status: '담당자 검토', approverDept: CCS, approver: '김철수 책임연구원', requestedAt: '2026-10-15 08:11' },
-  { key: 'KS-6', featureId: 'FEAT-00005', risk: '높음', detectedAt: '2026-10-13 10:20', status: '배포 중', approverDept: CCS, approver: '김철수 책임연구원', requestedAt: '2026-10-13 11:02' },
-  { key: 'KS-7', featureId: 'FEAT-00163', risk: '낮음', detectedAt: '2026-10-12 16:05', status: '배포 중', approverDept: CCS, approver: '김철수 책임연구원', requestedAt: '2026-10-12 16:40' },
-  { key: 'KS-8', featureId: 'FEAT-00027', risk: '낮음', detectedAt: '2026-10-14 14:58', status: '배포 완료', approverDept: CCS, approver: '김철수 책임연구원', requestedAt: '2026-10-14 15:31' },
-  { key: 'KS-9', featureId: 'FEAT-00025', risk: '낮음', detectedAt: '2026-09-12 10:30', status: '배포 완료', approverDept: CCS, approver: '김철수 책임연구원', requestedAt: '2026-09-12 11:12' },
+  { key: 'KS-2', featureId: 'FEAT-00024', risk: '높음', detectedAt: '2026-10-15 08:11', status: '이상 감지', approverDept: CCS },
+  { key: 'KS-3', featureId: 'FEAT-00002', risk: '긴급', detectedAt: '2026-10-15 08:40', status: '담당자 검토', approverDept: CCS, approver: '김철수 책임연구원', requestedAt: '2026-10-15 09:13' },
+  { key: 'KS-4', featureId: 'FEAT-00004', risk: '높음', detectedAt: '2026-10-15 07:52', status: '담당자 검토', approverDept: CCS, approver: '김철수 책임연구원', requestedAt: '2026-10-15 08:11' },
+  { key: 'KS-5', featureId: 'FEAT-00005', risk: '높음', detectedAt: '2026-10-13 10:20', status: '배포 중', approverDept: CCS, approver: '김철수 책임연구원', requestedAt: '2026-10-13 11:02' },
+  { key: 'KS-6', featureId: 'FEAT-00163', risk: '낮음', detectedAt: '2026-10-12 16:05', status: '배포 중', approverDept: CCS, approver: '김철수 책임연구원', requestedAt: '2026-10-12 16:40' },
+  { key: 'KS-7', featureId: 'FEAT-00017', risk: '낮음', detectedAt: '2026-10-14 14:58', status: '배포 완료', approverDept: CCS, approver: '김철수 책임연구원', requestedAt: '2026-10-14 15:31' },
+  { key: 'KS-8', featureId: 'FEAT-00018', risk: '낮음', detectedAt: '2026-09-12 10:30', status: '배포 완료', approverDept: CCS, approver: '김철수 책임연구원', requestedAt: '2026-09-12 11:12' },
 ]
 
 const shiftDateTime = (text: string, days: number) => `${shiftDays(text.slice(0, 10), days)}${text.slice(10)}`
