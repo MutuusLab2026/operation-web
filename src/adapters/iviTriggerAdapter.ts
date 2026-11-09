@@ -53,7 +53,7 @@ export const setIviEndpoint = (next: string) => {
 }
 export const useIviEndpoint = () => useSyncExternalStore(subscribe, () => endpoint)
 
-// offer·notification: RC카가 연결된 상태가 아닐 때 정책 Flag 활성화·Kill Switch 요청을 IVI에 직접 보낼 때.
+// offer·kill: RC카가 연결된 상태가 아닐 때 정책 Flag 활성화·Kill Switch 요청을 IVI에 직접 보낼 때.
 // deactivate: 배포완료 정책(또는 그 Feature Flag)을 끌 때. RC카 연결과 상관없이 항상 IVI로 보내며,
 // 끈 정책의 이름(`policyName`)을 기록용으로 함께 싣는다(IVI `/health`, 화면 문구에는 쓰지 않음).
 // IVI는 전체 화면 중앙에 "Beginner Care Pass가 해제되었습니다" 배너를 띄우고, 확인(또는 reset)으로만 닫혀
@@ -61,7 +61,7 @@ export const useIviEndpoint = () => useSyncExternalStore(subscribe, () => endpoi
 // 세 이벤트 모두 dispatcher가 기능제어 화면(p1)으로 전달한다.
 // reset: 데모 초기화 때 RC카 연결과 상관없이 항상 보낸다. dispatcher가 실행 중인 모든 화면을 처음 상태로 돌린다
 // (실행 중이 아닌 화면은 건너뛴다).
-export type IviEvent = 'offer' | 'notification' | 'deactivate' | 'reset'
+export type IviEvent = 'offer' | 'kill' | 'deactivate' | 'reset' | 'ab-prepare'
 export type IviResult = { ok: true } | { ok: false; status?: number; message: string }
 
 const postEvent = async (url: string, event: string, extra?: Record<string, unknown>): Promise<IviResult> => {
@@ -75,7 +75,7 @@ const postEvent = async (url: string, event: string, extra?: Record<string, unkn
       signal: controller.signal,
     })
     if (response.ok) return { ok: true }
-    // 409: IVI가 지금 화면에서 그 이벤트를 받을 수 없다(`offer`는 초기 화면, `notification`은 주행 중, `deactivate`는 활성화 화면에서만 받음).
+    // 409: IVI가 지금 화면에서 그 이벤트를 받을 수 없다(`offer`는 초기 화면, `kill`은 주행 중, `deactivate`는 활성화 화면에서만 받음).
     return { ok: false, status: response.status, message: response.status === 409 ? 'IVI가 지금 화면에서 받을 수 없습니다(409, 이벤트에 맞는 화면이 아님)' : `IVI가 오류로 응답했습니다(HTTP ${response.status})` }
   } catch (error) {
     const timedOut = error instanceof DOMException && error.name === 'AbortError'
