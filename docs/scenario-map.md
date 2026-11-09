@@ -263,6 +263,7 @@ Operation Web의 A/B Test 메뉴는 우리 화면(목록·등록·상세)으로 
 
 - 시나리오 1의 정책 Flag는 정책 전체를 켜고 끄는 기존 `offer`/`deactivate` 흐름을 유지한다. 배포 후 `적용 Feature`의 개별 Flag를 끄면 `feature` 이벤트 한 건만 보내고, IVI는 그 Feature의 안내만 끈다. 전방 안전거리(`FEAT-00022`)는 경고 카드·단계 색상만, IC·JC(`FEAT-00024`)는 친절한 사전 안내만 끄며 주행과 일반 경로 안내는 계속한다. 급가속 억제(`FEAT-00023`)는 IVI에 시각 변화가 없고 `/health` 상태만 바뀐다. Flag별 실패·미지원 시 구버전 동작으로 폴백하며, 화면에는 Flag key를 노출하지 않는다.
 - Feature별 Flag는 활성 정책과 독립적으로 동작한다. 같은 Feature가 여러 정책에 속하거나 정책별로 다른 값을 요구하는 경우는 이번 데모 범위 밖이며 미결정 사항이다.
+- Kill Switch 요청을 확인하면 대상 Feature가 Flag로 관리되는 Feature(`FEAT-00022` 등)일 때 그 Feature의 Flag도 함께 끄고 정책 상세의 적용 Feature 스위치도 OFF로 보인다. 차량 화면은 기존대로 Safe Default 안내로 가고, 웹·Unleash의 Flag 상태가 화면과 어긋나지 않게 하려는 것이다(운영자 요청 2026-11-09). Flag를 쓰는 Unleash가 없을 때 붙던 `Unleash 기록 실패(Mock)` 안내는 시연 느낌이 나서 없앴다(같은 날).
 
 - 현재 시나리오, Scene과 Step을 확인할 수 있어야 한다.
 - Mock 모드에서 외부 시스템 없이 모든 Operation Web 화면을 재현할 수 있어야 한다.

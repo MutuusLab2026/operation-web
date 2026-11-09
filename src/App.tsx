@@ -890,7 +890,7 @@ function App() {
     enabled: boolean,
     base: string,
   ) => {
-    const [write, ivi] = await Promise.all([
+    const [, ivi] = await Promise.all([
       setFeatureFlag(featureId, enabled).catch((error: unknown) => {
         console.warn(`[Unleash] Feature Flag 기록 실패: ${error instanceof Error ? error.message : String(error)}`)
         return null
@@ -899,11 +899,8 @@ function App() {
     ])
 
     const notes: string[] = []
-    if (!write || write.kind === 'mock') notes.push('Unleash 기록 실패(Mock)')
     // IVI에 정상 반영되면 별도 문구 없이 기본 안내만 보여준다.
-    if (ivi.ok) {
-      // 추가 안내 없음
-    } else if (ivi.unsupported) {
+    if (!ivi.ok && ivi.unsupported) {
       if (enabled) {
         sendSceneEvent('policy', base)
         notes.push('구버전 IVI: 정책 단위로 반영')
@@ -911,25 +908,20 @@ function App() {
         const legacy = await sendIviEvent('deactivate', { policyName })
         notes.push(legacy.ok ? '구버전 IVI: 정책 단위로 반영' : 'IVI 반영 실패')
       }
-    } else {
+    } else if (!ivi.ok) {
       notes.push('IVI 반영 실패')
     }
     setNotice([base, ...notes].join(' '))
   }
 
   // 정책 전체 Flag를 켤 때 기존 offer 흐름은 그대로 두고 3개 Feature Flag를 함께 켠다.
-  const enablePolicyFeatures = async (base: string) => {
-    const results = await Promise.all(DEMO_FEATURE_FLAG_IDS.map(async (featureId) => {
-      const write = await setFeatureFlag(featureId, true).catch((error: unknown) => {
+  const enablePolicyFeatures = async () => {
+    await Promise.all(DEMO_FEATURE_FLAG_IDS.map(async (featureId) => {
+      await setFeatureFlag(featureId, true).catch((error: unknown) => {
         console.warn(`[Unleash] Feature Flag 기록 실패: ${error instanceof Error ? error.message : String(error)}`)
-        return null
       })
-      const ivi = await sendIviFeature(featureId, true)
-      return { write, ivi }
+      await sendIviFeature(featureId, true)
     }))
-    const notes: string[] = []
-    if (results.some((result) => !result.write || result.write.kind === 'mock')) notes.push('Unleash 기록 실패(Mock)')
-    if (notes.length) setNotice(`${base} ${notes.join(' ')}`)
   }
 
   // 정책 Flag는 배포 후에만 바꿀 수 있다. 끄면 적용 Feature의 Flag도 함께 끄고, 켜면 모두 켠다.
@@ -940,7 +932,7 @@ function App() {
     if (enabled) {
       const base = `${target?.name ?? id} 정책 Flag를 활성화했습니다.`
       sendSceneEvent('policy', base)
-      void enablePolicyFeatures(base)
+      void enablePolicyFeatures()
     }
     else {
       setNotice(`${target?.name ?? id} 정책 Flag를 비활성화했습니다.`)
@@ -980,6 +972,18 @@ function App() {
       items: current.items.map((row) => (row.key === key ? { ...row, status: 'Kill Switch 요청', approver, requestedAt: nowText() } : row)),
     }))
     sendSceneEvent('kill', 'Kill Switch 승인 요청이 접수되었습니다.')
+    // Kill Switch 대상 Feature가 Flag로 관리되는 Feature이면 Flag도 함께 끈다. 차량 화면은 Safe Default로 가므로
+    // 정책 상세의 적용 Feature 스위치와 Unleash 상태도 같은 방향(OFF)으로 맞춘다.
+    const killed = killState.items.find((row) => row.key === key)
+    if (killed && isFeatureFlagId(killed.featureId)) {
+      const featureId = killed.featureId
+      setPolicies((current) => current.map((entry) => (
+        featureId in entry.featureFlags ? { ...entry, featureFlags: { ...entry.featureFlags, [featureId]: false } } : entry
+      )))
+      void setFeatureFlag(featureId, false).catch((error: unknown) => {
+        console.warn(`[Unleash] Kill Switch 대상 Feature Flag 끄기 실패: ${error instanceof Error ? error.message : String(error)}`)
+      })
+    }
   }
 
   // A/B Test: 대상 Feature 선택 목록(Registry의 Feature), 정책 활성화 시 RC카 LED와 디스플레이에 A/B 정책 수신을 알린다.
