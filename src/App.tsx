@@ -360,7 +360,7 @@ function App() {
     // display.html이 열려 있으면 진행 상황을 알린다. (policy·kill·A/B만 화면이 있고, reset은 대기 화면으로 돌린다)
     const shown = displayEvent ?? (event === 'policy' || event === 'kill' ? event : null)
     // RC카 연결이 connected일 때만 RC카로 보낸다. 그 밖(꺼짐·확인 중·이벤트 실패·연결 안 됨)에는
-    // 정책·Kill Switch 결과가 기능제어 화면에 보이도록 IVI dispatcher에 직접 보낸다(policy → offer, kill → notification).
+    // 정책·Kill Switch 결과가 기능제어 화면에 보이도록 IVI dispatcher에 직접 보낸다(policy → offer, kill → kill).
     const viaRcCar = rc.enabled && rcLinkNow() === 'connected'
     const displayId = shown ? announceRcStart(shown, viaRcCar) : null
     if (event === 'reset') {
@@ -379,7 +379,7 @@ function App() {
         })
         return
       }
-      const iviEvent = event === 'policy' ? 'offer' : 'notification'
+      const iviEvent = event === 'policy' ? 'offer' : 'kill'
       const sending = event === 'kill' && killTarget ? sendIviKillNotice(killTarget.featureId, killTarget.featureName) : sendIviEvent(iviEvent)
       void sending.then((result) => {
         if (!result.ok) console.warn(`[IVI] ${iviEvent} 이벤트 실패: ${result.message}`)
@@ -1041,6 +1041,9 @@ function App() {
     })
   }
   const abCreated = (policy: AbPolicy) => {
+    void sendIviEvent('ab-prepare').then((result) => {
+      if (!result.ok) console.warn('[IVI] A/B preparation failed: ' + result.message)
+    })
     go({ name: 'ab-detail', id: policy.id }, `${policy.name} 정책이 ${abDisplayId(policy.id)}로 등록되었습니다. 정책 활성화로 적용을 시작하세요.`)
   }
   const abDeleted = (policy: AbPolicy) => go({ name: 'ab-list' }, `${policy.name} (${abDisplayId(policy.id)}) 정책을 삭제했습니다.`)
