@@ -52,7 +52,7 @@ import { FEATURE_USER, PERSONA_BY_ROLE, PRODUCT_USER } from './mocks/userFixture
 import { AbTestDetailPage, AbTestListPage, AbTestRegisterPage, type AbFeatureOption } from './pages/AbTestPages'
 import { resetAbPolicies } from './adapters/abTestAdapter'
 import { resetFeatureFlags, setFeatureFlag } from './adapters/featureFlagAdapter'
-import { sendIviEvent, sendIviAbRatio, sendIviFeature } from './adapters/iviTriggerAdapter'
+import { sendIviEvent, sendIviAbRatio, sendIviFeature, sendIviKillNotice } from './adapters/iviTriggerAdapter'
 import { FEATURE_FLAGS, isFeatureFlagId } from './domain/featureFlagKeys'
 import type { AbPolicy } from './domain/abTest'
 import type { DisplayEvent } from './display/protocol'
@@ -355,7 +355,8 @@ function App() {
   // 화면 동작 결과를 RC카 LED에 전달한다. RC카 연결이 connected가 아니면 정책·Kill Switch는 IVI dispatcher(4176)로 직접 보낸다.
   // 실패해도 화면 시연은 계속하고, 안내(toast)에는 업무 결과(`base`)만 보여 준다(연결 상태는 왼쪽 아래 배지와 RC카 연결 설정에서 확인).
   // displayEvent: 디스플레이 화면에 보여 줄 이벤트(기본은 RC카 이벤트와 같음)
-  const sendSceneEvent = (event: RcCarEvent, base: string, displayEvent?: DisplayEvent) => {
+  // killTarget: Kill Switch 대상 Feature(차량 카드가 그 기능 이름으로 안내한다)
+  const sendSceneEvent = (event: RcCarEvent, base: string, displayEvent?: DisplayEvent, killTarget?: { featureId: string; featureName?: string }) => {
     // display.html이 열려 있으면 진행 상황을 알린다. (policy·kill·A/B만 화면이 있고, reset은 대기 화면으로 돌린다)
     const shown = displayEvent ?? (event === 'policy' || event === 'kill' ? event : null)
     // RC카 연결이 connected일 때만 RC카로 보낸다. 그 밖(꺼짐·확인 중·이벤트 실패·연결 안 됨)에는
@@ -379,7 +380,8 @@ function App() {
         return
       }
       const iviEvent = event === 'policy' ? 'offer' : 'notification'
-      void sendIviEvent(iviEvent).then((result) => {
+      const sending = event === 'kill' && killTarget ? sendIviKillNotice(killTarget.featureId, killTarget.featureName) : sendIviEvent(iviEvent)
+      void sending.then((result) => {
         if (!result.ok) console.warn(`[IVI] ${iviEvent} 이벤트 실패: ${result.message}`)
       })
       return
@@ -976,7 +978,8 @@ function App() {
     setKillState((current) => ({
       items: current.items.map((row) => (row.key === key ? { ...row, status: 'Kill Switch 요청', approver, requestedAt: nowText() } : row)),
     }))
-    sendSceneEvent('kill', 'Kill Switch 승인 요청이 접수되었습니다.')
+    const killedRow = killState.items.find((row) => row.key === key)
+    sendSceneEvent('kill', 'Kill Switch 승인 요청이 접수되었습니다.', undefined, killedRow ? { featureId: killedRow.featureId, featureName: killFeatureOf(killedRow.featureId)?.featureName } : undefined)
     // Kill Switch 대상 Feature가 Flag로 관리되는 Feature이면 Flag도 함께 끈다. 차량 화면은 Safe Default로 가므로
     // 정책 상세의 적용 Feature 스위치와 Unleash 상태도 같은 방향(OFF)으로 맞춘다.
     const killed = killState.items.find((row) => row.key === key)

@@ -208,6 +208,32 @@ const supportsFeatureFlag = async (): Promise<boolean> => {
   return supported
 }
 
+// Kill Switch 요청을 차량(p1)에 알린다. 대상 Feature를 함께 보내면 차량 카드가 그 기능 이름으로 안내한다.
+// 구버전 dispatcher는 모르는 필드를 400으로 거절하므로 `/health`에서 `kill-feature` capability를 확인한 경우에만 붙인다.
+const supportsKillFeature = async (): Promise<boolean> => {
+  const url = healthEndpoint(endpoint)
+  if (!url) return false
+  const controller = new AbortController()
+  const timer = window.setTimeout(() => controller.abort(), HEALTH_TIMEOUT_MS)
+  try {
+    const response = await fetch(url, { cache: 'no-store', signal: controller.signal })
+    if (!response.ok) return false
+    const payload = await response.json().catch(() => null) as { capabilities?: unknown } | null
+    return Array.isArray(payload?.capabilities) && payload.capabilities.includes('kill-feature')
+  } catch {
+    return false
+  } finally {
+    window.clearTimeout(timer)
+  }
+}
+
+export const sendIviKillNotice = async (featureId: string, featureName?: string): Promise<IviResult> => {
+  const extra = await supportsKillFeature()
+    ? { featureId, ...(featureName ? { featureName } : {}) }
+    : undefined
+  return postEvent(endpoint, 'notification', extra)
+}
+
 // A/B 정책의 대상군 배분 비율을 dispatcher(4176)로 보낸다.
 // dispatcher가 9대에 A/B를 배정하고 start+view를 동시에 보낸다. SDK를 지원하는
 // dispatcher에는 정책 ID(Unleash Flag 이름)도 보내 실제 Variant 평가를 요청한다.
