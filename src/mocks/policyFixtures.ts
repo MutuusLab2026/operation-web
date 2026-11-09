@@ -66,7 +66,7 @@ export const createInitialPolicies = (): Policy[] => {
     tags: ['care', 'safety', 'highway'],
     // 정책 화면은 상품의 실제 상태와 관계없이 RELEASED로 보인다(임시 처리). 상품 등록 전 기본값도 같게 둔다.
     lifecycle: 'RELEASED',
-    segments: policySegmentsForCatalog({ name: 'Beginner Care Pass [1일 체험]', country: 'KR', vehicleModel: 'NX4 PE', trim: 'Premium', salesType: '체험' }),
+    segments: policySegmentsForCatalog({ name: 'Beginner Care Pass [1일 체험]', country: 'KR', vehicleModel: 'NX4 PE', trim: 'Premium', salesType: '체험', tags: ['care', 'safety', 'highway'], description: '' }),
     provisionRule: '조건 충족 대상',
     provisionRate: 100,
     // 시연 상품을 등록하기 전에 보이는 유효기간. 등록하면 그 상품의 유효기간을 따른다.
