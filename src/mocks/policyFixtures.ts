@@ -1,7 +1,8 @@
 import { policySegmentsForCatalog, type Policy } from '../domain/policy'
 import type { Catalog, Feature } from '../domain/catalog'
 import { availableFeatures, defaultValidity, initialCatalogs } from './catalogFixtures'
-import { DEMO_FEATURE_ID, DEMO_FEATURE_NAME } from './registryFixtures'
+import { DEMO_FEATURE_DESCRIPTION, DEMO_FEATURE_ID, DEMO_FEATURE_NAME } from './registryFixtures'
+import { FEATURE_USER } from './userFixtures'
 
 // 정책은 데이터셋(v0.81)에 없다. 그래서 값은 두 가지로 나뉜다.
 //  - 시연 정책 `PL-00025`: Figma Demo > Policy 상세 화면의 값. Catalog 정보는 데이터셋 CAT-00019 행의 값이고, 상품명은 등록 때 붙는 꼬리표를 포함해 `Beginner Care Pass [1일 체험]`이다.
@@ -12,7 +13,8 @@ import { DEMO_FEATURE_ID, DEMO_FEATURE_NAME } from './registryFixtures'
 const DEMO_POLICY_ID = 'PL-00025'
 // 시연 상품(CAT-00019)을 구성하기 전에 정책에 보이는 구성 Feature 기본값: 시연 Feature(FEAT-00022)와 데이터셋의 FEAT-00023·FEAT-00024
 const demoDefaultFeatures = (): Feature[] => [
-  { id: DEMO_FEATURE_ID, name: DEMO_FEATURE_NAME, description: '', country: 'KR', vehicleModel: 'NX4 PE', trim: 'Premium', version: '1.0.0', lifecycle: 'APPROVED', owner: '', tags: [], controlPoints: [], relations: [] },
+  // 시연 Feature는 등록 전에도 구성 Feature 탭에 값이 채워져 보인다(Owner는 Feature 작성자의 팀, 설명·Tag는 시연용 기본값).
+  { id: DEMO_FEATURE_ID, name: DEMO_FEATURE_NAME, description: DEMO_FEATURE_DESCRIPTION, country: 'KR', vehicleModel: 'NX4 PE', trim: 'Premium', version: '1.0.0', lifecycle: 'APPROVED', owner: FEATURE_USER.team, tags: ['adas', 'distance-control'], controlPoints: [], relations: [] },
   ...availableFeatures.filter((feature) => feature.id === 'FEAT-00023' || feature.id === 'FEAT-00024'),
 ]
 // 정책 배포 승인자(데이터셋에 없어 별도 시연용 값으로 둔다. 운영자 요청 2026-10-19)

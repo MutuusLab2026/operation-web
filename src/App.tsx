@@ -54,7 +54,7 @@ import { resetAbPolicies } from './adapters/abTestAdapter'
 import { resetFeatureFlags, setFeatureFlag } from './adapters/featureFlagAdapter'
 import { sendIviEvent, sendIviAbRatio, sendIviFeature, sendIviKillNotice } from './adapters/iviTriggerAdapter'
 import { FEATURE_FLAGS, isFeatureFlagId } from './domain/featureFlagKeys'
-import type { AbPolicy } from './domain/abTest'
+import { abDisplayId, type AbPolicy } from './domain/abTest'
 import type { DisplayEvent } from './display/protocol'
 import { fromPath, toPath, type Route } from './routes'
 import { gateAttributesOf } from './domain/gate'
@@ -1041,9 +1041,9 @@ function App() {
     })
   }
   const abCreated = (policy: AbPolicy) => {
-    go({ name: 'ab-detail', id: policy.id }, `${policy.name} 정책이 ${policy.id}로 등록되었습니다. 정책 활성화로 적용을 시작하세요.`)
+    go({ name: 'ab-detail', id: policy.id }, `${policy.name} 정책이 ${abDisplayId(policy.id)}로 등록되었습니다. 정책 활성화로 적용을 시작하세요.`)
   }
-  const abDeleted = (policy: AbPolicy) => go({ name: 'ab-list' }, `${policy.name} (${policy.id}) 정책을 삭제했습니다.`)
+  const abDeleted = (policy: AbPolicy) => go({ name: 'ab-list' }, `${policy.name} (${abDisplayId(policy.id)}) 정책을 삭제했습니다.`)
   const abToggled = (policy: AbPolicy) => {
     if (policy.enabled) abActivated(`${policy.name} 정책이 활성화되었습니다.`, policy)
     else setNotice(`${policy.name} 정책을 비활성화했습니다.`)

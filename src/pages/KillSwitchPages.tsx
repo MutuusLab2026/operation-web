@@ -135,7 +135,7 @@ export function KillSwitchMainPage({ state, featureOf, notice, onCloseNotice, on
         </div>
         <div className="ks-stat">
           <span className="ks-stat-icon info"><SearchIcon /></span>
-          <div><div className="label">In Progress</div><div className="title">승인 요청</div><div className="sub">승인 대기 중인 요청</div></div>
+          <div><div className="label">In Progress</div><div className="title">검토 중인 요청</div><div className="sub">검토·배포 준비 단계의 요청</div></div>
           <div className="num">{awaiting}</div>
         </div>
         <div className="ks-stat">
@@ -165,10 +165,10 @@ export function KillSwitchMainPage({ state, featureOf, notice, onCloseNotice, on
           </section>
 
           <section className="ks-card">
-            <h2>Kill Switch 승인 요청</h2>
+            <h2>Kill Switch 요청 현황</h2>
             <div className="ks-filters">
               <label className="ks-search">
-                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Feature/BOM ID, 명칭 검색" aria-label="Kill Switch 승인 요청 검색" />
+                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Feature/BOM ID, 명칭 검색" aria-label="Kill Switch 요청 현황 검색" />
                 <span aria-hidden="true"><SearchGlyph /></span>
               </label>
               <select className="ks-select" value={risk} onChange={(event) => setRisk(event.target.value)} aria-label="위험도">
@@ -191,7 +191,7 @@ export function KillSwitchMainPage({ state, featureOf, notice, onCloseNotice, on
                     <td><button type="button" className="ks-chev-btn" aria-label={`${item.featureId} Kill Switch 진행 상세 보기`} onClick={(event) => { event.stopPropagation(); onOpen(item.key) }}><Chevron /></button></td>
                   </tr>
                 ))}
-                {!visibleRequests.length && <tr><td colSpan={7} className="ks-empty">{requests.length ? '조건에 해당하는 요청이 없습니다.' : 'Kill Switch 승인 요청이 없습니다.'}</td></tr>}
+                {!visibleRequests.length && <tr><td colSpan={7} className="ks-empty">{requests.length ? '조건에 해당하는 요청이 없습니다.' : 'Kill Switch 요청이 없습니다.'}</td></tr>}
               </tbody>
             </table>
           </section>

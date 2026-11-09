@@ -18,7 +18,7 @@ export type AbVariant = {
 export type AbStickiness = 'userId' | 'sessionId' | 'random'
 
 export type AbPolicy = {
-  id: string // Unleash 플래그 이름 (예: AB.FEAT-00022.001)
+  id: string // Unleash 플래그 이름 (예: AB.FEAT-00022.001). 화면에는 abDisplayId로 AB-00001 형식을 보인다
   name: string
   featureId: string
   rollout: number // 제공 비율(%)
@@ -95,4 +95,11 @@ export const abDraftProblems = (draft: AbDraft): string[] => {
   if (draft.variants[0].weight + draft.variants[1].weight !== 100) problems.push('배분 비율 합계 100%')
   if (!draft.validFrom || !draft.validTo || draft.validTo < draft.validFrom) problems.push('적용 기간')
   return problems
+}
+
+// 화면에 보이는 A/B 정책 ID. 플래그 이름(`AB.<Feature ID>.<일련번호>`)은 Unleash·차량으로 보내는 기술 이름이라
+// 운영자 화면에는 일련번호만 `AB-00001` 형식으로 보인다. 형식에 맞지 않으면 그대로 보인다.
+export const abDisplayId = (id: string) => {
+  const match = /^AB\.[^.]+\.(\d+)$/.exec(id)
+  return match ? `AB-${match[1].padStart(5, '0')}` : id
 }

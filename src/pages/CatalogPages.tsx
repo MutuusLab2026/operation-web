@@ -115,15 +115,17 @@ export function CatalogInfoCards({ catalog, policies, onOpenPolicy, onOpenLifecy
   )
 }
 
-export function CatalogFeatureCards({ features, title }: { features: Feature[]; title: string }) {
+// assumedBaselineId: BOM이 아직 발급되지 않은 Feature에 대신 보일 BOM ID(링크처럼 보이기만 하고 동작하지 않는다).
+export function CatalogFeatureCards({ features, title, assumedBaselineId }: { features: Feature[]; title: string; assumedBaselineId?: (feature: Feature) => string | undefined }) {
   const nav = useBomNav()
   return (
     <section className="fp-card" style={{ marginTop: 28 }}>
       <h2 className="fp-card-title lg">{title}</h2>
       <div style={{ marginTop: 20 }}>
         {features.length ? features.map((feature) => {
-          const baselineId = nav?.baselineOf(feature.id, feature.version) ?? '-'
-          const linkable = baselineId !== '-' ? baselineId : undefined
+          const issued = nav?.baselineOf(feature.id, feature.version)
+          const baselineId = issued ?? assumedBaselineId?.(feature) ?? '-'
+          const linkable = issued
           return (
             <div className="fp-feature-card" key={feature.id}>
               <dl>
@@ -131,7 +133,7 @@ export function CatalogFeatureCards({ features, title }: { features: Feature[]; 
                 <dt>Feature 명</dt><dd>{feature.name}</dd>
                 <dt>Feature 설명</dt><dd>{feature.description}</dd>
                 <dt>BOM ID</dt>
-                <dd><BomLink baselineId={linkable}>{baselineId}</BomLink></dd>
+                <dd>{issued || baselineId === '-' ? <BomLink baselineId={linkable}>{baselineId}</BomLink> : <span className="fp-kv-link">{baselineId}</span>}</dd>
                 <dt>Version</dt><dd>{feature.version}</dd>
                 <dt>Lifecycle</dt><dd>{feature.lifecycle}</dd>
                 <dt>Owner</dt><dd>{feature.owner}</dd>
