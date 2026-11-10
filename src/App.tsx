@@ -51,7 +51,8 @@ import { FEATURE_USER, PERSONA_BY_ROLE, PRODUCT_USER } from './mocks/userFixture
 
 import { AbTestDetailPage, AbTestListPage, AbTestRegisterPage, type AbFeatureOption } from './pages/AbTestPages'
 import { resetAbPolicies } from './adapters/abTestAdapter'
-import { sendIviEvent, sendIviAbRatio } from './adapters/iviTriggerAdapter'
+import { sendIviEvent, sendIviAbRatio, sendIviFeature, sendIviKillNotice } from './adapters/iviTriggerAdapter'
+import { FEATURE_CONTROL, isFeatureControlId, type FeatureControlId } from './domain/featureControl'
 import { abDisplayId, type AbPolicy } from './domain/abTest'
 import type { DisplayEvent } from './display/protocol'
 import { fromPath, toPath, type Route } from './routes'
@@ -59,6 +60,7 @@ import { gateAttributesOf } from './domain/gate'
 
 // 승인 창이 열리면 승인자 계정으로 전환하는 화면을 이 시간(ms)만큼은 보여 준다. 데이터 동기화가 더 빨라도 깜빡이지 않게 한다.
 const APPROVAL_LOADING_MS = 2500
+const DEMO_FEATURE_IDS = Object.keys(FEATURE_CONTROL) as FeatureControlId[]
 
 // 상품 등록 초안은 Owner를 로그인 사용자 팀 고정값으로 채운다.
 const newCatalogDraft = (owner = CATALOG_OWNER): Catalog => ({ ...createEmptyCatalog(), owner })
@@ -352,7 +354,8 @@ function App() {
   // 화면 동작 결과를 RC카 LED에 전달한다. RC카 연결이 connected가 아니면 정책·Kill Switch는 IVI dispatcher(4176)로 직접 보낸다.
   // 실패해도 화면 시연은 계속하고, 안내(toast)에는 업무 결과(`base`)만 보여 준다(연결 상태는 왼쪽 아래 배지와 RC카 연결 설정에서 확인).
   // displayEvent: 디스플레이 화면에 보여 줄 이벤트(기본은 RC카 이벤트와 같음)
-  const sendSceneEvent = (event: RcCarEvent, base: string, displayEvent?: DisplayEvent) => {
+  // killTarget: Kill Switch 대상 Feature(차량 카드가 그 기능 이름으로 안내한다)
+  const sendSceneEvent = (event: RcCarEvent, base: string, displayEvent?: DisplayEvent, killTarget?: { featureId: string; featureName?: string }) => {
     // display.html이 열려 있으면 진행 상황을 알린다. (policy·kill·A/B만 화면이 있고, reset은 대기 화면으로 돌린다)
     const shown = displayEvent ?? (event === 'policy' || event === 'kill' ? event : null)
     // RC카 연결이 connected일 때만 RC카로 보낸다. 그 밖(꺼짐·확인 중·이벤트 실패·연결 안 됨)에는
@@ -376,7 +379,8 @@ function App() {
         return
       }
       const iviEvent = event === 'policy' ? 'offer' : 'kill'
-      void sendIviEvent(iviEvent).then((result) => {
+      const sending = event === 'kill' && killTarget ? sendIviKillNotice(killTarget.featureId, killTarget.featureName) : sendIviEvent(iviEvent)
+      void sending.then((result) => {
         if (!result.ok) console.warn(`[IVI] ${iviEvent} 이벤트 실패: ${result.message}`)
       })
       return
@@ -394,6 +398,7 @@ function App() {
     setDeployingPolicyIds([])
     await demoAdapter.reset()
     // Unleash의 A/B 정책은 DB에 남으므로 함께 지운다. 실패해도 나머지 초기화는 계속한다.
+    // 기능제어 Feature 값은 Unleash를 쓰지 않으며, IVI dispatcher가 `reset`을 받으면 모두 기본값(ON)으로 돌린다.
     const abResetFailed = await resetAbPolicies().then(() => false, () => true)
     const resetRegistryItems = createInitialRegistryItems()
     const resetRequested: ApprovalRequestKey[] = []
@@ -863,8 +868,9 @@ function App() {
       policyDeployTimersRef.current.delete(id)
       const target = policies.find((entry) => entry.id === id)
       // 상품이 아직 없어도 배포는 진행한다(구성 Feature는 정책의 기본값).
-      // 배포 후 Flag는 꺼 둔다: 발표자가 직접 켜는 것을 보여 주고, RC카 이벤트도 Flag를 켤 때 보낸다.
-      const featureFlags = Object.fromEntries((target ? featuresOfPolicy(target) : []).map((feature) => [feature.id, false]))
+      // 배포 후 정책 Flag는 꺼 둔다: 발표자가 직접 켜는 것을 보여 주고, RC카 이벤트도 Flag를 켤 때 보낸다.
+      // 적용 Feature는 모두 선택된 상태로 시작하고, Flag를 켜기 전에 빼고 싶은 Feature를 끌 수 있다.
+      const featureFlags = Object.fromEntries((target ? featuresOfPolicy(target) : []).map((feature) => [feature.id, true]))
       setPolicies((current) => current.map((entry) => (entry.id === id ? { ...entry, deployState: '배포완료', enabled: false, featureFlags, approver: POLICY_APPROVER, deployedAt: todayText() } : entry)))
       setDeployingPolicyIds((current) => current.filter((policyId) => policyId !== id))
       setNotice('정책 배포가 완료되었습니다. Flag를 켜면 차량에 적용됩니다.')
@@ -872,24 +878,61 @@ function App() {
     policyDeployTimersRef.current.set(id, timer)
   }
 
-  // 정책(또는 그 Feature Flag)을 끄면 기능제어 화면(p1)에 비활성화를 알린다(`deactivate`).
-  // RC카에는 이 이벤트의 계약이 없으므로 RC카 연결 여부와 상관없이 IVI dispatcher(4176)로 직접 보낸다.
-  // IVI는 활성화 화면(`active`)에서만 받고 그 밖에는 409로 거절한다. 실패해도 웹 시연은 계속한다.
-  // IVI는 전체 화면 중앙에 "Beginner Care Pass가 해제되었습니다" 배너를 띄우고, 확인을 누르거나 reset이 와야
-  // 닫혀 초기 화면으로 간다. 끈 정책의 이름을 `policyName`으로 함께 보내지만 화면에는 나오지 않고 기록용으로만
-  // 남는다(IVI `/health`). Feature Flag 하나를 끈 경우에도 그 Feature가 속한 정책 이름을 보낸다.
+  // 정책 전체 Flag를 끌 때만 기능제어 화면(p1)에 정책 해제를 알린다(`deactivate`).
+  // Feature 하나를 끄는 조작은 아래 `feature` 이벤트만 보내며 이 배너를 띄우지 않는다.
   const sendIviDeactivate = (policyName?: string) => {
     void sendIviEvent('deactivate', { policyName }).then((result) => {
       if (!result.ok) console.warn(`[IVI] deactivate 이벤트 실패: ${result.message}`)
     })
   }
 
-  // 정책 Flag는 배포 후에만 바꿀 수 있다. 끄면 적용 Feature의 Flag도 함께 끄고, 켜면 모두 켠다.
+  // Feature 하나의 값을 IVI에 보내 해당 안내만 켜고 끈다(기능제어는 Unleash를 쓰지 않고 값이 이벤트에 실린다).
+  // 구버전 dispatcher는 `feature-flag` capability가 없으므로 정책 단위 이벤트로 폴백한다.
+  const applyFeatureControl = async (
+    policyName: string,
+    featureId: FeatureControlId,
+    enabled: boolean,
+    base: string,
+  ) => {
+    const ivi = await sendIviFeature(featureId, enabled)
+
+    const notes: string[] = []
+    // IVI에 정상 반영되면 별도 문구 없이 기본 안내만 보여준다.
+    if (!ivi.ok && ivi.unsupported) {
+      if (enabled) {
+        sendSceneEvent('policy', base)
+        notes.push('구버전 IVI: 정책 단위로 반영')
+      } else {
+        const legacy = await sendIviEvent('deactivate', { policyName })
+        notes.push(legacy.ok ? '구버전 IVI: 정책 단위로 반영' : 'IVI 반영 실패')
+      }
+    } else if (!ivi.ok) {
+      notes.push('IVI 반영 실패')
+    }
+    setNotice([base, ...notes].join(' '))
+  }
+
+  // 정책 Flag를 켜기 전에 IVI의 Feature 상태를 먼저 맞춘다: 선택한 Feature는 켜고 선택하지 않은 Feature는 끈다.
+  // 그래야 이어서 오는 제안·적용 카드가 켜진 기능만 안내한다.
+  const syncPolicyFeatures = async (selectedIds: string[]) => {
+    await Promise.all(DEMO_FEATURE_IDS.map((featureId) => sendIviFeature(featureId, selectedIds.includes(featureId))))
+  }
+
+  // 정책 Flag는 배포 후에만 바꿀 수 있다. 켜면 선택한 Feature만 켜고(기본은 모두 선택), 끄면 Flag를 모두 끈다.
+  // 선택 상태(`featureFlags`)는 끄고 켜도 유지한다.
   const setPolicyEnabled = (id: string, enabled: boolean) => {
     const target = policies.find((entry) => entry.id === id)
-    const featureFlags = Object.fromEntries((target ? featuresOfPolicy(target) : []).map((feature) => [feature.id, enabled]))
-    setPolicies((current) => current.map((entry) => (entry.id === id ? { ...entry, enabled, featureFlags } : entry)))
-    if (enabled) sendSceneEvent('policy', `${target?.name ?? id} 정책 Flag를 활성화했습니다.`)
+    const features = target ? featuresOfPolicy(target) : []
+    const selectedIds = features.filter((feature) => target?.featureFlags[feature.id] ?? true).map((feature) => feature.id)
+    if (enabled && !selectedIds.length) {
+      setNotice('정책 Flag를 켜려면 적용 Feature를 하나 이상 켜 주세요.')
+      return
+    }
+    setPolicies((current) => current.map((entry) => (entry.id === id ? { ...entry, enabled } : entry)))
+    if (enabled) {
+      const base = `${target?.name ?? id} 정책 Flag를 활성화했습니다.`
+      void syncPolicyFeatures(selectedIds).then(() => sendSceneEvent('policy', base))
+    }
     else {
       setNotice(`${target?.name ?? id} 정책 Flag를 비활성화했습니다.`)
       sendIviDeactivate(target?.name)
@@ -897,16 +940,36 @@ function App() {
   }
 
   const setPolicyFeatureEnabled = (policyId: string, featureId: string, enabled: boolean) => {
+    const target = policies.find((entry) => entry.id === policyId)
+    const features = target ? featuresOfPolicy(target) : []
+    const featureName = features.find((feature) => feature.id === featureId)?.name
+    // 정책이 켜진 동안에는 Feature가 하나 이상 켜져 있어야 한다. 모두 끄려면 정책 Flag를 끈다.
+    if (target?.enabled && !enabled) {
+      const othersOn = features.some((feature) => feature.id !== featureId && (target.featureFlags[feature.id] ?? true))
+      if (!othersOn) {
+        setNotice('정책이 켜져 있는 동안에는 적용 Feature가 하나 이상 켜져 있어야 합니다. 모두 끄려면 정책 Flag를 꺼 주세요.')
+        return
+      }
+    }
     setPolicies((current) => current.map((entry) => (
       entry.id === policyId
         ? { ...entry, featureFlags: { ...entry.featureFlags, [featureId]: enabled } }
         : entry
     )))
-    const target = policies.find((entry) => entry.id === policyId)
-    const featureName = target ? featuresOfPolicy(target).find((feature) => feature.id === featureId)?.name : undefined
-    if (enabled) sendSceneEvent('policy', `${featureName ?? featureId} Flag를 활성화했습니다.`)
+    // 정책이 꺼져 있을 때는 선택만 바꾼다. 차량(IVI)에는 정책 Flag를 켤 때 반영한다.
+    if (target && !target.enabled) {
+      setNotice(`${featureName ?? featureId}을(를) ${enabled ? '켜기' : '끄기'}로 선택했습니다. 정책 Flag를 켜면 선택한 Feature만 차량에 적용됩니다.`)
+      return
+    }
+    const base = `${featureName ?? featureId} Flag를 ${enabled ? '활성화' : '비활성화'}했습니다.`
+    setNotice(base)
+    if (target?.enabled && isFeatureControlId(featureId)) {
+      void applyFeatureControl(target.name, featureId, enabled, base)
+      return
+    }
+    // 정책이 꺼져 있거나 매핑에 없는 Feature는 기존 정책 단위 동작을 유지한다.
+    if (enabled) sendSceneEvent('policy', base)
     else {
-      setNotice(`${featureName ?? featureId} Flag를 비활성화했습니다.`)
       sendIviDeactivate(target?.name)
     }
   }
@@ -918,7 +981,18 @@ function App() {
     setKillState((current) => ({
       items: current.items.map((row) => (row.key === key ? { ...row, status: 'Kill Switch 요청', approver, requestedAt: nowText() } : row)),
     }))
-    sendSceneEvent('kill', 'Kill Switch 승인 요청이 접수되었습니다.')
+    const killedRow = killState.items.find((row) => row.key === key)
+    sendSceneEvent('kill', 'Kill Switch 승인 요청이 접수되었습니다.', undefined, killedRow ? { featureId: killedRow.featureId, featureName: killFeatureOf(killedRow.featureId)?.featureName } : undefined)
+    // Kill Switch 대상 Feature가 기능제어 Feature이면 그 Feature도 함께 끈다. 차량 화면은 Safe Default로 가므로
+    // 정책 상세의 적용 Feature 스위치와 차량의 Feature 값도 같은 방향(OFF)으로 맞춘다.
+    const killed = killState.items.find((row) => row.key === key)
+    if (killed && isFeatureControlId(killed.featureId)) {
+      const featureId = killed.featureId
+      setPolicies((current) => current.map((entry) => (
+        featureId in entry.featureFlags ? { ...entry, featureFlags: { ...entry.featureFlags, [featureId]: false } } : entry
+      )))
+      void sendIviFeature(featureId, false)
+    }
   }
 
   // A/B Test: 대상 Feature 선택 목록(Registry의 Feature), 정책 활성화 시 RC카 LED와 디스플레이에 A/B 정책 수신을 알린다.

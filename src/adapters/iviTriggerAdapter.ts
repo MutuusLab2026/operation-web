@@ -7,6 +7,9 @@ import { useSyncExternalStore } from 'react'
 export const DEFAULT_IVI_ADDRESS = '127.0.0.1:4176'
 const KEY = 'fp-ivi'
 const TIMEOUT_MS = 5000
+const HEALTH_TIMEOUT_MS = 1000
+const FEATURE_TIMEOUT_MS = 1000
+const CAPABILITY_CACHE_MS = 10_000
 
 // `IP[:포트]` 또는 `http(s)://호스트[:포트]`를 trigger 주소로 바꾼다. 형식이 맞지 않으면 null.
 export const parseIviAddress = (input: string): string | null => {
@@ -43,11 +46,13 @@ const initial = (): string => {
 }
 
 let endpoint = initial()
+let capabilityCache: { endpoint: string; capabilities: string[]; expiresAt: number } | null = null
 const listeners = new Set<() => void>()
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
 
 export const setIviEndpoint = (next: string) => {
   endpoint = next
+  capabilityCache = null
   write(next)
   listeners.forEach((listener) => listener())
 }
@@ -63,6 +68,9 @@ export const useIviEndpoint = () => useSyncExternalStore(subscribe, () => endpoi
 // (실행 중이 아닌 화면은 건너뛴다).
 export type IviEvent = 'offer' | 'kill' | 'deactivate' | 'reset' | 'ab-prepare'
 export type IviResult = { ok: true } | { ok: false; status?: number; message: string }
+export type IviFeatureResult =
+  | { ok: true; featureId: string; enabled: boolean }
+  | { ok: false; unsupported?: boolean; status?: number; message: string }
 
 const postEvent = async (url: string, event: string, extra?: Record<string, unknown>): Promise<IviResult> => {
   const controller = new AbortController()
@@ -94,4 +102,80 @@ export const sendIviEvent = (event: IviEvent, extra?: { policyName?: string }) =
 // dispatcher가 9대에 A/B를 배정하고 start+view를 동시에 보낸다.
 export const sendIviAbRatio = async (ratio: { a: number; b: number }): Promise<IviResult> => {
   return postEvent(endpoint, 'ab', { ratio })
+}
+
+const healthEndpoint = (triggerUrl: string): string | null => {
+  try {
+    const url = new URL(triggerUrl)
+    url.pathname = '/health'
+    url.search = ''
+    url.hash = ''
+    return url.toString()
+  } catch {
+    return null
+  }
+}
+
+// 구버전 dispatcher는 모르는 이벤트·필드를 400으로 거절한다. 보내기 전에 `/health`의 `capabilities`를 확인한다(10초 동안 기억).
+const supportsCapability = async (name: string): Promise<boolean> => {
+  const now = Date.now()
+  if (capabilityCache && capabilityCache.endpoint === endpoint && capabilityCache.expiresAt > now) {
+    return capabilityCache.capabilities.includes(name)
+  }
+  const url = healthEndpoint(endpoint)
+  if (!url) return false
+  const controller = new AbortController()
+  const timer = window.setTimeout(() => controller.abort(), HEALTH_TIMEOUT_MS)
+  let capabilities: string[] = []
+  try {
+    const response = await fetch(url, { cache: 'no-store', signal: controller.signal })
+    if (response.ok) {
+      const payload = await response.json().catch(() => null) as { capabilities?: unknown } | null
+      capabilities = Array.isArray(payload?.capabilities) ? payload.capabilities.filter((item): item is string => typeof item === 'string') : []
+    }
+  } catch {
+    capabilities = []
+  } finally {
+    window.clearTimeout(timer)
+  }
+  capabilityCache = { endpoint, capabilities, expiresAt: now + CAPABILITY_CACHE_MS }
+  return capabilities.includes(name)
+}
+
+// Kill Switch 요청을 차량(p1)에 알린다. 대상 Feature를 함께 보내면 차량 카드가 그 기능 이름으로 안내한다.
+// `kill-feature` capability가 있을 때만 필드를 붙인다.
+export const sendIviKillNotice = async (featureId: string, featureName?: string): Promise<IviResult> => {
+  const extra = await supportsCapability('kill-feature')
+    ? { featureId, ...(featureName ? { featureName } : {}) }
+    : undefined
+  return postEvent(endpoint, 'kill', extra)
+}
+
+// Feature 하나만 켜고 끈다. 값은 이벤트에 실려 가며 IVI가 그대로 따른다(Unleash를 쓰지 않는다).
+// dispatcher가 `feature-flag` capability를 제공할 때만 보내고, 아니면 호출부가 정책 단위 동작으로 폴백하게 한다.
+export const sendIviFeature = async (featureId: string, enabled: boolean): Promise<IviFeatureResult> => {
+  if (!await supportsCapability('feature-flag')) {
+    return { ok: false, unsupported: true, message: 'IVI dispatcher가 Feature별 제어를 지원하지 않습니다.' }
+  }
+  const controller = new AbortController()
+  const timer = window.setTimeout(() => controller.abort(), FEATURE_TIMEOUT_MS)
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event: 'feature', featureId, enabled }),
+      signal: controller.signal,
+    })
+    if (response.ok) return { ok: true, featureId, enabled }
+    return {
+      ok: false,
+      status: response.status,
+      message: response.status === 409 ? 'IVI가 지금 화면에서 Feature 값을 받을 수 없습니다(409)' : `IVI가 오류로 응답했습니다(HTTP ${response.status})`,
+    }
+  } catch (error) {
+    const timedOut = error instanceof DOMException && error.name === 'AbortError'
+    return { ok: false, message: timedOut ? `${FEATURE_TIMEOUT_MS / 1000}초 안에 IVI 응답이 없습니다` : `IVI 서버에 연결할 수 없습니다(${endpoint})` }
+  } finally {
+    window.clearTimeout(timer)
+  }
 }

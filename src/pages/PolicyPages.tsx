@@ -111,10 +111,12 @@ export function PolicyListPage({ policies, notice, onCloseNotice, onOpen }: {
 const TABS = ['Policy', '구성 Feature'] as const
 type PolicyTab = (typeof TABS)[number]
 
-const PolicyFlagSwitch = ({ checked, disabled, label, onChange }: {
+// pending: 정책 Flag가 꺼져 있어 "선택만 된" 상태. 켜진 것과 구분되게 옅게 보인다.
+const PolicyFlagSwitch = ({ checked, disabled, label, onChange, pending = false }: {
   checked: boolean
   disabled: boolean
   label: string
+  pending?: boolean
   onChange: (checked: boolean) => void
 }) => (
   <button
@@ -122,7 +124,7 @@ const PolicyFlagSwitch = ({ checked, disabled, label, onChange }: {
     role="switch"
     aria-checked={checked}
     aria-label={label}
-    className={`pf-flag-switch${checked ? ' on' : ''}`}
+    className={`pf-flag-switch${checked ? ' on' : ''}${checked && pending ? ' pending' : ''}`}
     disabled={disabled}
     onClick={() => onChange(!checked)}
   >
@@ -233,6 +235,7 @@ export function PolicyDetailPage({ policy, features, deploying, notice, onCloseN
               {features && (
                 <section className="fp-card pf-feature-flags">
                   <h2 className="fp-card-title">적용 Feature</h2>
+                  {deployed && !policy.enabled && <p className="pf-feature-hint">정책 Flag를 켜면 선택한 Feature만 차량에 적용됩니다.</p>}
                   <div className="pf-feature-list">
                     {features.length ? features.map((feature) => {
                       const issuedBaselineId = nav?.baselineOf(feature.id, feature.version)
@@ -245,8 +248,9 @@ export function PolicyDetailPage({ policy, features, deploying, notice, onCloseN
                             <span className="pf-feature-bom">BOM ID {issuedBaselineId || !baselineId ? <BomLink baselineId={issuedBaselineId}>{baselineId ?? '-'}</BomLink> : <span className="fp-kv-link">{baselineId}</span>}</span>
                           </div>
                           <PolicyFlagSwitch
-                            checked={deployed && policy.enabled && (policy.featureFlags[feature.id] ?? true)}
-                            disabled={!deployed || !policy.enabled}
+                            checked={deployed && (policy.featureFlags[feature.id] ?? true)}
+                            pending={!policy.enabled}
+                            disabled={!deployed}
                             label={`${feature.name} Flag 활성화 여부`}
                             onChange={(enabled) => onToggleFeature?.(policy.id, feature.id, enabled)}
                           />
