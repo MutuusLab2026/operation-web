@@ -51,7 +51,7 @@ import { FEATURE_USER, PERSONA_BY_ROLE, PRODUCT_USER } from './mocks/userFixture
 
 import { AbTestDetailPage, AbTestListPage, AbTestRegisterPage, type AbFeatureOption } from './pages/AbTestPages'
 import { resetAbPolicies } from './adapters/abTestAdapter'
-import { sendIviEvent, sendIviAbRatio, sendIviFeature, sendIviKillNotice } from './adapters/iviTriggerAdapter'
+import { sendIviEvent, sendIviAbRatio, sendIviFeature, sendIviKillNotice, type IviFeatureResult } from './adapters/iviTriggerAdapter'
 import { FEATURE_CONTROL, isFeatureControlId, type FeatureControlId } from './domain/featureControl'
 import { abDisplayId, type AbPolicy } from './domain/abTest'
 import type { DisplayEvent } from './display/protocol'
@@ -351,6 +351,33 @@ function App() {
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
 
+  // 기능제어 이벤트(정책 Flag 끄기, Feature별 켜기·끄기)를 IVI에 전달한다.
+  // RC카가 연결되어 있으면(`connected`) RC카가 LED 없이 바로 IVI로 중계한다. RC카 호출이 실패했거나 RC카에 IVI가 연결돼 있지 않으면
+  // (`iviSubscribers`가 0) 지금까지처럼 IVI dispatcher(4176)로 직접 보낸다. RC카가 연결되지 않았으면 처음부터 직접 보낸다.
+  // 중계 이벤트의 실패는 RC카 연결 상태(왼쪽 아래 배지)에 반영하지 않는다. 아직 이 이벤트를 모르는 RC카 서버의 거절일 수 있다.
+  const rcRelayReady = () => rc.enabled && rcLinkNow() === 'connected'
+  const deliverFeature = async (featureId: string, enabled: boolean): Promise<IviFeatureResult> => {
+    if (rcRelayReady()) {
+      const relayed = await rc.send('feature', { featureId, enabled })
+      if (relayed.ok && (relayed.iviSubscribers ?? 1) > 0) {
+        reportRcResult(true, true)
+        return { ok: true, featureId, enabled }
+      }
+    }
+    return sendIviFeature(featureId, enabled)
+  }
+  const deliverDeactivate = async (policyName?: string) => {
+    if (rcRelayReady()) {
+      const relayed = await rc.send('deactivate', policyName ? { policyName } : undefined)
+      if (relayed.ok && (relayed.iviSubscribers ?? 1) > 0) {
+        reportRcResult(true, true)
+        return
+      }
+    }
+    const result = await sendIviEvent('deactivate', { policyName })
+    if (!result.ok) console.warn(`[IVI] deactivate 이벤트 실패: ${result.message}`)
+  }
+
   // 화면 동작 결과를 RC카 LED에 전달한다. RC카 연결이 connected가 아니면 정책·Kill Switch는 IVI dispatcher(4176)로 직접 보낸다.
   // 실패해도 화면 시연은 계속하고, 안내(toast)에는 업무 결과(`base`)만 보여 준다(연결 상태는 왼쪽 아래 배지와 RC카 연결 설정에서 확인).
   // displayEvent: 디스플레이 화면에 보여 줄 이벤트(기본은 RC카 이벤트와 같음)
@@ -372,7 +399,9 @@ function App() {
     setNotice(base)
     if (event === 'policy' || event === 'kill') {
       if (viaRcCar) {
-        void rc.send(event).then((result) => {
+        // Kill Switch는 대상 Feature를 함께 실어 RC카가 LED 연출 뒤 IVI 알림에 담게 한다(옛 RC카 서버면 필드 없이 다시 보낸다).
+        const extras = event === 'kill' && killTarget ? { featureId: killTarget.featureId, ...(killTarget.featureName ? { featureName: killTarget.featureName } : {}) } : undefined
+        void rc.send(event, extras).then((result) => {
           reportRcResult(result.ok, result.ok || result.reachable)
           if (displayId !== null) announceRcFinish(displayId, result)
         })
@@ -881,9 +910,7 @@ function App() {
   // 정책 전체 Flag를 끌 때만 기능제어 화면(p1)에 정책 해제를 알린다(`deactivate`).
   // Feature 하나를 끄는 조작은 아래 `feature` 이벤트만 보내며 이 배너를 띄우지 않는다.
   const sendIviDeactivate = (policyName?: string) => {
-    void sendIviEvent('deactivate', { policyName }).then((result) => {
-      if (!result.ok) console.warn(`[IVI] deactivate 이벤트 실패: ${result.message}`)
-    })
+    void deliverDeactivate(policyName)
   }
 
   // Feature 하나의 값을 IVI에 보내 해당 안내만 켜고 끈다(기능제어는 Unleash를 쓰지 않고 값이 이벤트에 실린다).
@@ -894,7 +921,7 @@ function App() {
     enabled: boolean,
     base: string,
   ) => {
-    const ivi = await sendIviFeature(featureId, enabled)
+    const ivi = await deliverFeature(featureId, enabled)
 
     const notes: string[] = []
     // IVI에 정상 반영되면 별도 문구 없이 기본 안내만 보여준다.
@@ -915,7 +942,7 @@ function App() {
   // 정책 Flag를 켜기 전에 IVI의 Feature 상태를 먼저 맞춘다: 선택한 Feature는 켜고 선택하지 않은 Feature는 끈다.
   // 그래야 이어서 오는 제안·적용 카드가 켜진 기능만 안내한다.
   const syncPolicyFeatures = async (selectedIds: string[]) => {
-    await Promise.all(DEMO_FEATURE_IDS.map((featureId) => sendIviFeature(featureId, selectedIds.includes(featureId))))
+    await Promise.all(DEMO_FEATURE_IDS.map((featureId) => deliverFeature(featureId, selectedIds.includes(featureId))))
   }
 
   // 정책 Flag는 배포 후에만 바꿀 수 있다. 켜면 선택한 Feature만 켜고(기본은 모두 선택), 끄면 Flag를 모두 끈다.
@@ -991,7 +1018,7 @@ function App() {
       setPolicies((current) => current.map((entry) => (
         featureId in entry.featureFlags ? { ...entry, featureFlags: { ...entry.featureFlags, [featureId]: false } } : entry
       )))
-      void sendIviFeature(featureId, false)
+      void deliverFeature(featureId, false)
     }
   }
 
