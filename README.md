@@ -82,9 +82,9 @@ Windows PowerShell에서 실행 정책 때문에 `npm.ps1`이 차단되면 `npm.
 
 RC카(Jetson)의 LED 이벤트 연동은 기본으로 꺼져 있다. 상단 사용자 메뉴의 `설정`의 `RC카 연결 설정`에서 Jetson IP를 입력해 켜거나 바꾼다(Wi-Fi 환경이 달라졌을 때의 안내가 팝업에 있다). 주소 끝에 `?rc`(기본 주소) 또는 `?rc=주소:포트`(예: `?rc=192.168.0.10:8080`)를 붙여 열어도 켜지고, `?rc=off`로 끈다. 설정은 이 브라우저에 저장된다. 화면 왼쪽 아래의 `RC카 연결됨` 배너는 RC카가 실제로 동작할 때만 보인다. 연동을 켜거나 다시 닿을 때 `reset`으로 끝까지 동작하는지 확인하며, 서버가 응답해도 이벤트가 실패(예: HTTP 502)하면 보이지 않는다(서버 응답은 5초마다 확인). 켜면 정책 Flag(또는 Feature별 Flag)를 켤 때 `policy`, Kill Switch 승인 요청 확인은 `kill`, 데모 초기화는 `reset`을 보낸다. 규격과 연결 내용은 [`docs/integration-contract.md`](docs/integration-contract.md)의 `RC카 LED 이벤트` 절에 있다. 브라우저가 호출하므로 Web UI를 `http://`로 열고 RC카와 같은 네트워크에 있어야 한다.
 
-### 목표 구조: 기능제어의 RC카 중계 (2026-11-10, 3단계 구현 예정)
+### 기능제어의 RC카 중계 (2026-11-10)
 
-RC카가 연결되면 기능제어(시나리오 1)의 모든 이벤트(정책 Flag 켜기·Kill Switch·정책 Flag 끄기·Feature별 켜기/끄기)가 RC카를 거쳐 IVI로 가는 구조로 바꿀 예정이다. 켜기·Kill은 지금처럼 LED 연출 뒤 약 20초에 도착하고, 끄기·Feature는 LED 없이 즉시 중계한다. RC카가 연결되지 않으면 지금처럼 웹이 IVI dispatcher로 직접 보낸다. A/B Test는 RC카를 쓰지 않는다. 기능제어는 Unleash를 쓰지 않고 웹이 정한 값을 이벤트로 전달한다. RC카 서버의 추가 이벤트·필드는 RC카 담당자 합의가 필요하다. 자세한 내용은 [`docs/integration-contract.md`](docs/integration-contract.md)의 `기능제어의 RC카 중계`와 [`docs/scenario-map.md`](docs/scenario-map.md)를 본다.
+RC카가 연결되면 기능제어(시나리오 1)의 모든 이벤트(정책 Flag 켜기·Kill Switch·정책 Flag 끄기·Feature별 켜기/끄기)가 RC카를 거쳐 IVI로 간다. 켜기·Kill은 지금처럼 LED 연출 뒤 약 20초에 도착하고, 끄기·Feature는 LED 없이 즉시 중계한다. RC카가 연결되지 않으면 지금처럼 웹이 IVI dispatcher로 직접 보낸다. A/B Test는 RC카를 쓰지 않는다. 기능제어는 Unleash를 쓰지 않고 웹이 정한 값을 이벤트로 전달한다. RC카 서버의 추가 이벤트·필드(`deactivate`, `feature`, `kill`의 Feature 필드)는 아직 RC카 담당자가 반영하기 전이다. 옛 RC카 서버에서는 웹이 알아서 직접 전송으로 돌아가고, RC카에 IVI가 연결돼 있지 않아도 같다. 자세한 내용은 [`docs/integration-contract.md`](docs/integration-contract.md)의 `기능제어의 RC카 중계`와 [`docs/scenario-map.md`](docs/scenario-map.md)를 본다.
 
 ### RC카 디스플레이 화면
 

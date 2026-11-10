@@ -124,10 +124,10 @@ RC카 담당자가 전달한 규격이다. 값은 그대로 옮겼다.
 
 IVI 서버(`001_IVI/ivi-app-mock-trigger-3d-2026-10-14`)가 Jetson의 `http://192.168.219.100:8080/ivi/events`(SSE)에 먼저 연결해 이벤트를 받는다. Operation Web이 보낸 `policy`의 LED 동작이 끝나면 IVI 초기 화면에 체험권 배너(`offer`)가, `kill`이 끝나면 주행 화면에 정차 안내(`notification`)가 자동으로 뜬다. Operation Web은 이 과정에 관여하지 않으며 추가 설정이 없다. LED 종료 시점은 Jetson이 펌웨어 동작 길이(13초)로 계산한다. IVI 화면 상태가 맞지 않으면(`offer`는 초기 화면, `notification`은 주행 중일 때만) IVI가 이벤트를 버리고 로그만 남긴다. Jetson 주소가 바뀌면 IVI 실행 전 `IVI_RC_EVENTS_URL`을 설정한다. 연결 상태는 IVI의 `/health`의 `rcLink.connected`로 확인한다.
 
-### 기능제어의 RC카 중계 (목표 구조, 운영자 결정 2026-11-10, 3단계 구현 예정)
+### 기능제어의 RC카 중계 (운영자 결정 2026-11-10, 웹·IVI·RC카 서버 코드 구현, RC카 담당자 반영 대기)
 
 기능제어(시나리오 1)는 Unleash 없이 웹이 정한 값을 이벤트에 실어 전달한다. RC카가 연결되면 아래 이벤트가 모두 RC카를 거쳐 IVI로 가고, 연결되지 않으면 웹이 IVI dispatcher로 직접 보낸다.
-A/B Test(시나리오 2)는 이 절과 무관하다(RC카 미사용, Unleash 사용). 위 `RC카 LED 이벤트` 표의 현재 규격(`policy`·`fault`·`kill`·`reset`)은 아직 바뀌지 않았으며, 이 절의 추가 이벤트와 필드는 **RC카 담당자 합의 전**이다.
+A/B Test(시나리오 2)는 이 절과 무관하다(RC카 미사용, Unleash 사용). 위 `RC카 LED 이벤트` 표의 전달받은 규격(`policy`·`fault`·`kill`·`reset`)은 그대로이고, 이 절의 추가 이벤트와 필드는 우리가 고친 RC카 서버(`002_RC-Car`, 변경 요약 `CHANGES-기능제어-중계.md`)에서 동작하며 **RC카 담당자 반영 전**이다. 가짜 장비 호출(`fake-dispatch`)로 시험했고 실제 Jetson에서는 확인하지 않았다.
 
 | 웹이 RC카에 보내는 body | LED | IVI에 도착하는 이벤트와 시점 |
 | --- | --- | --- |
@@ -141,7 +141,7 @@ A/B Test(시나리오 2)는 이 절과 무관하다(RC카 미사용, Unleash 사
 - 허용하는 추가 필드와 형식은 IVI dispatcher와 같다: `featureId`는 `^FEAT-\d{5}$`, `featureName`은 제어문자를 뺀 60자 이하, `policyName`은 120자 이하, `enabled`는 boolean. 이벤트별로 정한 필드 외에는 400이다(지금은 `event` 외 필드를 모두 400으로 거절한다).
 - 중계 이벤트의 응답은 기존 필드에 `relayed: true`와 `ivi: { subscribers }`(그 순간 SSE로 연결된 IVI 수)를 더하는 안이다.
 - IVI가 할 일: RC카 SSE 구독부가 `deactivate`·`feature`와 추가 필드를 받아 dispatcher의 `deactivate`·`feature`·`kill`로 넘긴다. 형식 검증은 dispatcher가 한다.
-- 웹이 할 일: RC카가 `connected`이면 끄기·Feature도 RC카로 보낸다. RC카 호출이 실패하거나 `ivi.subscribers`가 0이면(SSE가 끊긴 동안의 이벤트는 다시 보내 주지 않는다) 같은 이벤트를 IVI dispatcher로 직접 보낸다. Unleash에는 기능제어 Feature Flag를 기록하지 않는다.
+- 웹이 하는 일(구현): RC카가 `connected`이면 끄기·Feature도 RC카로 보낸다(중계 호출은 3초 안에 응답이 없으면 실패로 본다). RC카 호출이 실패하거나(옛 RC카 서버의 400 포함) `ivi.subscribers`가 0이면(SSE가 끊긴 동안의 이벤트는 다시 보내 주지 않는다) 같은 이벤트를 IVI dispatcher로 직접 보낸다. 중계 이벤트의 실패는 `RC카 연결됨` 배너에 반영하지 않는다(아직 이 이벤트를 모르는 RC카 서버의 거절일 수 있다). `kill`에 필드를 실어 400을 받으면 필드 없이 다시 보내 LED와 차량 알림은 그대로 가게 한다(대상 Feature 이름만 빠진다). Unleash에는 기능제어 Feature Flag를 기록하지 않는다.
 - 데모 초기화(`reset`)는 이 절의 범위가 아니다. 지금처럼 RC카와 IVI dispatcher 양쪽에 보낸다.
 
 ## IVI 이벤트 (A/B Test·RC카 미연동)
