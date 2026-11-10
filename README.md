@@ -82,6 +82,10 @@ Windows PowerShell에서 실행 정책 때문에 `npm.ps1`이 차단되면 `npm.
 
 RC카(Jetson)의 LED 이벤트 연동은 기본으로 꺼져 있다. 상단 사용자 메뉴의 `설정`의 `RC카 연결 설정`에서 Jetson IP를 입력해 켜거나 바꾼다(Wi-Fi 환경이 달라졌을 때의 안내가 팝업에 있다). 주소 끝에 `?rc`(기본 주소) 또는 `?rc=주소:포트`(예: `?rc=192.168.0.10:8080`)를 붙여 열어도 켜지고, `?rc=off`로 끈다. 설정은 이 브라우저에 저장된다. 화면 왼쪽 아래의 `RC카 연결됨` 배너는 RC카가 실제로 동작할 때만 보인다. 연동을 켜거나 다시 닿을 때 `reset`으로 끝까지 동작하는지 확인하며, 서버가 응답해도 이벤트가 실패(예: HTTP 502)하면 보이지 않는다(서버 응답은 5초마다 확인). 켜면 정책 Flag(또는 Feature별 Flag)를 켤 때 `policy`, Kill Switch 승인 요청 확인은 `kill`, 데모 초기화는 `reset`을 보낸다. 규격과 연결 내용은 [`docs/integration-contract.md`](docs/integration-contract.md)의 `RC카 LED 이벤트` 절에 있다. 브라우저가 호출하므로 Web UI를 `http://`로 열고 RC카와 같은 네트워크에 있어야 한다.
 
+### 목표 구조: 기능제어의 RC카 중계 (2026-11-10, 3단계 구현 예정)
+
+RC카가 연결되면 기능제어(시나리오 1)의 모든 이벤트(정책 Flag 켜기·Kill Switch·정책 Flag 끄기·Feature별 켜기/끄기)가 RC카를 거쳐 IVI로 가는 구조로 바꿀 예정이다. 켜기·Kill은 지금처럼 LED 연출 뒤 약 20초에 도착하고, 끄기·Feature는 LED 없이 즉시 중계한다. RC카가 연결되지 않으면 지금처럼 웹이 IVI dispatcher로 직접 보낸다. A/B Test는 RC카를 쓰지 않는다. 기능제어는 Unleash를 쓰지 않고 웹이 정한 값을 이벤트로 전달한다. RC카 서버의 추가 이벤트·필드는 RC카 담당자 합의가 필요하다. 자세한 내용은 [`docs/integration-contract.md`](docs/integration-contract.md)의 `기능제어의 RC카 중계`와 [`docs/scenario-map.md`](docs/scenario-map.md)를 본다.
+
 ### RC카 디스플레이 화면
 
 Jetson은 요청을 7초가량 처리한 뒤 응답을 한 번만 보내므로, 그동안 RC카에 연결된 디스플레이에 신호가 전달되는 과정을 보여 주는 화면을 `display.html`로 따로 만들었다(Operation Web 코드와 공유하지 않는 독립 화면). 웹은 이 화면을 띄우지 않는다(운영자 요청, 2026-10-19). `http://localhost:5173/display.html`을 같은 브라우저에서 직접 열어 두면 정책 Flag를 켤 때(`policy`)·Kill Switch 승인 요청(`kill`) 때 실제 RC카 배치(가운데 Jetson, 앞뒤 RPi, 앞뒤 끝 Arduino 2대씩)를 위에서 본 그림에서 신호 점이 Jetson → RPi → Arduino로 한 구간씩 이동하는 모습을 보여 주고, 실제 응답(마지막 ACK)이 오면 차체 LED 스트립이 이벤트 색(정책 초록, Kill 주황)으로 켜지며, 데모 초기화(`reset`)에서는 대기 화면으로 돌아간다. 중간 단계는 소요 시간에 맞춘 표시이고, 완료와 장치별 결과(ACK)는 Jetson의 실제 응답으로만 확정한다. 응답이 실패하거나 일부 장치의 ACK가 없으면 해당 장치를 `응답 없음`으로 표시한다. RC카 연동을 켜지 않으면 `RC카 미연동 시연`으로 약 7초 동안 끝까지 진행한다. 두 창은 같은 브라우저(같은 주소)여야 하며 BroadcastChannel로 연결된다. 디스플레이를 실제 장치로 옮길 때는 `src/display/protocol.ts`의 메시지는 그대로 두고 전달 방식만 바꾼다.
@@ -109,6 +113,7 @@ cd unleash && docker compose --env-file ../.env up -d
 - 등록 화면은 정책명·대상 Feature·대상 그룹·조건(조건 항목·비교 기준·기준값, 추가·삭제 가능)·대상군(이름·적용 내용·배분 비율)·적용 기간을 입력한다. 시나리오 v0.81 Scene 1 예시 값(20대 초보 운전자, A 표준 대조군 2D 내비게이션, B 비기너 맞춤형 실험군 3D 내비게이션 등)이 기본값으로 채워져 있고, 제공 비율 100%·고객 ID 기준 배정으로 비활성 등록한다.
 - 활성화는 상세 화면의 `정책 활성화`로 따로 한다(Scene 2). 이때 A/B 정책의 `variants[].weight`를 dispatcher 단일 포트(기본 `http://127.0.0.1:4176/mock/trigger`)로 `{"event":"ab","ratio":{"a":70,"b":30}}`로 보낸다. IVI dispatcher가 9대에 A/B를 배정하고 A는 2D, B는 3D로 동시에 출발시킨다. 이미 주행 중이면 먼저 reset한다. 기능제어 이벤트와 A/B 요청은 모두 `4176`을 사용하며, 서버 주소는 `RC카 연결 설정`의 `IVI Dispatcher 주소`에서 바꾼다(`docs/integration-contract.md`). 활성화해도 RC카에는 이벤트를 보내지 않고 디스플레이 화면에도 표시하지 않는다.
 - Unleash가 꺼져 있으면 같은 동작의 시연용 데이터(Mock)로 진행한다. 미연결 안내 배지는 표시하지 않으며 데모 초기화로 비워진다.
+- 기능제어(시나리오 1)의 `적용 Feature` Flag는 Feature 단위로 동작하며 **Unleash를 쓰지 않는다.** 웹은 정한 값을 IVI에 `feature` 이벤트로 보내고 IVI는 해당 안내만 끈다. 정책 전체 Flag를 끌 때만 기존 `deactivate`를 보낸다. 데모 초기화를 하면 IVI의 Feature는 모두 켜진 상태로 돌아간다. 세부 계약과 폴백은 `docs/integration-contract.md`를 따른다.
 - Unleash 원본 관리 화면의 처음 로그인은 `admin` / `unleash4all`(Unleash 기본값)이다. Unleash가 꺼져 있으면 원본 관리 화면에 실행 방법과 `다시 연결` 버튼이 나온다.
 - 정책 상세의 `정책 삭제`는 Unleash에서 플래그를 보관(archive)한 뒤 완전히 삭제하고 대상 그룹 Segment(`seg.<Policy ID>`)도 지운다. 되돌릴 수 없다.
 - 상단 메뉴 `데모 초기화`는 Unleash의 `AB.`로 시작하는 정책(보관함 포함)과 그 Segment를 모두 지운다. Unleash에 닿지 않으면 나머지는 초기화하고 안내 문구로 알린다.

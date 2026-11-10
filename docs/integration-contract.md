@@ -109,7 +109,8 @@ RC카 담당자가 전달한 규격이다. 값은 그대로 옮겼다.
 | (연결하지 않음) | `fault` | Operation Web에서는 연동하지 않는다(운영자 결정). 규격에는 있으나 웹이 보내지 않는다 |
 
 - RC카 호출이 실패하거나 응답이 없어도(15초 제한) 화면 시연은 그대로 진행하며, 안내 문구에는 성공·실패 모두 RC카 결과를 표시하지 않는다. 실패는 `RC카 연결됨` 배너가 사라지는 것으로 알 수 있고, `RC카 연결 설정`의 `연결 확인`으로 사유를 볼 수 있다.
-- RC카 연결 상태가 `connected`일 때만 RC카로 보낸다. 꺼짐·확인 중·이벤트 실패·연결 안 됨이면 정책 Flag 활성화는 IVI dispatcher(`4176`)에 `offer`, Kill Switch 요청은 `kill`을 직접 보낸다(운영자 요청, 2026-10-20). 이때 RC카 디스플레이 화면(`display.html`)은 미연동 시연으로 표시한다. `reset`(데모 초기화)은 RC카에는 연동을 켠 경우에만 보내고, IVI dispatcher에는 RC카 연결과 상관없이 항상 보낸다(운영자 요청, 2026-11-05). IVI 화면이 처음 상태로 돌아가 수동 `TRIGGER reset`이 필요 없다. 실행 중이 아닌 화면은 dispatcher가 건너뛰고, 전송이 실패해도 초기화는 그대로 진행한다. RC카가 이미 예약한 IVI 알림(`policy` 후 약 20초 안에 도착하는 `offer`)은 웹이 취소할 수 없다.
+- RC카 연결 상태가 `connected`일 때만 RC카로 보낸다. 꺼짐·확인 중·이벤트 실패·연결 안 됨이면 정책 Flag 활성화는 IVI dispatcher(`4176`)에 `offer`, Kill Switch 요청은 `kill`을 직접 보낸다(운영자 요청, 2026-10-20). 이때 RC카 디스플레이 화면(`display.html`)은 미연동 시연으로 표시한다. `reset`(데모 초기화)은 RC카에는 연동을 켠 경우에만 보내고, IVI dispatcher에는 RC카 연결과 상관없이 항상 보낸다(운영자 요청, 2026-11-05). IVI 화면이 처음 상태로 돌아가 수동 `TRIGGER reset`이 필요 없다. 실행 중이 아닌 화면은 dispatcher가 건너뛰고, 전송이 실패해도 초기화는 그대로 진행한다. RC카가 이미 예약한 IVI 알림(`policy` 후 약 20초 안에 도착하는 `offer`)은 웹이 취소할 수 없다. (목표 구조에서는 `deactivate` 중계가 대기 중인 `offer`를 취소한다. 아래 `기능제어의 RC카 중계` 절 참고.)
+- Kill Switch 요청을 IVI dispatcher로 직접 보낼 때 `kill`에 `featureId`(`FEAT-NNNNN`)와 `featureName`(최대 60자)을 함께 실을 수 있다(2026-11-09). 차량 카드가 그 기능 이름으로 안내한다. 구버전 dispatcher는 모르는 필드를 400으로 거절하므로 웹은 `/health`의 `capabilities`에 `kill-feature`가 있을 때만 붙인다. 차량(p1)은 Kill Switch 적용 뒤 정상 주행 중(`safe-default-driving`)에도 `notification`을 다시 받아 다른 Feature의 Kill Switch를 한 번 더 진행한다(dispatcher는 외부 `kill`을 화면 서버의 내부 `notification`으로 바꿔 전달한다).
 - 연동은 **기본으로 꺼져 있다**(Mock, 네트워크 호출 없음). 켜고 주소를 바꾸는 방법은 두 가지이며, 설정한 값은 이 브라우저에 저장되어 다시 열어도 유지된다(데모 초기화로는 지워지지 않는다). 화면 왼쪽 아래의 `RC카 연결됨 · 주소` 배너는 연동을 켜 두는 것만으로는 뜨지 않고, **RC카가 실제로 동작할 때만** 표시된다. 서버가 응답하는 것만으로는 부족하고 `reset` 이벤트가 성공해야 한다. 연동을 켜거나 다시 닿을 때 `reset`을 한 번 보내 확인하고(LED를 모두 끈다), 이후 5초마다 같은 주소에 GET만 보내(이벤트 아님, 3초 안에 응답이 없으면 연결 안 됨) 서버가 살아 있는지 본다. 이벤트를 보낼 때마다 그 결과로 바로 갱신하며, 서버는 응답하나 이벤트가 실패(예: HTTP 502, 처리 중 409)하면 배너를 숨긴다. 이때 진행 중인 LED 동작을 끄지 않도록 `reset`을 자동으로 다시 보내지 않으며, 다음 이벤트가 성공하거나 `RC카 연결 설정`의 `연결 확인`이 성공하면 다시 표시한다. `reset` 확인은 연동을 켤 때와 응답이 없던 서버에 다시 닿을 때만 한 번 보낸다. 성공 응답의 `ack.targets`에서 장치별 ACK 문자열(`response='ACK PRODUCT_ON_FRONT'` 등)을 꺼내 RC카 디스플레이 화면(`display.html`)에 전달하며, 이 메시지 규격은 `src/display/protocol.ts`에 있다. 실제 Jetson은 GET에 404로 응답하며 서버가 응답하면 닿는 것으로 본다. 탭이 숨겨져 있는 동안은 확인을 쉬고 다시 보일 때 바로 확인한다.
   - 상단 사용자 메뉴의 `설정` `RC카 연결 설정`: Wi-Fi 환경이 달라졌을 때 Jetson 터미널에서 `hostname -I`로 IP를 확인해 입력하고 `완료`. `연결 확인`은 `reset`을 한 번 보내 응답을 확인하며, `연동 끄기`도 있다.
   - 주소 끝에 `?rc`(기본 주소) / `?rc=주소:포트` / `?rc=off`.
@@ -122,6 +123,26 @@ RC카 담당자가 전달한 규격이다. 값은 그대로 옮겼다.
 ### RC카 → IVI 배너 (IVI 쪽 구현, 2026-10-14)
 
 IVI 서버(`001_IVI/ivi-app-mock-trigger-3d-2026-10-14`)가 Jetson의 `http://192.168.219.100:8080/ivi/events`(SSE)에 먼저 연결해 이벤트를 받는다. Operation Web이 보낸 `policy`의 LED 동작이 끝나면 IVI 초기 화면에 체험권 배너(`offer`)가, `kill`이 끝나면 주행 화면에 정차 안내(`notification`)가 자동으로 뜬다. Operation Web은 이 과정에 관여하지 않으며 추가 설정이 없다. LED 종료 시점은 Jetson이 펌웨어 동작 길이(13초)로 계산한다. IVI 화면 상태가 맞지 않으면(`offer`는 초기 화면, `notification`은 주행 중일 때만) IVI가 이벤트를 버리고 로그만 남긴다. Jetson 주소가 바뀌면 IVI 실행 전 `IVI_RC_EVENTS_URL`을 설정한다. 연결 상태는 IVI의 `/health`의 `rcLink.connected`로 확인한다.
+
+### 기능제어의 RC카 중계 (목표 구조, 운영자 결정 2026-11-10, 3단계 구현 예정)
+
+기능제어(시나리오 1)는 Unleash 없이 웹이 정한 값을 이벤트에 실어 전달한다. RC카가 연결되면 아래 이벤트가 모두 RC카를 거쳐 IVI로 가고, 연결되지 않으면 웹이 IVI dispatcher로 직접 보낸다.
+A/B Test(시나리오 2)는 이 절과 무관하다(RC카 미사용, Unleash 사용). 위 `RC카 LED 이벤트` 표의 현재 규격(`policy`·`fault`·`kill`·`reset`)은 아직 바뀌지 않았으며, 이 절의 추가 이벤트와 필드는 **RC카 담당자 합의 전**이다.
+
+| 웹이 RC카에 보내는 body | LED | IVI에 도착하는 이벤트와 시점 |
+| --- | --- | --- |
+| `{"event":"policy"}` | O | `offer`. LED 연출이 끝난 뒤 약 20초 |
+| `{"event":"kill","featureId":"FEAT-NNNNN","featureName":"…"}` | O | `notification`(IVI dispatcher에서는 `kill`). 약 20초, 대상 Feature 이름 포함 |
+| `{"event":"deactivate","policyName":"…"}` | X | `deactivate`. 즉시 |
+| `{"event":"feature","featureId":"FEAT-NNNNN","enabled":true}` | X | `feature`. 즉시 |
+
+- 약 20초는 RC카 설정값에서 계산했다(동기 시작 대기 `SYNCHRONIZED_START_LEAD_MS` 7초 + LED 연출 `IVI_LED_DURATION_MS` 13초). 실제 장비로 잰 값이 아니다.
+- RC카 서버가 할 일(제안): `deactivate`·`feature`는 LED 단계(`dispatch.sh`)를 거치지 않고 SSE(`/ivi/events`)의 `ivi` 이벤트로 바로 내보낸다. 처리 중인 LED 이벤트가 있어도 409로 거절하지 않는다. `deactivate`는 대기 중인 `offer`/`notification`을 취소한다. `kill`의 SSE 데이터에는 `featureId`·`featureName`을 함께 싣는다.
+- 허용하는 추가 필드와 형식은 IVI dispatcher와 같다: `featureId`는 `^FEAT-\d{5}$`, `featureName`은 제어문자를 뺀 60자 이하, `policyName`은 120자 이하, `enabled`는 boolean. 이벤트별로 정한 필드 외에는 400이다(지금은 `event` 외 필드를 모두 400으로 거절한다).
+- 중계 이벤트의 응답은 기존 필드에 `relayed: true`와 `ivi: { subscribers }`(그 순간 SSE로 연결된 IVI 수)를 더하는 안이다.
+- IVI가 할 일: RC카 SSE 구독부가 `deactivate`·`feature`와 추가 필드를 받아 dispatcher의 `deactivate`·`feature`·`kill`로 넘긴다. 형식 검증은 dispatcher가 한다.
+- 웹이 할 일: RC카가 `connected`이면 끄기·Feature도 RC카로 보낸다. RC카 호출이 실패하거나 `ivi.subscribers`가 0이면(SSE가 끊긴 동안의 이벤트는 다시 보내 주지 않는다) 같은 이벤트를 IVI dispatcher로 직접 보낸다. Unleash에는 기능제어 Feature Flag를 기록하지 않는다.
+- 데모 초기화(`reset`)는 이 절의 범위가 아니다. 지금처럼 RC카와 IVI dispatcher 양쪽에 보낸다.
 
 ## IVI 이벤트 (A/B Test·RC카 미연동)
 
@@ -164,6 +185,29 @@ A/B Test 화면은 Unleash(로컬 Docker, `unleash/docker-compose.yml`, Unleash 
 - 정책을 활성화하면(등록과 함께 또는 상세의 `정책 활성화`) RC카에는 이벤트를 보내지 않고 IVI dispatcher(`4176`)로 `ab` + ratio를 보낸다. dispatcher가 9대에 A/B를 배정해 동시에 출발시킨다.
 - 차량(IVI)이 Unleash에서 Variant를 받아 화면을 바꾸는 연동(SDK·Frontend API, 클라이언트 토큰)은 이 저장소 범위가 아니며 정하지 않았다.
 
+## IVI 이벤트 (기능제어 Feature)
+
+기능제어의 Feature는 Unleash를 쓰지 않는다. 웹이 정한 값을 `feature` 이벤트에 실어 보내고, IVI dispatcher는 그 값을 p1에 전달하고 기억한다. 정책 전체를 끌 때만 기존 `deactivate`를 보낸다. 웹은 dispatcher `/health`의 `feature-flag` capability를 확인한 뒤에만 이 이벤트를 보내며, 구버전 IVI면 기존 `deactivate`/`offer` 동작으로 폴백한다.
+
+| Feature | IVI 제어 |
+| --- | --- |
+| `FEAT-00022` 전방 안전거리 3단계 | 전방 안전거리 경고 카드·단계 색상 |
+| `FEAT-00023` 급가속 억제 | 없음(상태만 기록) |
+| `FEAT-00024` IC·JC 경로 사전 안내 | 친절한 IC·JC 사전 안내, 일반 안내는 유지 |
+
+```http
+POST http://127.0.0.1:4176/mock/trigger
+Content-Type: application/json
+
+{"event":"feature","featureId":"FEAT-00022","enabled":false}
+```
+
+- `featureId`와 `enabled`는 `feature` 이벤트에서만 허용한다. 대상은 기능제어 화면(p1) 하나이며 화면 상태와 무관하게 받는다. 알 수 없는 `featureId`나 boolean이 아닌 값은 400이다.
+- 응답은 기존 필드에 `featureId`, `enabled`, `applied`, `source`(`push`)를 더한다.
+- dispatcher `/health`는 `capabilities`에 `feature-flag`·`kill-feature`를, `features` 배열(현재 값, `source`가 `default`/`push`)을 제공한다. p1 `/health`는 `features` 객체를 제공한다.
+- Feature 값의 정본은 웹이 보낸 마지막 명령이다. 기본값은 모두 ON이다. p1이 다시 시작되어 모든 Feature가 ON으로 돌아오거나 p1이 응답하지 않아 명령이 실패해도, p1이 돌아오면 dispatcher가 마지막 값으로 맞춘다. 데모 초기화(`reset`)를 받으면 모든 Feature가 기본값(ON)으로 돌아간다.
+- 웹은 정책 Flag를 켜기 전에 선택한 Feature는 켜고 선택하지 않은 Feature는 끄는 `feature` 이벤트를 보낸 뒤 `policy`를 보낸다. Kill Switch 요청 대상이 기능제어 Feature이면 그 Feature도 `feature`로 끈다.
+
 ## ALM 요구사항 연결 (화면만, 2026-10-19)
 
 실제 ALM 연동은 없다. Feature 등록의 Requirement ID 선택 화면을 ALM(Jira 등) 조회처럼 보이게 꾸민 것이며, 요구사항 목록은 웹 코드 안의 시연용 데이터(`src/mocks/requirementFixtures.ts`)다. ALM 서버·API·네트워크 통신은 없고, 연결 결과는 화면 상태에만 남아 새로고침하면 사라진다. 아래 표는 Control Plane 사양서 v0.2 IF-01(요구관리 연계)과 비교한 것이다.
@@ -201,6 +245,10 @@ UI와 Mock 구현에서는 위 결과를 표현하되, 저장 값과 메시지 �
 | 차량 Runtime·RC카 결과 전달 방식 | 합의됨: 위 `RC카 LED 이벤트` 절의 HTTP 응답 `ok` |
 | 연결이 끊겼을 때 현재 상태를 다시 확인하는 방식 | 미정 |
 | 데모 전체 초기화 방식과 실행 주체 | 미정 |
+| RC카 중계 이벤트(`deactivate`·`feature`)와 `kill`의 추가 필드(`featureId`·`featureName`) | 미정(RC카 담당자 확인, 2026-11-10) |
+| 정책을 끌 때 대기 중인 `offer`/`notification` 취소 | 미정(취소하는 안, RC카 담당자 확인) |
+| 정책을 끌 때 LED 처리(예: 정상 상태로 복귀) | 미정 |
+| SSE가 끊긴 동안 중계 이벤트가 사라지는 문제의 대응 | 미정(웹이 `ivi.subscribers` 0이면 직접 전송하는 안) |
 
 ## 규격 확정 후 기록 형식
 
