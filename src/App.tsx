@@ -447,7 +447,8 @@ function App() {
     // 초기화 결과는 다른 창에 자동으로 전파되지 않는다. 창 참조를 잃어 닫지 못한 승인 창이 옛 데이터로 승인하지 않도록 직접 알린다.
     share({ registryItems: resetRegistryItems, liveBom: [], catalogs: initialCatalogs, approvedInDemo: [], requested: resetRequested, notifications: [] })
     go({ name: 'registry-list' })
-    sendSceneEvent('reset', abResetFailed ? '데모를 초기화했습니다. Unleash의 A/B 정책은 지우지 못했습니다(Unleash 연결 확인).' : '데모를 초기화했습니다.')
+    if (abResetFailed) console.warn('[Unleash] A/B 정책을 지우지 못했습니다(Unleash 연결 확인).')
+    sendSceneEvent('reset', '데모를 초기화했습니다.')
   }
 
   useEffect(() => { snapshotRef.current = { registryItems, liveBom, catalogs, approvedInDemo, requested, notifications, updatedAt: lastUpdatedRef.current } }, [registryItems, liveBom, catalogs, approvedInDemo, requested, notifications])
@@ -924,20 +925,18 @@ function App() {
   ) => {
     const ivi = await deliverFeature(featureId, enabled)
 
-    const notes: string[] = []
-    // IVI에 정상 반영되면 별도 문구 없이 기본 안내만 보여준다.
+    // 화면에는 업무 결과(`base`)만 보여 준다. IVI 반영 실패나 구버전 폴백은 문구에 붙이지 않고 콘솔에만 남긴다(운영자 요청, 2026-11-11).
     if (!ivi.ok && ivi.unsupported) {
       if (enabled) {
         sendSceneEvent('policy', base)
-        notes.push('구버전 IVI: 정책 단위로 반영')
       } else {
         const legacy = await sendIviEvent('deactivate', { policyName })
-        notes.push(legacy.ok ? '구버전 IVI: 정책 단위로 반영' : 'IVI 반영 실패')
+        if (!legacy.ok) console.warn(`[IVI] deactivate 이벤트 실패: ${legacy.message}`)
       }
     } else if (!ivi.ok) {
-      notes.push('IVI 반영 실패')
+      console.warn(`[IVI] Feature 반영 실패: ${ivi.message}`)
     }
-    setNotice([base, ...notes].join(' '))
+    setNotice(base)
   }
 
   // 정책 Flag를 켜기 전에 IVI의 Feature 상태를 먼저 맞춘다: 선택한 Feature는 켜고 선택하지 않은 Feature는 끈다.
@@ -1047,24 +1046,14 @@ function App() {
       validFrom: policy.validFrom,
       validTo: policy.validTo,
     }
+    // 화면에는 업무 결과(`base`)만 보여 준다. IVI 배정 결과·실패는 화면 문구에 붙이지 않고 콘솔에만 남긴다(운영자 요청, 2026-11-11).
     void connectAbTest().then((adapter) => sendIviAbRatio({ a, b }, { flag: adapter.kind === 'unleash' ? policy.id : undefined, policy: summary })).then((result) => {
       if (!result.ok) {
         console.warn(`[IVI] A/B 비율 전달 실패: ${result.message}`)
         return
       }
       const assignment = result.assignment
-      if (!assignment) return
-      if (assignment.reason === 'flag-disabled') {
-        setNotice(`${base} 다만 Unleash에서 정책이 꺼져 있어 IVI에서 시작하지 않았습니다.`)
-        return
-      }
-      if (assignment.off) {
-        const why = assignment.reason === 'out-of-period' ? '적용 기간이 아니라' : '대상 그룹이 아니라'
-        setNotice(`${base} IVI는 ${why} 모든 화면이 A(표준)로 시작했습니다.`)
-        return
-      }
-      const method = assignment.source === 'sdk' ? 'Unleash SDK 평가' : assignment.source === 'local' ? 'IVI 자체 평가' : '비율 배정'
-      setNotice(`${base} IVI ${assignment.aCount + assignment.bCount}대 배정: A ${assignment.aCount} · B ${assignment.bCount} (${method})`)
+      if (assignment) console.info(`[IVI] A/B 배정: A ${assignment.aCount} · B ${assignment.bCount} (${assignment.source}${assignment.reason ? `, ${assignment.reason}` : ''})`)
     })
   }
   // 정책을 끄거나 지울 때 IVI 9화면을 끝낸다. Unleash로 동작하면 IVI(dispatcher)가 Flag가 꺼지는 것을 보고 스스로 끝내므로 보내지 않고,
