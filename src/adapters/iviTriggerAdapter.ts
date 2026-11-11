@@ -66,7 +66,7 @@ export const useIviEndpoint = () => useSyncExternalStore(subscribe, () => endpoi
 // 세 이벤트 모두 dispatcher가 기능제어 화면(p1)으로 전달한다.
 // reset: 데모 초기화 때 RC카 연결과 상관없이 항상 보낸다. dispatcher가 실행 중인 모든 화면을 처음 상태로 돌린다
 // (실행 중이 아닌 화면은 건너뛴다).
-export type IviEvent = 'offer' | 'kill' | 'deactivate' | 'reset' | 'ab-prepare'
+export type IviEvent = 'offer' | 'kill' | 'deactivate' | 'reset' | 'ab-prepare' | 'ab-preload' | 'ab-stop'
 export type IviAssignmentScreen = {
   instance: string
   variant: 'A' | 'B'
@@ -74,8 +74,11 @@ export type IviAssignmentScreen = {
   userId?: string
 }
 export type IviAssignment = {
-  source: 'sdk' | 'ratio'
+  // sdk: Unleash가 판단, local: Unleash 없이 IVI가 정책 요약으로 판단, ratio: 비율만 사용
+  source: 'sdk' | 'local' | 'ratio'
   reason?: string
+  // 정책이 적용되지 않아(꺼짐·대상 그룹 아님·기간 밖) 모든 화면이 대조군 A인 경우
+  off?: boolean
   flag?: string
   aCount: number
   bCount: number
@@ -105,7 +108,7 @@ const parseAssignment = (payload: unknown): IviAssignment | undefined => {
   const value = (payload as Record<string, unknown>).assignment
   if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
   const assignment = value as Record<string, unknown>
-  if (assignment.source !== 'sdk' && assignment.source !== 'ratio') return undefined
+  if (assignment.source !== 'sdk' && assignment.source !== 'local' && assignment.source !== 'ratio') return undefined
   if (typeof assignment.aCount !== 'number' || !Number.isInteger(assignment.aCount) || assignment.aCount < 0) return undefined
   if (typeof assignment.bCount !== 'number' || !Number.isInteger(assignment.bCount) || assignment.bCount < 0) return undefined
   if (!Array.isArray(assignment.perScreen)) return undefined
@@ -115,6 +118,7 @@ const parseAssignment = (payload: unknown): IviAssignment | undefined => {
     source: assignment.source,
     ...(typeof assignment.reason === 'string' ? { reason: assignment.reason } : {}),
     ...(typeof assignment.flag === 'string' ? { flag: assignment.flag } : {}),
+    ...(assignment.off === true ? { off: true } : {}),
     aCount: assignment.aCount,
     bCount: assignment.bCount,
     perScreen: perScreen as IviAssignmentScreen[],
@@ -156,13 +160,36 @@ export const sendIviEvent = (event: IviEvent, extra?: { policyName?: string }) =
 // dispatcher가 9대에 A/B를 배정하고 start+view를 동시에 보낸다. `ab-flag` capability를 알리는 dispatcher에는
 // 정책 ID(Unleash Flag 이름)도 보내 dispatcher의 SDK가 실제 Variant를 평가하게 한다. 구버전 dispatcher는 모르는
 // 필드를 400으로 거절하므로 capability가 없으면 비율만 보낸다.
+// `policy`(대상 그룹 조건·적용 기간)는 `ab-policy` capability를 알리는 dispatcher에만 보낸다. dispatcher는 Unleash가 그 정책을
+// 평가하지 못할 때(Unleash 없음·끊김) 이 요약으로 대상 그룹과 적용 기간을 스스로 판단한다. Unleash가 있으면 Unleash가 판단한다.
+export type IviAbPolicy = {
+  conditions: { field: string; operator: string; value: string }[]
+  validFrom: string
+  validTo: string
+}
 export const sendIviAbRatio = async (
   ratio: { a: number; b: number },
-  options?: { flag?: string },
+  options?: { flag?: string; policy?: IviAbPolicy },
 ): Promise<IviResult> => {
   const extra: Record<string, unknown> = { ratio }
   if (options?.flag && await supportsCapability('ab-flag')) extra.flag = options.flag
+  if (options?.policy && await supportsCapability('ab-policy')) extra.policy = options.policy
   return postEvent(endpoint, 'ab', extra, true)
+}
+
+// A/B 정책을 등록할 때 IVI가 9화면을 보이지 않게 미리 띄워 두게 한다(활성화 때 로드 없이 바로 보여 주려는 것). 보이는 화면은 바꾸지 않는다.
+// 이 동작을 아는 dispatcher(`ab-preload` capability)에만 보낸다. 구버전은 건너뛴다(활성화 때 한꺼번에 띄운다).
+export const sendIviAbPreload = async (): Promise<IviResult & { skipped?: boolean }> => {
+  if (!(await supportsCapability('ab-preload'))) return { ok: true, skipped: true }
+  return postEvent(endpoint, 'ab-preload')
+}
+
+// A/B 종료(9화면을 처음 상태로). Unleash로 동작할 때는 dispatcher가 Flag가 꺼지는 것을 보고 스스로 끝내므로(`ab-follow`) 보내지 않는다.
+// 보내는 경우: Unleash 없이 동작할 때, 또는 Flag를 따라가지 못하는 구버전 dispatcher. `ab-stop`을 모르는 구버전은 건너뛴다.
+export const sendIviAbStop = async (options?: { unleash?: boolean }): Promise<IviResult & { skipped?: boolean }> => {
+  if (options?.unleash && await supportsCapability('ab-follow')) return { ok: true, skipped: true }
+  if (!(await supportsCapability('ab-stop'))) return { ok: true, skipped: true }
+  return postEvent(endpoint, 'ab-stop')
 }
 
 const healthEndpoint = (triggerUrl: string): string | null => {

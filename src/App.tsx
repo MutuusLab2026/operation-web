@@ -51,7 +51,8 @@ import { FEATURE_USER, PERSONA_BY_ROLE, PRODUCT_USER } from './mocks/userFixture
 
 import { AbTestDetailPage, AbTestListPage, AbTestRegisterPage, type AbFeatureOption } from './pages/AbTestPages'
 import { resetAbPolicies } from './adapters/abTestAdapter'
-import { sendIviEvent, sendIviAbRatio, sendIviFeature, sendIviKillNotice, type IviFeatureResult } from './adapters/iviTriggerAdapter'
+import { sendIviEvent, sendIviAbPreload, sendIviAbRatio, sendIviAbStop, sendIviFeature, sendIviKillNotice, type IviFeatureResult } from './adapters/iviTriggerAdapter'
+import { connectAbTest } from './adapters/abTestAdapter'
 import { FEATURE_CONTROL, isFeatureControlId, type FeatureControlId } from './domain/featureControl'
 import { abDisplayId, type AbPolicy } from './domain/abTest'
 import type { DisplayEvent } from './display/protocol'
@@ -1027,7 +1028,6 @@ function App() {
   const abFeatureById = new Map<string, AbFeatureOption>(registryItems.map((item) => [item.featureId, { id: item.featureId, name: item.name }]))
   if (!abFeatureById.has(DEMO_FEATURE_ID)) abFeatureById.set(DEMO_FEATURE_ID, { id: DEMO_FEATURE_ID, name: DEMO_FEATURE_NAME })
   const abFeatures: AbFeatureOption[] = [...abFeatureById.values()].sort((left, right) => left.id.localeCompare(right.id))
-    .sort((left, right) => left.id.localeCompare(right.id))
   const featureName = (id: string) => abFeatures.find((feature) => feature.id === id)?.name ?? id
   // A/B 정책 활성화: RC카에는 이벤트를 보내지 않고 IVI dispatcher(4176)로
   // 대상군 배분 비율을 보낸다. dispatcher가 9대에 A/B를 배정하고 동시에 출발시킨다.
@@ -1039,24 +1039,61 @@ function App() {
     const total = rawA + rawB
     const a = total > 0 ? Math.round((rawA / total) * 100) : 50
     const b = 100 - a
-    void sendIviAbRatio({ a, b }, { flag: policy.id }).then((result) => {
+    // Unleash로 동작하면 Flag 이름(policy.id)을 함께 보내 IVI의 SDK가 켜짐·대상 그룹·기간·Variant를 판단한다. Unleash 없이 동작하면
+    // (Mock) Flag는 보내지 않고, IVI가 정책 요약(대상 그룹 조건·적용 기간)과 비율로 스스로 판단한다. 요약은 두 경우 모두 보낸다
+    // (Unleash가 있어도 IVI의 SDK가 못 쓰는 상태면 이 요약으로 판단한다).
+    const summary = {
+      conditions: policy.conditions.map((condition) => ({ field: condition.field, operator: condition.operator, value: condition.value })),
+      validFrom: policy.validFrom,
+      validTo: policy.validTo,
+    }
+    void connectAbTest().then((adapter) => sendIviAbRatio({ a, b }, { flag: adapter.kind === 'unleash' ? policy.id : undefined, policy: summary })).then((result) => {
       if (!result.ok) {
         console.warn(`[IVI] A/B 비율 전달 실패: ${result.message}`)
         return
       }
-      if (!result.assignment) return
-      const method = result.assignment.source === 'sdk' ? 'Unleash SDK 평가' : '비율 배정'
-      setNotice(`${base} IVI ${result.assignment.aCount + result.assignment.bCount}대 배정: A ${result.assignment.aCount} · B ${result.assignment.bCount} (${method})`)
+      const assignment = result.assignment
+      if (!assignment) return
+      if (assignment.reason === 'flag-disabled') {
+        setNotice(`${base} 다만 Unleash에서 정책이 꺼져 있어 IVI에서 시작하지 않았습니다.`)
+        return
+      }
+      if (assignment.off) {
+        const why = assignment.reason === 'out-of-period' ? '적용 기간이 아니라' : '대상 그룹이 아니라'
+        setNotice(`${base} IVI는 ${why} 모든 화면이 A(표준)로 시작했습니다.`)
+        return
+      }
+      const method = assignment.source === 'sdk' ? 'Unleash SDK 평가' : assignment.source === 'local' ? 'IVI 자체 평가' : '비율 배정'
+      setNotice(`${base} IVI ${assignment.aCount + assignment.bCount}대 배정: A ${assignment.aCount} · B ${assignment.bCount} (${method})`)
+    })
+  }
+  // 정책을 끄거나 지울 때 IVI 9화면을 끝낸다. Unleash로 동작하면 IVI(dispatcher)가 Flag가 꺼지는 것을 보고 스스로 끝내므로 보내지 않고,
+  // Unleash 없이 동작할 때만 직접 알린다(구버전 dispatcher는 Flag를 따라가지 못해 이때도 보낸다).
+  const abEnded = (policy: AbPolicy) => {
+    if (!policy.enabled) return
+    void connectAbTest().then((adapter) => sendIviAbStop({ unleash: adapter.kind === 'unleash' })).then((result) => {
+      if (!result.ok) console.warn(`[IVI] A/B 종료 전달 실패: ${result.message}`)
     })
   }
   const abCreated = (policy: AbPolicy) => {
-    // 등록만으로는 IVI에 아무것도 보내지 않는다. 9화면 전환과 주행 시작은 정책 활성화의 `ab` 한 번으로 한다(2026-11-11).
+    // 등록하면 IVI가 9화면을 보이지 않게 미리 띄워 둔다(보이는 화면은 그대로). 9화면 전환과 주행 시작은 정책 활성화의 `ab`로 한다(2026-11-11).
+    void sendIviAbPreload().then((result) => {
+      if (!result.ok) console.warn(`[IVI] A/B 화면 미리 준비 실패: ${result.message}`)
+    })
     go({ name: 'ab-detail', id: policy.id }, `${policy.name} 정책이 ${abDisplayId(policy.id)}로 등록되었습니다. 정책 활성화로 적용을 시작하세요.`)
   }
-  const abDeleted = (policy: AbPolicy) => go({ name: 'ab-list' }, `${policy.name} (${abDisplayId(policy.id)}) 정책을 삭제했습니다.`)
+  const abDeleted = (policy: AbPolicy) => {
+    abEnded(policy)
+    go({ name: 'ab-list' }, `${policy.name} (${abDisplayId(policy.id)}) 정책을 삭제했습니다.`)
+  }
   const abToggled = (policy: AbPolicy) => {
-    if (policy.enabled) abActivated(`${policy.name} 정책이 활성화되었습니다.`, policy)
-    else setNotice(`${policy.name} 정책을 비활성화했습니다.`)
+    if (policy.enabled) {
+      abActivated(`${policy.name} 정책이 활성화되었습니다.`, policy)
+      return
+    }
+    // 방금 껐으므로 policy.enabled는 false다. IVI에 끝낼 것이 있는지는 abEnded가 보는 값(켜져 있던 정책)이어야 해서 켜져 있던 것으로 넘긴다.
+    abEnded({ ...policy, enabled: true })
+    setNotice(`${policy.name} 정책을 비활성화했습니다.`)
   }
 
   // 여러 화면의 Feature ID·Baseline ID에서 Feature BOM 상세로 이동한다.
