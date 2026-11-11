@@ -1023,7 +1023,10 @@ function App() {
   }
 
   // A/B Test: 대상 Feature 선택 목록(Registry의 Feature), 정책 활성화 시 RC카 LED와 디스플레이에 A/B 정책 수신을 알린다.
-  const abFeatures: AbFeatureOption[] = [...new Map(registryItems.map((item) => [item.featureId, { id: item.featureId, name: item.name }])).values()]
+  // 시연 Feature(FEAT-00022)는 Registry에 등록하기 전에도 A/B 대상으로 고를 수 있게 넣는다(등록하면 같은 ID의 Registry 값이 쓰인다).
+  const abFeatureById = new Map<string, AbFeatureOption>(registryItems.map((item) => [item.featureId, { id: item.featureId, name: item.name }]))
+  if (!abFeatureById.has(DEMO_FEATURE_ID)) abFeatureById.set(DEMO_FEATURE_ID, { id: DEMO_FEATURE_ID, name: DEMO_FEATURE_NAME })
+  const abFeatures: AbFeatureOption[] = [...abFeatureById.values()].sort((left, right) => left.id.localeCompare(right.id))
     .sort((left, right) => left.id.localeCompare(right.id))
   const featureName = (id: string) => abFeatures.find((feature) => feature.id === id)?.name ?? id
   // A/B 정책 활성화: RC카에는 이벤트를 보내지 않고 IVI dispatcher(4176)로
@@ -1047,9 +1050,7 @@ function App() {
     })
   }
   const abCreated = (policy: AbPolicy) => {
-    void sendIviEvent('ab-prepare').then((result) => {
-      if (!result.ok) console.warn('[IVI] A/B preparation failed: ' + result.message)
-    })
+    // 등록만으로는 IVI에 아무것도 보내지 않는다. 9화면 전환과 주행 시작은 정책 활성화의 `ab` 한 번으로 한다(2026-11-11).
     go({ name: 'ab-detail', id: policy.id }, `${policy.name} 정책이 ${abDisplayId(policy.id)}로 등록되었습니다. 정책 활성화로 적용을 시작하세요.`)
   }
   const abDeleted = (policy: AbPolicy) => go({ name: 'ab-list' }, `${policy.name} (${abDisplayId(policy.id)}) 정책을 삭제했습니다.`)

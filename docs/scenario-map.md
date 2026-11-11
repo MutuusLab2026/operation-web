@@ -294,7 +294,7 @@ Operation Web의 A/B Test 메뉴는 우리 화면(목록·등록·상세)으로 
 - 실제 팀 마스터 원천 (현재는 v0.82 Owner 값으로 만든 임시 목록)
 - 실제 상품 Tag 원천과 신규 Tag 등록·관리 방식. 등록 화면에는 Tag 입력이 없고(시나리오 v0.81 입력 항목에 없음), 신규 상품의 Tag는 구성 Feature의 Tag를 중복 없이 모아 넣는다(운영자 요청, 2026-10-19). 데이터셋에서는 상품 Tag(예: CAT-00019 `care, safety, highway`)와 Feature Tag(예: FEAT-00022 `adas, distance-control`)가 별개 값이라, 시연 상품의 Tag는 데이터셋 값과 다르다
 - A/B Test 후보 Feature, A·B 차이와 KPI 값
-- A/B 대상 Feature: 시나리오 v0.8 Scene 1 Step 2는 `전방 안전거리 3단계`, Scene 2는 내비게이션 안내(차선 변경·우회전) 비교라 서로 다름. 등록 화면은 Step 2의 `FEAT-00022`를 기본값으로 두되, 시연 중 Registry에 등록하기 전에는 목록에 없어 직접 선택해야 한다
+- A/B 대상 Feature: 시나리오 v0.8 Scene 1 Step 2는 `전방 안전거리 3단계`, Scene 2는 내비게이션 안내(차선 변경·우회전) 비교라 서로 다름. 등록 화면의 대상 Feature 목록에는 시연 Feature `FEAT-00022 전방 안전거리 3단계`가 시연 중 Registry에 등록하기 전에도 들어 있어 고를 수 있다(운영자 요청, 2026-11-11). 등록하면 Registry의 실제 이름·값을 따르고 목록에 중복으로 생기지 않는다
 - A/B SDK 연동(운영자 결정, 2026-11-06): 웹에는 SDK를 넣지 않고 IVI dispatcher 한 곳에서만 Unleash Node SDK를 선택적으로 사용한다. 웹은 `/health`의 `ab-flag` capability가 있을 때만 정책 ID를 `flag`로 보내고 응답 `assignment`를 안내 문구에 표시한다. SDK off·미준비·Flag 없음·Segment 불일치·Variant/stickiness 문제·평가 오류면 기존 ratio로 폴백하므로 구버전 IVI와 SDK 없는 시연도 그대로 동작한다. SDK 모드에서도 A/B 대수를 맞추기 위해 화면별 `ivi-<화면ID>-<시드번호>`를 탐색하는데, 이는 시연용 결정화 장치이며 운영에서는 실제 차량 사용자 ID 분포로 대체해야 한다.
 - A/B 정책을 켜거나 다시 켠 직후 곧바로 `정책 활성화`를 눌러도 IVI가 Unleash SDK 반영을 기다린 뒤 평가한다(2026-11-10). SDK가 Unleash를 약 2초마다 읽어서, 이전에는 방금 켠 Flag를 못 찾아 `flag-missing`으로 비율 배정(`(비율 배정)`)이 되던 문제를 IVI 평가기가 `IVI_UNLEASH_FLAG_WAIT_MS`(기본 2.5초)까지 기다리는 방식으로 고쳤다. Flag가 정말 없거나 꺼져 있을 때만 폴백이 그만큼 늦어진다. 실제 Unleash와 웹 화면으로 `정책 비활성화` 직후 `정책 활성화`를 눌러 `(Unleash SDK 평가)`가 나오는 것을 확인했다(약 1.2초).
 - A/B 대상군: 시나리오 v0.81로 정리됨. A = 표준 대조군(2D 내비게이션), B = 비기너 맞춤형 실험군(3D 내비게이션), 순수 대조군은 시연 제외. 기존 v0.8 기준 등록 정책(A = 순수 대조군)은 Unleash에 남아 있으면 그대로 보이므로 데모 초기화로 지운다
@@ -332,7 +332,7 @@ Operation Web의 A/B Test 메뉴는 우리 화면(목록·등록·상세)으로 
 
 ## IVI 자동 흐름 전달 보완 2026-11-09
 
-- A/B 정책 등록이 성공했을 때만 IVI dispatcher에 `ab-prepare`를 보내 9화면을 초기 상태로 준비한다. 등록 화면 진입·입력 중에는 보내지 않으며, 주행은 기존 `정책 활성화`의 `ab`와 배분 비율 전달로 시작한다.
+- A/B 정책을 등록해도 IVI에는 아무것도 보내지 않는다(운영자 요청 2026-11-11, 이전에는 등록 때 `ab-prepare`로 9화면을 초기 상태로 준비했다). 9화면 모드로 바뀌는 것과 주행 시작은 `정책 활성화`의 `ab`와 배분 비율 전달 한 번으로 한다. 등록만으로 IVI의 다른 화면(시나리오 1 등)이 바뀌거나 주행 중이던 9화면이 초기화되지 않게 하려는 것이다. dispatcher의 `ab-prepare` 명령은 남아 있지만(수동 시험용) 웹은 보내지 않는다.
 - RC카 미연결 시 Web의 Kill Switch 직접 전달 이벤트는 `notification` 대신 `kill`이다. RC카 자체 HTTP·SSE 계약과 나머지 정책·상태 처리에는 이번 Web 수정에서 변경이 없다.
 
 ## 시나리오별 전달 구조와 Unleash 사용 범위 2026-11-10
@@ -367,7 +367,7 @@ Operation Web의 A/B Test 메뉴는 우리 화면(목록·등록·상세)으로 
 
 ### 시나리오 2: A/B Test
 
-RC카를 쓰지 않는다. 웹이 `ab-prepare`(정책 등록 시)와 `ab`(비율과 정책 `flag`, 활성화 시)를 IVI dispatcher로 직접 보내고, dispatcher의 Unleash SDK가 화면별 Variant를 평가한다. 기존 결정(2026-11-06)과 같다.
+RC카를 쓰지 않는다. 웹이 `ab`(비율과 정책 `flag`, 활성화 시)를 IVI dispatcher로 직접 보내고(정책 등록 때는 보내지 않는다, 2026-11-11), dispatcher의 Unleash SDK가 화면별 Variant를 평가한다. 기존 결정(2026-11-06)과 같다.
 
 ### 구현 단계
 
