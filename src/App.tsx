@@ -25,7 +25,7 @@ import { CATALOG_OWNER, DEMO_CATALOG_ID, createEmptyCatalog, initialCatalogs } f
 import { createInitialKillSwitchState } from './mocks/killSwitchFixtures'
 import { nowMs, nowText, todayText, toDotDate } from './domain/demoClock'
 import { POLICY_APPROVER, createInitialPolicies } from './mocks/policyFixtures'
-import { DEMO_BASELINE_ID, DEMO_FEATURE_ID, DEMO_FEATURE_NAME, REGISTRY_APPROVER, createInitialRegistryItems, datasetFeatureIds, initialFeatureIds, registryScopeById } from './mocks/registryFixtures'
+import { DEMO_BASELINE_ID, DEMO_FEATURE_DESCRIPTION, DEMO_FEATURE_ID, DEMO_FEATURE_NAME, REGISTRY_APPROVER, createInitialRegistryItems, datasetFeatureIds, initialFeatureIds, registryScopeById } from './mocks/registryFixtures'
 import { BomDetailPage, BomListPage } from './pages/BomPages'
 import { CatalogApprovalView, CatalogWorkspacePage } from './pages/CatalogPages'
 import { CatalogLifecycleHistoryPage } from './components/CatalogLifecycleHistory'
@@ -877,13 +877,13 @@ function App() {
     setNotice(`${target.name}(${target.id}) 상품 구성 승인을 완료했습니다. Lifecycle이 PROPOSED에서 APPROVED로 바뀌었습니다.`)
   }
   // Kill Switch 화면의 Feature 정보: 시연 중 등록한 Feature는 Registry의 현재 값(Baseline 미발급이면 비움), 나머지는 데이터셋 BOM.
-  // 시연 Feature를 등록하기 전에는 이름만 시나리오 값으로 보여 준다.
+  // 시연 Feature를 등록하기 전에는 시나리오 값(이름·설명·Version·Owner·Tag·ASIL·적용 범위)을 기본값으로 보여 준다(BOM ID는 상세 화면이 BOM-00028을 기본값으로 보인다).
   const killFeatureOf = (featureId: string): BomItem | undefined => {
     const registered = demoFeatureOf(featureId)
     if (registered) return { ...toBomItem(registered), baselineId: isBomId(registered.baselineId) ? registered.baselineId : '' }
     const fromBom = allBom.find((entry) => entry.featureId === featureId)
     if (fromBom || featureId !== DEMO_FEATURE_ID) return fromBom
-    return { baselineId: '', featureId, featureName: DEMO_FEATURE_NAME, featureDescription: '', version: '', lifecycle: '', owner: '', tags: [], asil: '', upgVc: '', country: '', vehicleModel: '', trim: '', functions: [], controlPoints: [], relations: [] }
+    return { baselineId: '', featureId, featureName: DEMO_FEATURE_NAME, featureDescription: DEMO_FEATURE_DESCRIPTION, version: '1.0.0', lifecycle: '', owner: FEATURE_USER.team, tags: ['adas', 'distance-control'], asil: 'B', upgVc: '', country: 'KR', vehicleModel: 'NX4 PE', trim: 'Premium', functions: [], controlPoints: [], relations: [] }
   }
 
   // 구성 Feature의 현재 Lifecycle: 시연 중 등록·승인한 Feature는 Registry 값을 따른다.
