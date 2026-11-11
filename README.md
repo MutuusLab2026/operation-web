@@ -80,7 +80,7 @@ Windows PowerShell에서 실행 정책 때문에 `npm.ps1`이 차단되면 `npm.
 
 ## RC카 연동
 
-RC카(Jetson)의 LED 이벤트 연동은 기본으로 꺼져 있다. 상단 사용자 메뉴의 `설정`의 `RC카 연결 설정`에서 Jetson IP를 입력해 켜거나 바꾼다(Wi-Fi 환경이 달라졌을 때의 안내가 팝업에 있다). 주소 끝에 `?rc`(기본 주소) 또는 `?rc=주소:포트`(예: `?rc=192.168.0.10:8080`)를 붙여 열어도 켜지고, `?rc=off`로 끈다. 설정은 이 브라우저에 저장된다. 화면 왼쪽 아래의 `RC카 연결됨` 배너는 RC카가 실제로 동작할 때만 보인다. 연동을 켜거나 다시 닿을 때 `reset`으로 끝까지 동작하는지 확인하며, 서버가 응답해도 이벤트가 실패(예: HTTP 502)하면 보이지 않는다(서버 응답은 5초마다 확인). 켜면 정책 Flag(또는 Feature별 Flag)를 켤 때 `policy`, Kill Switch 승인 요청 확인은 `kill`, 데모 초기화는 `reset`을 보낸다. 규격과 연결 내용은 [`docs/integration-contract.md`](docs/integration-contract.md)의 `RC카 LED 이벤트` 절에 있다. 브라우저가 호출하므로 Web UI를 `http://`로 열고 RC카와 같은 네트워크에 있어야 한다.
+RC카(Jetson)의 LED 이벤트 연동은 기본으로 꺼져 있다. 상단 사용자 메뉴의 `설정`의 `RC카 연결 설정`에서 Jetson IP를 입력해 켜거나 바꾼다(Wi-Fi 환경이 달라졌을 때의 안내가 팝업에 있다). 주소 끝에 `?rc`(기본 주소) 또는 `?rc=주소:포트`(예: `?rc=192.168.0.10:8080`)를 붙여 열어도 켜지고, `?rc=off`로 끈다. 설정은 이 브라우저에 저장된다. RC카가 실제로 동작할 때만 `connected`로 본다(예전에 화면 왼쪽 아래에 보이던 `RC카 연결됨` 배지는 2026-11-11에 없앴다. 상태는 `RC카 연결 설정`의 `연결 확인`에서 본다). 연동을 켜거나 다시 닿을 때 `reset`으로 끝까지 동작하는지 확인하며, 서버가 응답해도 이벤트가 실패(예: HTTP 502)하면 `connected`가 아니다(서버 응답은 5초마다 확인). 켜면 정책 Flag(또는 Feature별 Flag)를 켤 때 `policy`, Kill Switch 승인 요청 확인은 `kill`, 데모 초기화는 `reset`을 보낸다. 규격과 연결 내용은 [`docs/integration-contract.md`](docs/integration-contract.md)의 `RC카 LED 이벤트` 절에 있다. 브라우저가 호출하므로 Web UI를 `http://`로 열고 RC카와 같은 네트워크에 있어야 한다.
 
 ### 기능제어의 RC카 중계 (2026-11-10)
 

@@ -266,7 +266,6 @@
 .fp-detail-box .fp-card { background: #fafafb; border-color: transparent; }
 
 /* RC카 연동이 켜져 있을 때 화면 구석에 작게 표시 */
-.rc-badge { position: fixed; left: 12px; bottom: 10px; z-index: 900; padding: 3px 10px; border-radius: 12px; background: #eaf8f0; border: 1px solid #bfe5cf; color: #168553; font-size: 12px; font-weight: 600; }
 
 /* RC카 연결 설정 팝업 */
 .rc-set { font-size: 14px; color: #3a4558; line-height: 1.6; }

@@ -354,7 +354,7 @@ function App() {
   // 기능제어 이벤트(정책 Flag 끄기, Feature별 켜기·끄기)를 IVI에 전달한다.
   // RC카가 연결되어 있으면(`connected`) RC카가 LED 없이 바로 IVI로 중계한다. RC카 호출이 실패했거나 RC카에 IVI가 연결돼 있지 않으면
   // (`iviSubscribers`가 0) 지금까지처럼 IVI dispatcher(4176)로 직접 보낸다. RC카가 연결되지 않았으면 처음부터 직접 보낸다.
-  // 중계 이벤트의 실패는 RC카 연결 상태(왼쪽 아래 배지)에 반영하지 않는다. 아직 이 이벤트를 모르는 RC카 서버의 거절일 수 있다.
+  // 중계 이벤트의 실패는 RC카 연결 상태(`rcLink`)에 반영하지 않는다. 아직 이 이벤트를 모르는 RC카 서버의 거절일 수 있다.
   const rcRelayReady = () => rc.enabled && rcLinkNow() === 'connected'
   const deliverFeature = async (featureId: string, enabled: boolean): Promise<IviFeatureResult> => {
     if (rcRelayReady()) {
@@ -379,7 +379,7 @@ function App() {
   }
 
   // 화면 동작 결과를 RC카 LED에 전달한다. RC카 연결이 connected가 아니면 정책·Kill Switch는 IVI dispatcher(4176)로 직접 보낸다.
-  // 실패해도 화면 시연은 계속하고, 안내(toast)에는 업무 결과(`base`)만 보여 준다(연결 상태는 왼쪽 아래 배지와 RC카 연결 설정에서 확인).
+  // 실패해도 화면 시연은 계속하고, 안내(toast)에는 업무 결과(`base`)만 보여 준다(연결 상태는 RC카 연결 설정의 `연결 확인`에서 확인).
   // displayEvent: 디스플레이 화면에 보여 줄 이벤트(기본은 RC카 이벤트와 같음)
   // killTarget: Kill Switch 대상 Feature(차량 카드가 그 기능 이름으로 안내한다)
   const sendSceneEvent = (event: RcCarEvent, base: string, displayEvent?: DisplayEvent, killTarget?: { featureId: string; featureName?: string }) => {
@@ -1359,7 +1359,6 @@ function App() {
       />
       <BomNavProvider value={bomNav}>{renderPage()}</BomNavProvider>
       {/* 연동을 켜 두었어도 RC카가 실제로 동작할 때만 표시한다(마지막 이벤트 결과와 5초마다 서버 응답 확인). */}
-      {rcLink === 'connected' && <div className="rc-badge" title="RC카에 연결되어 있습니다. 사용자 메뉴의 RC카 연결 설정에서 바꿀 수 있습니다.">RC카 연결됨 · {rc.endpoint.replace(/^https?:\/\//, '').replace(/\/event$/, '')}</div>}
       {rcSettingsOpen && <RcCarSettingsModal onClose={() => setRcSettingsOpen(false)} />}
       {/* 마스터 계정에서만: Registry·Topology 기준정보 변경과 데이터셋 속성 수정 요청(DA)을 위한 메타시스템 메뉴. */}
       {role === 'master' && <MasterFloatingMenu />}
