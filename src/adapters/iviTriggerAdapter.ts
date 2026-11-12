@@ -59,7 +59,7 @@ export const setIviEndpoint = (next: string) => {
 export const useIviEndpoint = () => useSyncExternalStore(subscribe, () => endpoint)
 
 // offer·kill: RC카가 연결된 상태가 아닐 때 정책 Flag 활성화·Kill Switch 요청을 IVI에 직접 보낼 때.
-// deactivate: 배포완료 정책(또는 그 Feature Flag)을 끌 때. RC카 연결과 상관없이 항상 IVI로 보내며,
+// deactivate: 배포완료 정책(또는 그 Feature Flag)을 끌 때. RC카가 connected이면 RC카가 중계하고(App.tsx deliverDeactivate), 이 함수는 RC카 미연결·중계 실패 때 IVI로 직접 보내며,
 // 끈 정책의 이름(`policyName`)을 기록용으로 함께 싣는다(IVI `/health`, 화면 문구에는 쓰지 않음).
 // IVI는 전체 화면 중앙에 "Beginner Care Pass가 해제되었습니다" 배너를 띄우고, 확인(또는 reset)으로만 닫혀
 // 초기 화면으로 간다.
