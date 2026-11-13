@@ -5,7 +5,7 @@ import { demoAdapter } from './adapters/demoAdapter'
 import { rcLinkNow, reportRcResult, useRcCar, useRcLink } from './adapters/rcCarAdapter'
 import { announceRcFinish, announceRcIdle, announceRcStart } from './adapters/rcDisplayChannel'
 import RcCarSettingsModal from './components/RcCarSettingsModal'
-import type { RcCarEvent } from './adapters/types'
+import type { RcCarEvent, RcCarExtras } from './adapters/types'
 import { DEFAULT_BOM_LIST_FILTERS, getNextBaselineId, isBomId, type BomItem, type BomListFilters } from './domain/bom'
 import {
   NEW_CATALOG_LIFECYCLE,
@@ -177,7 +177,7 @@ function App() {
   // 마스터 계정을 해제하면 돌아갈 직전 역할.
   const [roleBeforeMaster, setRoleBeforeMaster] = useState<RoleKey>('feature')
   const rc = useRcCar()
-  const rcLink = useRcLink()
+  useRcLink() // 연결 상태가 바뀌면 다시 그리도록 구독한다(값은 `rcLinkNow()`로 읽는다)
   const [rcSettingsOpen, setRcSettingsOpen] = useState(false)
   const [notice, setNotice] = useState('')
   const [registryItems, setRegistryItems] = useState<RegistryItem[]>(createInitialRegistryItems)
@@ -290,6 +290,13 @@ function App() {
       : policy
   }
 
+  // RC카 Dashboard의 유효기간용: 정책 화면에 보이는 값(대상 상품이 등록되면 그 상품의 값, 아니면 기본값)을 `policy` 이벤트에 실어 보낸다.
+  const validityOfPolicy = (policy?: Policy): RcCarExtras | undefined => {
+    if (!policy) return undefined
+    const { validFrom, validTo } = withCatalogValues(policy)
+    return { ...(validFrom ? { validFrom } : {}), ...(validTo ? { validTo } : {}) }
+  }
+
   const go = (next: Route, message = '') => {
     const path = toPath(next)
     if (window.location.pathname !== path) window.history.pushState(null, '', path)
@@ -383,7 +390,8 @@ function App() {
   // 실패해도 화면 시연은 계속하고, 안내(toast)에는 업무 결과(`base`)만 보여 준다(연결 상태는 RC카 연결 설정의 `연결 확인`에서 확인).
   // displayEvent: 디스플레이 화면에 보여 줄 이벤트(기본은 RC카 이벤트와 같음)
   // killTarget: Kill Switch 대상 Feature(차량 카드가 그 기능 이름으로 안내한다)
-  const sendSceneEvent = (event: RcCarEvent, base: string, displayEvent?: DisplayEvent, killTarget?: { featureId: string; featureName?: string }) => {
+  // policyValidity: 정책의 유효기간(`policy` 이벤트에 실어 RC카 Dashboard가 그대로 보인다. 옛 RC카 서버면 필드 없이 다시 보낸다)
+  const sendSceneEvent = (event: RcCarEvent, base: string, displayEvent?: DisplayEvent, killTarget?: { featureId: string; featureName?: string }, policyValidity?: RcCarExtras) => {
     // display.html이 열려 있으면 진행 상황을 알린다. (policy·kill·A/B만 화면이 있고, reset은 대기 화면으로 돌린다)
     const shown = displayEvent ?? (event === 'policy' || event === 'kill' ? event : null)
     // RC카 연결이 connected일 때만 RC카로 보낸다. 그 밖(꺼짐·확인 중·이벤트 실패·연결 안 됨)에는
@@ -401,7 +409,9 @@ function App() {
     if (event === 'policy' || event === 'kill') {
       if (viaRcCar) {
         // Kill Switch는 대상 Feature를 함께 실어 RC카가 LED 연출 뒤 IVI 알림에 담게 한다(옛 RC카 서버면 필드 없이 다시 보낸다).
-        const extras = event === 'kill' && killTarget ? { featureId: killTarget.featureId, ...(killTarget.featureName ? { featureName: killTarget.featureName } : {}) } : undefined
+        const extras: RcCarExtras | undefined = event === 'kill' && killTarget
+          ? { featureId: killTarget.featureId, ...(killTarget.featureName ? { featureName: killTarget.featureName } : {}) }
+          : event === 'policy' ? policyValidity : undefined
         void rc.send(event, extras).then((result) => {
           reportRcResult(result.ok, result.ok || result.reachable)
           if (displayId !== null) announceRcFinish(displayId, result)
@@ -922,13 +932,14 @@ function App() {
     featureId: FeatureControlId,
     enabled: boolean,
     base: string,
+    policyValidity?: RcCarExtras,
   ) => {
     const ivi = await deliverFeature(featureId, enabled)
 
     // 화면에는 업무 결과(`base`)만 보여 준다. IVI 반영 실패나 구버전 폴백은 문구에 붙이지 않고 콘솔에만 남긴다(운영자 요청, 2026-11-11).
     if (!ivi.ok && ivi.unsupported) {
       if (enabled) {
-        sendSceneEvent('policy', base)
+        sendSceneEvent('policy', base, undefined, undefined, policyValidity)
       } else {
         const legacy = await sendIviEvent('deactivate', { policyName })
         if (!legacy.ok) console.warn(`[IVI] deactivate 이벤트 실패: ${legacy.message}`)
@@ -958,7 +969,8 @@ function App() {
     setPolicies((current) => current.map((entry) => (entry.id === id ? { ...entry, enabled } : entry)))
     if (enabled) {
       const base = `${target?.name ?? id} 정책 Flag를 활성화했습니다.`
-      void syncPolicyFeatures(selectedIds).then(() => sendSceneEvent('policy', base))
+      const validity = validityOfPolicy(target)
+      void syncPolicyFeatures(selectedIds).then(() => sendSceneEvent('policy', base, undefined, undefined, validity))
     }
     else {
       setNotice(`${target?.name ?? id} 정책 Flag를 비활성화했습니다.`)
@@ -991,11 +1003,11 @@ function App() {
     const base = `${featureName ?? featureId} Flag를 ${enabled ? '활성화' : '비활성화'}했습니다.`
     setNotice(base)
     if (target?.enabled && isFeatureControlId(featureId)) {
-      void applyFeatureControl(target.name, featureId, enabled, base)
+      void applyFeatureControl(target.name, featureId, enabled, base, validityOfPolicy(target))
       return
     }
     // 정책이 꺼져 있거나 매핑에 없는 Feature는 기존 정책 단위 동작을 유지한다.
-    if (enabled) sendSceneEvent('policy', base)
+    if (enabled) sendSceneEvent('policy', base, undefined, undefined, validityOfPolicy(target))
     else {
       sendIviDeactivate(target?.name)
     }

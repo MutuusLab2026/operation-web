@@ -133,14 +133,15 @@ A/B Test(시나리오 2)는 이 절과 무관하다(RC카 미사용, Unleash 사
 
 | 웹이 RC카에 보내는 body | LED | IVI에 도착하는 이벤트와 시점 |
 | --- | --- | --- |
-| `{"event":"policy"}` | O | `offer`. LED 연출이 끝난 뒤 약 20초 |
+| `{"event":"policy","validFrom":"YYYY-MM-DD","validTo":"YYYY-MM-DD"}` (두 필드는 선택) | O | `offer`. LED 연출이 끝난 뒤 약 20초. 두 필드는 IVI로 가지 않고 Dashboard에만 전달 |
 | `{"event":"kill","featureId":"FEAT-NNNNN","featureName":"…"}` | O | `notification`(IVI dispatcher에서는 `kill`). 약 20초, 대상 Feature 이름 포함 |
 | `{"event":"deactivate","policyName":"…"}` | 소등(`RESET`) | `deactivate`. 즉시(LED 소등은 약 7초) |
 | `{"event":"feature","featureId":"FEAT-NNNNN","enabled":true}` | X | `feature`. 즉시 |
 
 - 약 20초는 RC카 설정값에서 계산했다(동기 시작 대기 `SYNCHRONIZED_START_LEAD_MS` 7초 + LED 연출 `IVI_LED_DURATION_MS` 13초). 2026-11-12 실제 Jetson 로그에서 `policy`·`kill` 요청 약 20초 뒤 IVI 알림(`offer`·`notification`) 발행을 확인했다.
 - RC카 서버가 하는 일(구현, 2026-11-12 Jetson 배포): `deactivate`·`feature`는 LED 단계(`dispatch.sh`)를 거치지 않고 SSE(`/ivi/events`)의 `ivi` 이벤트로 바로 내보낸다. 처리 중인 LED 이벤트가 있어도 409로 거절하지 않는다. `deactivate`는 대기 중인 `offer`를 취소한다(대기 중인 Kill 알림 `notification`은 취소하지 않는다). `kill`의 SSE 데이터에는 `featureId`·`featureName`을 함께 싣는다. `deactivate`는 장비에 `RESET`을 보내 LED를 모두 끈다(운영자 요청 2026-11-12, 이전에는 `POLICY_OFF` 파랑). `RESET`이 장비로 나가는 동안(약 7초) 들어온 `policy`·`kill`은 그 뒤에 나간다(같은 RPi 시리얼 포트를 동시에 열면 한쪽 장비 전달이 실패한다).
-- 허용하는 추가 필드와 형식은 IVI dispatcher와 같다: `featureId`는 `^FEAT-\d{5}$`, `featureName`은 제어문자를 뺀 60자 이하, `policyName`은 120자 이하, `enabled`는 boolean. 이벤트별로 정한 필드 외에는 400이다(이 변경 전의 옛 RC카 서버는 `event` 외 필드를 모두 400으로 거절했다).
+- 허용하는 추가 필드와 형식은 IVI dispatcher와 같다: `featureId`는 `^FEAT-\d{5}$`, `featureName`은 제어문자를 뺀 60자 이하, `policyName`은 120자 이하, `enabled`는 boolean. `policy`의 `validFrom`·`validTo`는 실제 달력에 있는 `YYYY-MM-DD`이고 `validTo`는 `validFrom`과 같거나 이후여야 한다(`validTo`는 비워 둘 수 있다). 이벤트별로 정한 필드 외에는 400이다(이 변경 전의 옛 RC카 서버는 `event` 외 필드를 모두 400으로 거절했다).
+- Dashboard의 `유효기간`은 웹이 `policy`에 실어 보낸 값(정책 대상 상품이 등록되면 그 상품의 유효기간, 아니면 기본값 접속일~2026-11-30)을 그대로 보인다. RC카 서버가 마지막으로 받은 값을 기억해 Dashboard 스트림(`/dashboard/events`)에 SSE 이벤트 `validity`(`{"validity":{"validFrom":"…","validTo":"…"}}`, 값이 없으면 `{"validity":null}`)로 내보낸다. Dashboard가 연결될 때 한 번, `policy`를 받을 때와 `reset`을 받을 때(값을 비운다) 다시 보낸다. `kill`은 마지막 `policy`의 값을 그대로 쓰고 `deactivate`는 값을 지우지 않는다. 필드 없이 `policy`를 받으면 값을 비워 Dashboard는 `-`로 보인다. 옛 RC카 서버가 필드를 400으로 거절하면 웹은 필드 없이 `policy`를 다시 보낸다(LED와 차량 알림은 그대로, Dashboard 유효기간만 `-`).
 - 중계 이벤트의 응답은 기존 필드에 `relayed: true`와 `ivi: { subscribers }`(그 순간 SSE로 연결된 IVI 수)를 더한다.
 - IVI가 할 일: RC카 SSE 구독부가 `deactivate`·`feature`와 추가 필드를 받아 dispatcher의 `deactivate`·`feature`·`kill`로 넘긴다. 형식 검증은 dispatcher가 한다.
 - 웹이 하는 일(구현): RC카가 `connected`이면 끄기·Feature도 RC카로 보낸다(중계 호출은 3초 안에 응답이 없으면 실패로 본다). RC카 호출이 실패하거나(옛 RC카 서버의 400 포함) `ivi.subscribers`가 0이면(SSE가 끊긴 동안의 이벤트는 다시 보내 주지 않는다) 같은 이벤트를 IVI dispatcher로 직접 보낸다. 중계 이벤트의 실패는 RC카 연결 상태에 반영하지 않는다(아직 이 이벤트를 모르는 RC카 서버의 거절일 수 있다). `kill`에 필드를 실어 400을 받으면 필드 없이 다시 보내 LED와 차량 알림은 그대로 가게 한다(대상 Feature 이름만 빠진다). Unleash에는 기능제어 Feature Flag를 기록하지 않는다.
@@ -251,6 +252,7 @@ UI와 Mock 구현에서는 위 결과를 표현하되, 저장 값과 메시지 �
 | RC카 중계 이벤트(`deactivate`·`feature`)와 `kill`의 추가 필드(`featureId`·`featureName`) | 구현함(PoC Jetson 배포 2026-11-12), RC카 담당자 확인 필요 |
 | 정책을 끌 때 대기 중인 `offer`/`notification` 취소 | 구현함(취소한다), RC카 담당자 확인 필요 |
 | 정책을 끌 때 LED 처리 | 구현함: 모든 LED를 끈다(`RESET`, 운영자 요청 2026-11-12). RC카 담당자 확인 필요 |
+| `policy`의 추가 필드 `validFrom`·`validTo`와 Dashboard 유효기간 전달(SSE `validity`) | 구현함(운영자 요청 2026-11-13). RC카 담당자 확인 필요 |
 | SSE가 끊긴 동안 중계 이벤트가 사라지는 문제의 대응 | 미정(웹이 `ivi.subscribers` 0이면 직접 전송하는 안) |
 
 ## 규격 확정 후 기록 형식

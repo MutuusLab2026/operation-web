@@ -7,8 +7,9 @@ export interface DemoAdapter {
 export type RcCarEvent = 'policy' | 'fault' | 'kill' | 'reset'
 // LED 없이 IVI로 중계만 하는 기능제어 이벤트(RC카 서버가 지원할 때). 정책 끄기와 Feature별 켜기·끄기.
 export type RcCarRelayEvent = 'deactivate' | 'feature'
-// 이벤트에 실어 보내는 값. kill은 대상 Feature, deactivate는 정책 이름, feature는 Feature와 켜짐 여부.
-export type RcCarExtras = { featureId?: string; featureName?: string; policyName?: string; enabled?: boolean }
+// 이벤트에 실어 보내는 값. kill은 대상 Feature, deactivate는 정책 이름, feature는 Feature와 켜짐 여부,
+// policy는 정책의 유효기간(YYYY-MM-DD, RC카 Dashboard가 그대로 보인다).
+export type RcCarExtras = { featureId?: string; featureName?: string; policyName?: string; enabled?: boolean; validFrom?: string; validTo?: string }
 
 // reachable: 서버가 응답했는지. 연결 실패·시간 초과이면 false, 서버가 오류로 응답했거나 ok=false이면 true.
 // acks: 성공 응답에 들어 있는 장치별 ACK 문자열, durationMs: Jetson이 처리에 쓴 시간. (Mock에서는 없다)
