@@ -59,7 +59,7 @@ export const setIviEndpoint = (next: string) => {
 export const useIviEndpoint = () => useSyncExternalStore(subscribe, () => endpoint)
 
 // offer·kill: RC카가 연결된 상태가 아닐 때 정책 Flag 활성화·Kill Switch 요청을 IVI에 직접 보낼 때.
-// deactivate: 배포완료 정책(또는 그 Feature Flag)을 끌 때. RC카 연결과 상관없이 항상 IVI로 보내며,
+// deactivate: 배포완료 정책(또는 그 Feature Flag)을 끌 때. RC카가 connected이면 RC카가 중계하고(App.tsx deliverDeactivate), 이 함수는 RC카 미연결·중계 실패 때 IVI로 직접 보내며,
 // 끈 정책의 이름(`policyName`)을 기록용으로 함께 싣는다(IVI `/health`, 화면 문구에는 쓰지 않음).
 // IVI는 전체 화면 중앙에 "Beginner Care Pass가 해제되었습니다" 배너를 띄우고, 확인(또는 reset)으로만 닫혀
 // 초기 화면으로 간다.
@@ -177,9 +177,12 @@ export const sendIviAbRatio = async (
   return postEvent(endpoint, 'ab', extra, true)
 }
 
-// A/B 정책을 등록하면 9화면으로 전환하고 모든 화면을 2D 초기 상태로 대기시킨다.
-// 실제 A/B 배정과 주행 시작은 이후 정책 활성화의 `ab` 이벤트가 담당한다.
-export const sendIviAbPrepare = (): Promise<IviResult> => postEvent(endpoint, 'ab-prepare')
+// A/B 정책을 등록할 때 IVI가 9화면을 보이지 않게 미리 띄워 두게 한다(활성화 때 로드 없이 바로 보여 주려는 것). 보이는 화면은 바꾸지 않는다.
+// 이 동작을 아는 dispatcher(`ab-preload` capability)에만 보낸다. 구버전은 건너뛴다(활성화 때 한꺼번에 띄운다).
+export const sendIviAbPreload = async (): Promise<IviResult & { skipped?: boolean }> => {
+  if (!(await supportsCapability('ab-preload'))) return { ok: true, skipped: true }
+  return postEvent(endpoint, 'ab-preload')
+}
 
 // A/B 종료(9화면을 처음 상태로). Unleash로 동작할 때는 dispatcher가 Flag가 꺼지는 것을 보고 스스로 끝내므로(`ab-follow`) 보내지 않는다.
 // 보내는 경우: Unleash 없이 동작할 때, 또는 Flag를 따라가지 못하는 구버전 dispatcher. `ab-stop`을 모르는 구버전은 건너뛴다.

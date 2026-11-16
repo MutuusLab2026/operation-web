@@ -5,7 +5,7 @@ import { demoAdapter } from './adapters/demoAdapter'
 import { rcLinkNow, reportRcResult, useRcCar, useRcLink } from './adapters/rcCarAdapter'
 import { announceRcFinish, announceRcIdle, announceRcStart } from './adapters/rcDisplayChannel'
 import RcCarSettingsModal from './components/RcCarSettingsModal'
-import type { RcCarEvent } from './adapters/types'
+import type { RcCarEvent, RcCarExtras } from './adapters/types'
 import { DEFAULT_BOM_LIST_FILTERS, getNextBaselineId, isBomId, type BomItem, type BomListFilters } from './domain/bom'
 import {
   NEW_CATALOG_LIFECYCLE,
@@ -51,7 +51,7 @@ import { FEATURE_USER, PERSONA_BY_ROLE, PRODUCT_USER } from './mocks/userFixture
 
 import { AbTestDetailPage, AbTestListPage, AbTestRegisterPage, type AbFeatureOption } from './pages/AbTestPages'
 import { resetAbPolicies } from './adapters/abTestAdapter'
-import { sendIviEvent, sendIviAbPrepare, sendIviAbRatio, sendIviAbStop, sendIviFeature, sendIviKillNotice, type IviFeatureResult } from './adapters/iviTriggerAdapter'
+import { sendIviEvent, sendIviAbPreload, sendIviAbRatio, sendIviAbStop, sendIviFeature, sendIviKillNotice, type IviFeatureResult } from './adapters/iviTriggerAdapter'
 import { connectAbTest } from './adapters/abTestAdapter'
 import { FEATURE_CONTROL, isFeatureControlId, type FeatureControlId } from './domain/featureControl'
 import { abDisplayId, type AbPolicy } from './domain/abTest'
@@ -286,6 +286,13 @@ function App() {
       : policy
   }
 
+  // RC카 Dashboard의 유효기간용: 정책 화면에 보이는 값(대상 상품이 등록되면 그 상품의 값, 아니면 기본값)을 `policy` 이벤트에 실어 보낸다.
+  const validityOfPolicy = (policy?: Policy): RcCarExtras | undefined => {
+    if (!policy) return undefined
+    const { validFrom, validTo } = withCatalogValues(policy)
+    return { ...(validFrom ? { validFrom } : {}), ...(validTo ? { validTo } : {}) }
+  }
+
   const go = (next: Route, message = '') => {
     const path = toPath(next)
     if (window.location.pathname !== path) window.history.pushState(null, '', path)
@@ -301,6 +308,22 @@ function App() {
     setRole(next)
     setLoggedIn(true)
     go(MENU_HOME[HOME_MENU_BY_ROLE[next]])
+  }
+
+  // 계정 변경: 역할을 바꾸고 그 역할의 대표 화면으로 이동한다.
+  // 다른 계정으로 바꿀 때는 로그아웃 후 로그인하는 것처럼 안내 화면을 1초 보인 뒤 바꾼다.
+  const [switching, setSwitching] = useState<{ from: string; to: string } | null>(null)
+  const switchTimerRef = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(switchTimerRef.current), [])
+  const switchAccount = (next: RoleKey) => {
+    if (next === role || switching) return
+    setSwitching({ from: PERSONA_BY_ROLE[role].name, to: PERSONA_BY_ROLE[next].name })
+    switchTimerRef.current = window.setTimeout(() => {
+      setRole(next)
+      // 임시 마스터 계정은 확인용이라 보던 화면을 그대로 둔다(Gate 증거 등록처럼 역할이 정해진 작업을 그 자리에서 확인). 다른 계정은 대표 화면으로 이동한다.
+      if (next !== 'master') go(MENU_HOME[HOME_MENU_BY_ROLE[next]])
+      setSwitching(null)
+    }, 1000)
   }
 
   useEffect(() => {
@@ -352,7 +375,8 @@ function App() {
   // 실패해도 화면 시연은 계속하고, 안내(toast)에는 업무 결과(`base`)만 보여 준다(연결 상태는 RC카 연결 설정의 `연결 확인`에서 확인).
   // displayEvent: 디스플레이 화면에 보여 줄 이벤트(기본은 RC카 이벤트와 같음)
   // killTarget: Kill Switch 대상 Feature(차량 카드가 그 기능 이름으로 안내한다)
-  const sendSceneEvent = (event: RcCarEvent, base: string, displayEvent?: DisplayEvent, killTarget?: { featureId: string; featureName?: string }) => {
+  // policyValidity: 정책의 유효기간(`policy` 이벤트에 실어 RC카 Dashboard가 그대로 보인다. 옛 RC카 서버면 필드 없이 다시 보낸다)
+  const sendSceneEvent = (event: RcCarEvent, base: string, displayEvent?: DisplayEvent, killTarget?: { featureId: string; featureName?: string }, policyValidity?: RcCarExtras) => {
     // display.html이 열려 있으면 진행 상황을 알린다. (policy·kill·A/B만 화면이 있고, reset은 대기 화면으로 돌린다)
     const shown = displayEvent ?? (event === 'policy' || event === 'kill' ? event : null)
     // RC카 연결이 connected일 때만 RC카로 보낸다. 그 밖(꺼짐·확인 중·이벤트 실패·연결 안 됨)에는
@@ -370,7 +394,9 @@ function App() {
     if (event === 'policy' || event === 'kill') {
       if (viaRcCar) {
         // Kill Switch는 대상 Feature를 함께 실어 RC카가 LED 연출 뒤 IVI 알림에 담게 한다(옛 RC카 서버면 필드 없이 다시 보낸다).
-        const extras = event === 'kill' && killTarget ? { featureId: killTarget.featureId, ...(killTarget.featureName ? { featureName: killTarget.featureName } : {}) } : undefined
+        const extras: RcCarExtras | undefined = event === 'kill' && killTarget
+          ? { featureId: killTarget.featureId, ...(killTarget.featureName ? { featureName: killTarget.featureName } : {}) }
+          : event === 'policy' ? policyValidity : undefined
         void rc.send(event, extras).then((result) => {
           reportRcResult(result.ok, result.ok || result.reachable)
           if (displayId !== null) announceRcFinish(displayId, result)
@@ -883,13 +909,14 @@ function App() {
     featureId: FeatureControlId,
     enabled: boolean,
     base: string,
+    policyValidity?: RcCarExtras,
   ) => {
     const ivi = await deliverFeature(featureId, enabled)
 
     // 화면에는 업무 결과(`base`)만 보여 준다. IVI 반영 실패나 구버전 폴백은 문구에 붙이지 않고 콘솔에만 남긴다(운영자 요청, 2026-11-11).
     if (!ivi.ok && ivi.unsupported) {
       if (enabled) {
-        sendSceneEvent('policy', base)
+        sendSceneEvent('policy', base, undefined, undefined, policyValidity)
       } else {
         const legacy = await sendIviEvent('deactivate', { policyName })
         if (!legacy.ok) console.warn(`[IVI] deactivate 이벤트 실패: ${legacy.message}`)
@@ -919,7 +946,8 @@ function App() {
     setPolicies((current) => current.map((entry) => (entry.id === id ? { ...entry, enabled } : entry)))
     if (enabled) {
       const base = `${target?.name ?? id} 정책 Flag를 활성화했습니다.`
-      void syncPolicyFeatures(selectedIds).then(() => sendSceneEvent('policy', base))
+      const validity = validityOfPolicy(target)
+      void syncPolicyFeatures(selectedIds).then(() => sendSceneEvent('policy', base, undefined, undefined, validity))
     }
     else {
       setNotice(`${target?.name ?? id} 정책 Flag를 비활성화했습니다.`)
@@ -952,11 +980,11 @@ function App() {
     const base = `${featureName ?? featureId} Flag를 ${enabled ? '활성화' : '비활성화'}했습니다.`
     setNotice(base)
     if (target?.enabled && isFeatureControlId(featureId)) {
-      void applyFeatureControl(target.name, featureId, enabled, base)
+      void applyFeatureControl(target.name, featureId, enabled, base, validityOfPolicy(target))
       return
     }
     // 정책이 꺼져 있거나 매핑에 없는 Feature는 기존 정책 단위 동작을 유지한다.
-    if (enabled) sendSceneEvent('policy', base)
+    if (enabled) sendSceneEvent('policy', base, undefined, undefined, validityOfPolicy(target))
     else {
       sendIviDeactivate(target?.name)
     }
@@ -1026,9 +1054,9 @@ function App() {
     })
   }
   const abCreated = (policy: AbPolicy) => {
-    // 등록하면 IVI를 9화면으로 전환하고 모두 2D 초기 상태로 대기시킨다. A/B 배정과 주행 시작은 정책 활성화의 `ab`로 한다(2026-11-16).
-    void sendIviAbPrepare().then((result) => {
-      if (!result.ok) console.warn(`[IVI] A/B 9화면 대기 전환 실패: ${result.message}`)
+    // 등록하면 IVI가 9화면을 보이지 않게 미리 띄워 둔다(보이는 화면은 그대로). 9화면 전환과 주행 시작은 정책 활성화의 `ab`로 한다(운영자 결정 2026-11-11, 2026-11-16 `ab-prepare` 대신 `ab-preload`로 확정).
+    void sendIviAbPreload().then((result) => {
+      if (!result.ok) console.warn(`[IVI] A/B 화면 미리 준비 실패: ${result.message}`)
     })
     go({ name: 'ab-detail', id: policy.id }, `${policy.name} 정책이 ${abDisplayId(policy.id)}로 등록되었습니다. 정책 활성화로 적용을 시작하세요.`)
   }
@@ -1316,6 +1344,12 @@ function App() {
 
   return (
     <div className="fp-app">
+      {switching && (
+        <div className="fp-boot" role="status" aria-live="polite">
+          <span className="fp-boot-spin" aria-hidden="true" />
+          <p className="fp-boot-title">{switching.from} 계정 로그아웃 후 {switching.to} 계정으로 로그인 중…</p>
+        </div>
+      )}
       {showApprovalLoading && (
         <div className="fp-boot" role="status" aria-live="polite">
           <span className="fp-boot-spin" aria-hidden="true" />
@@ -1335,6 +1369,7 @@ function App() {
         onResetDemo={resetDemo}
         onOpenRcSettings={() => setRcSettingsOpen(true)}
         onOpenUnleash={() => go({ name: 'ab-console' })}
+        onSwitchAccount={switchAccount}
         onLogout={() => setLoggedIn(false)}
       />
       <BomNavProvider value={bomNav}>{renderPage()}</BomNavProvider>
