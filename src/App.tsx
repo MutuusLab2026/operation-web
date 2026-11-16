@@ -174,8 +174,6 @@ function App() {
   const [role, setRole] = useState<RoleKey>(() => roleForRoute(fromPath(window.location.pathname)))
   // 창을 처음 열면 로그인부터 시작한다. 승인 창(`?approval`)은 승인자 계정으로 바로 열려 로그인을 건너뛴다.
   const [loggedIn, setLoggedIn] = useState(isApprovalWindow)
-  // 마스터 계정을 해제하면 돌아갈 직전 역할.
-  const [roleBeforeMaster, setRoleBeforeMaster] = useState<RoleKey>('feature')
   const rc = useRcCar()
   useRcLink() // 연결 상태가 바뀌면 다시 그리도록 구독한다(값은 `rcLinkNow()`로 읽는다)
   const [rcSettingsOpen, setRcSettingsOpen] = useState(false)
@@ -324,21 +322,10 @@ function App() {
     setSwitching({ from: PERSONA_BY_ROLE[role].name, to: PERSONA_BY_ROLE[next].name })
     switchTimerRef.current = window.setTimeout(() => {
       setRole(next)
-      go(MENU_HOME[HOME_MENU_BY_ROLE[next]])
+      // 임시 마스터 계정은 확인용이라 보던 화면을 그대로 둔다(Gate 증거 등록처럼 역할이 정해진 작업을 그 자리에서 확인). 다른 계정은 대표 화면으로 이동한다.
+      if (next !== 'master') go(MENU_HOME[HOME_MENU_BY_ROLE[next]])
       setSwitching(null)
     }, 1000)
-  }
-
-  // 임시 마스터 계정: Gate 증거 등록처럼 역할이 정해진 작업을 확인할 때만 설정 메뉴에서 켜고 끈다.
-  const toggleMaster = () => {
-    if (role === 'master') {
-      const back = roleBeforeMaster
-      setRole(back)
-      if (!canAccessMenu(back, menuOfRoute(route))) go(MENU_HOME[HOME_MENU_BY_ROLE[back]])
-      return
-    }
-    setRoleBeforeMaster(role)
-    setRole('master')
   }
 
   useEffect(() => {
@@ -1393,7 +1380,6 @@ function App() {
         onOpenRcSettings={() => setRcSettingsOpen(true)}
         onOpenUnleash={() => go({ name: 'ab-console' })}
         onSwitchAccount={switchAccount}
-        onToggleMaster={toggleMaster}
         onLogout={() => setLoggedIn(false)}
       />
       <BomNavProvider value={bomNav}>{renderPage()}</BomNavProvider>

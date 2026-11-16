@@ -11,10 +11,10 @@ export const POLICY_USER: UserPersona = { name: '김정책 책임연구원', tea
 export const KILL_USER: UserPersona = { name: '김긴급 책임연구원', team: '플랫폼운영팀', color: '#dc2626' }
 export const AB_USER: UserPersona = { name: '김운영 책임연구원', team: 'UX/CX팀', color: '#d97706' }
 export const APPROVER_USER: UserPersona = { name: '박승인 책임연구원', team: '상품 기획팀', color: '#111827', role: '승인자' }
-// 데모 확인용 임시 마스터 계정. 계정 변경 목록에는 넣지 않고 설정 메뉴에서만 전환한다.
+// 데모 확인용 임시 마스터 계정. 설정 > 계정 변경 목록의 맨 아래에 있다(운영자 요청 2026-11-16).
 export const MASTER_USER: UserPersona = { name: '마스터 관리자', team: '플랫폼관리팀', color: '#be185d', role: '게이트 마스터', master: true }
 
-// 계정 변경 메뉴에 보여 줄 계정 목록과 순서.
+// 설정 > 계정 변경 메뉴에 보여 줄 계정 목록과 순서(마스터 관리자 포함).
 export const USER_ACCOUNTS: { role: RoleKey; persona: UserPersona }[] = [
   { role: 'feature', persona: FEATURE_USER },
   { role: 'variant', persona: VARIANT_USER },
@@ -23,6 +23,7 @@ export const USER_ACCOUNTS: { role: RoleKey; persona: UserPersona }[] = [
   { role: 'policy', persona: POLICY_USER },
   { role: 'kill', persona: KILL_USER },
   { role: 'ab', persona: AB_USER },
+  { role: 'master', persona: MASTER_USER },
 ]
 
-export const PERSONA_BY_ROLE = { ...Object.fromEntries(USER_ACCOUNTS.map(({ role, persona }) => [role, persona])), master: MASTER_USER } as Record<RoleKey, UserPersona>
+export const PERSONA_BY_ROLE = Object.fromEntries(USER_ACCOUNTS.map(({ role, persona }) => [role, persona])) as Record<RoleKey, UserPersona>

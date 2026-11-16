@@ -12,7 +12,7 @@ import {
 import { relativeTime, type AppNotification } from '../domain/notifications'
 import { USER_ACCOUNTS, type UserPersona } from '../mocks/userFixtures'
 
-export default function AppHeader({ active, role, persona, notifications, readNotificationIds, onCloseNotifications, onOpenNotification, onSelect, onResetDemo, onOpenRcSettings, onOpenUnleash, onSwitchAccount, onToggleMaster, onLogout }: {
+export default function AppHeader({ active, role, persona, notifications, readNotificationIds, onCloseNotifications, onOpenNotification, onSelect, onResetDemo, onOpenRcSettings, onOpenUnleash, onSwitchAccount, onLogout }: {
   active: MenuKey
   role: RoleKey
   persona: UserPersona
@@ -24,8 +24,7 @@ export default function AppHeader({ active, role, persona, notifications, readNo
   onResetDemo: () => void
   onOpenRcSettings: () => void
   onOpenUnleash: () => void // A/B Test 정책을 저장하는 Unleash의 원본 관리 화면
-  onSwitchAccount: (role: RoleKey) => void // 계정을 바꾸고 그 역할의 대표 화면으로 이동
-  onToggleMaster: () => void // 데모 확인용 마스터 계정 전환(설정 하위)
+  onSwitchAccount: (role: RoleKey) => void // 계정을 바꾸고 그 역할의 대표 화면으로 이동(마스터 계정도 이 목록에서 고른다)
   onLogout: () => void // 로그인 화면으로 돌아간다(시연 데이터는 유지)
 }) {
   const accessibleMenus = ROLE_MENUS[role]
@@ -179,34 +178,32 @@ export default function AppHeader({ active, role, persona, notifications, readNo
                   <button type="button" role="menuitem" onClick={() => pickUserAction(onOpenRcSettings)}>RC카 연결 설정</button>
                   <button type="button" role="menuitem" onClick={() => pickUserAction(onOpenUnleash)}>Unleash 관리 화면</button>
                   <span className="fp-user-menu-line" aria-hidden />
-                  <button type="button" role="menuitem" onClick={() => pickUserAction(onToggleMaster)}>
-                    {role === 'master' ? '마스터 계정 해제' : '마스터 계정으로 전환'}
-                  </button>
-                </div>
-              )}
-            </div>
-            <div className="fp-submenu-wrap" onMouseEnter={() => setAccountOpen(true)} onMouseLeave={() => setAccountOpen(false)}>
-              <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={accountOpen} className={`fp-submenu-trigger${accountOpen ? ' on' : ''}`} onClick={() => setAccountOpen((current) => !current)}>
-                <span>계정 변경</span><span aria-hidden>›</span>
-              </button>
-              {accountOpen && (
-                <div className="fp-user-menu fp-submenu fp-accounts" role="menu" aria-label="계정 변경">
-                  {USER_ACCOUNTS.map(({ role: accountRole, persona: account }) => (
-                    <button
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={accountRole === role}
-                      key={accountRole}
-                      className={accountRole === role ? 'current' : ''}
-                      onClick={() => pickUserAction(() => onSwitchAccount(accountRole))}
-                    >
-                      <span className="fp-avatar" style={{ background: account.color }} aria-hidden>{account.name.slice(0, 1)}</span>
-                      <span className="fp-account-text">
-                        <b>{account.name}</b>
-                        <span>{account.team}</span>
-                      </span>
+                  {/* 계정 변경은 설정의 하위 메뉴다. 마스터 관리자도 이 목록에서 고른다(운영자 요청 2026-11-16). */}
+                  <div className="fp-submenu-wrap" onMouseEnter={() => setAccountOpen(true)} onMouseLeave={() => setAccountOpen(false)}>
+                    <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={accountOpen} className={`fp-submenu-trigger${accountOpen ? ' on' : ''}`} onClick={() => setAccountOpen((current) => !current)}>
+                      <span>계정 변경</span><span aria-hidden>›</span>
                     </button>
-                  ))}
+                    {accountOpen && (
+                      <div className="fp-user-menu fp-submenu fp-accounts" role="menu" aria-label="계정 변경">
+                        {USER_ACCOUNTS.map(({ role: accountRole, persona: account }) => (
+                          <button
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={accountRole === role}
+                            key={accountRole}
+                            className={accountRole === role ? 'current' : ''}
+                            onClick={() => pickUserAction(() => onSwitchAccount(accountRole))}
+                          >
+                            <span className="fp-avatar" style={{ background: account.color }} aria-hidden>{account.name.slice(0, 1)}</span>
+                            <span className="fp-account-text">
+                              <b>{account.name}</b>
+                              <span>{account.team}</span>
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
