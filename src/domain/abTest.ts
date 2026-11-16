@@ -18,7 +18,7 @@ export type AbVariant = {
 export type AbStickiness = 'userId' | 'sessionId' | 'random'
 
 export type AbPolicy = {
-  id: string // Unleash 플래그 이름 (예: AB.FEAT-00022.001). 화면에는 abDisplayId로 AB-00001 형식을 보인다
+  id: string // Unleash 플래그 이름 (예: AB.FEAT-00189.001). 화면에는 abDisplayId로 AB-00001 형식을 보인다
   name: string
   featureId: string
   rollout: number // 제공 비율(%)

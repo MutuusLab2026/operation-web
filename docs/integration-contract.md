@@ -195,15 +195,15 @@ A/B Test 화면은 Unleash(로컬 Docker, `unleash/docker-compose.yml`, Unleash 
 
 | Feature | IVI 제어 |
 | --- | --- |
-| `FEAT-00022` 전방 안전거리 3단계 | 전방 안전거리 경고 카드·단계 색상 |
-| `FEAT-00023` 급가속 억제 | 없음(상태만 기록) |
-| `FEAT-00024` IC·JC 경로 사전 안내 | 친절한 IC·JC 사전 안내, 일반 안내는 유지 |
+| `FEAT-00189` 전방 안전거리 3단계 | 전방 안전거리 경고 카드·단계 색상 |
+| `FEAT-00187` 급가속 억제 | 없음(상태만 기록) |
+| `FEAT-00188` IC·JC 경로 사전 안내 | 친절한 IC·JC 사전 안내, 일반 안내는 유지 |
 
 ```http
 POST http://127.0.0.1:4176/mock/trigger
 Content-Type: application/json
 
-{"event":"feature","featureId":"FEAT-00022","enabled":false}
+{"event":"feature","featureId":"FEAT-00189","enabled":false}
 ```
 
 - `enabled`는 `feature` 이벤트에서만, `featureId`는 `feature`와 `kill`(`featureName`도 `kill`)에서만 허용한다. 대상은 기능제어 화면(p1) 하나이며 화면 상태와 무관하게 받는다. 알 수 없는 `featureId`나 boolean이 아닌 값은 400이다.

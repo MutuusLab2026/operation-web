@@ -4216,18 +4216,18 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G1-000186",
-    "featureId": "FEAT-00022",
+    "featureId": "FEAT-00189",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G1",
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00022 · 1.0.0 (중복 0건) / Owner 지정: ADAS상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
+    "basis": "Feature ID + Version 유일: FEAT-00189 · 1.0.0 (중복 0건) / Owner 지정: ADAS상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
-        "value": "FEAT-00022 · 1.0.0",
+        "value": "FEAT-00189 · 1.0.0",
         "pass": "중복 0건"
       },
       {
@@ -4250,7 +4250,7 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G2-000187",
-    "featureId": "FEAT-00022",
+    "featureId": "FEAT-00189",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G2",
@@ -4277,7 +4277,7 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G3-000188",
-    "featureId": "FEAT-00022",
+    "featureId": "FEAT-00189",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G3",
@@ -4305,7 +4305,7 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G4-000189",
-    "featureId": "FEAT-00022",
+    "featureId": "FEAT-00189",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G4",
@@ -4333,7 +4333,7 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G5-000190",
-    "featureId": "FEAT-00022",
+    "featureId": "FEAT-00189",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G5",
@@ -4379,7 +4379,7 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G6-000191",
-    "featureId": "FEAT-00022",
+    "featureId": "FEAT-00189",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G6",
@@ -4415,7 +4415,7 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G7-000192",
-    "featureId": "FEAT-00022",
+    "featureId": "FEAT-00189",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G7",
@@ -4451,7 +4451,7 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G8-000193",
-    "featureId": "FEAT-00022",
+    "featureId": "FEAT-00189",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G8",
@@ -4483,7 +4483,7 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G9-000194",
-    "featureId": "FEAT-00022",
+    "featureId": "FEAT-00189",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G9",
@@ -4510,18 +4510,18 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G1-000195",
-    "featureId": "FEAT-00023",
+    "featureId": "FEAT-00187",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G1",
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00023 · 1.0.0 (중복 0건) / Owner 지정: 차량제어상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
+    "basis": "Feature ID + Version 유일: FEAT-00187 · 1.0.0 (중복 0건) / Owner 지정: 차량제어상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
-        "value": "FEAT-00023 · 1.0.0",
+        "value": "FEAT-00187 · 1.0.0",
         "pass": "중복 0건"
       },
       {
@@ -4544,7 +4544,7 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G2-000196",
-    "featureId": "FEAT-00023",
+    "featureId": "FEAT-00187",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G2",
@@ -4571,7 +4571,7 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G3-000197",
-    "featureId": "FEAT-00023",
+    "featureId": "FEAT-00187",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G3",
@@ -4599,7 +4599,7 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G4-000198",
-    "featureId": "FEAT-00023",
+    "featureId": "FEAT-00187",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G4",
@@ -4627,7 +4627,7 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G5-000199",
-    "featureId": "FEAT-00023",
+    "featureId": "FEAT-00187",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G5",
@@ -4673,7 +4673,7 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G6-000200",
-    "featureId": "FEAT-00023",
+    "featureId": "FEAT-00187",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G6",
@@ -4709,7 +4709,7 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G7-000201",
-    "featureId": "FEAT-00023",
+    "featureId": "FEAT-00187",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G7",
@@ -4745,7 +4745,7 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G8-000202",
-    "featureId": "FEAT-00023",
+    "featureId": "FEAT-00187",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G8",
@@ -4777,7 +4777,7 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G9-000203",
-    "featureId": "FEAT-00023",
+    "featureId": "FEAT-00187",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G9",
@@ -4804,18 +4804,18 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G1-000204",
-    "featureId": "FEAT-00024",
+    "featureId": "FEAT-00188",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G1",
     "gateName": "Feature Gate",
     "inputResult": "PASS",
     "result": "PASS",
-    "basis": "Feature ID + Version 유일: FEAT-00024 · 1.0.0 (중복 0건) / Owner 지정: IVI상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
+    "basis": "Feature ID + Version 유일: FEAT-00188 · 1.0.0 (중복 0건) / Owner 지정: IVI상품기획팀 (지정 완료) / 필수 속성 입력 완료: 명칭·설명·Requirement·국가·차종·트림·ASIL (7/7건)",
     "basisItems": [
       {
         "criterion": "Feature ID + Version 유일",
-        "value": "FEAT-00024 · 1.0.0",
+        "value": "FEAT-00188 · 1.0.0",
         "pass": "중복 0건"
       },
       {
@@ -4838,7 +4838,7 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G2-000205",
-    "featureId": "FEAT-00024",
+    "featureId": "FEAT-00188",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G2",
@@ -4865,7 +4865,7 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G3-000206",
-    "featureId": "FEAT-00024",
+    "featureId": "FEAT-00188",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G3",
@@ -4893,7 +4893,7 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G4-000207",
-    "featureId": "FEAT-00024",
+    "featureId": "FEAT-00188",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G4",
@@ -4921,7 +4921,7 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G5-000208",
-    "featureId": "FEAT-00024",
+    "featureId": "FEAT-00188",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G5",
@@ -4967,7 +4967,7 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G6-000209",
-    "featureId": "FEAT-00024",
+    "featureId": "FEAT-00188",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G6",
@@ -5003,7 +5003,7 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G7-000210",
-    "featureId": "FEAT-00024",
+    "featureId": "FEAT-00188",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G7",
@@ -5039,7 +5039,7 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G8-000211",
-    "featureId": "FEAT-00024",
+    "featureId": "FEAT-00188",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G8",
@@ -5071,7 +5071,7 @@ export const gateRecordRows: GateRecord[] = [
   },
   {
     "id": "SIM-G9-000212",
-    "featureId": "FEAT-00024",
+    "featureId": "FEAT-00188",
     "version": "1.0.0",
     "country": "KR",
     "gateId": "G9",

@@ -1,5 +1,6 @@
 import { addDays, AB_FIELDS, isNumericField, type AbCondition, type AbDraft, type AbPolicy, type AbStickiness, type AbVariant } from '../domain/abTest'
 import { todayText } from '../domain/demoClock'
+import { createInitialAbPolicies } from '../mocks/abFixtures'
 
 // A/B 정책을 저장하고 실행하는 곳. Unleash가 떠 있으면 Unleash 관리 API를, 없으면 같은 동작을 하는 Mock을 쓴다.
 // Unleash 대응: 정책 = 플래그(이름 `AB.<Feature ID>.<번호>`, 설명 = 정책명), 대상 그룹·조건 = Segment,
@@ -201,8 +202,9 @@ const unleashAdapter: AbTestAdapter = {
 }
 
 // ---------- Mock (Unleash 없이 같은 입력에 같은 결과) ----------
-let mockPolicies: AbPolicy[] = []
-export const resetAbMock = () => { mockPolicies = [] }
+// 처음에는 예시 정책(mocks/abFixtures.ts)이 들어 있다. 데모 초기화도 이 상태로 되돌린다.
+let mockPolicies: AbPolicy[] = createInitialAbPolicies()
+export const resetAbMock = () => { mockPolicies = createInitialAbPolicies() }
 
 const mockAdapter: AbTestAdapter = {
   kind: 'mock',
@@ -217,7 +219,7 @@ const mockAdapter: AbTestAdapter = {
   async remove(id) { mockPolicies = mockPolicies.filter((policy) => policy.id !== id) },
 }
 
-// 데모 초기화: Mock 정책을 비우고, Unleash가 떠 있으면 Unleash의 A/B 정책(`AB.`)도 모두 지운다.
+// 데모 초기화: Mock 정책을 예시 정책만 남은 처음 상태로 되돌리고, Unleash가 떠 있으면 Unleash의 A/B 정책(`AB.`)도 모두 지운다.
 // Unleash에서 지우지 못하면 오류를 던진다(Mock은 이미 비운 상태).
 export const resetAbPolicies = async () => {
   resetAbMock()

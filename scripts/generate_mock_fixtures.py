@@ -17,8 +17,8 @@ from pathlib import Path
 import openpyxl
 
 # 시연 중 직접 등록하므로 예시에서 제외한다. (전방 안전거리 3단계 Feature, Beginner Care Pass 1회 체험 상품)
-EXCLUDED_FEATURE_IDS = {'FEAT-00022'}
-EXCLUDED_CATALOG_IDS = {'CAT-00019'}
+EXCLUDED_FEATURE_IDS = {'FEAT-00189'}
+EXCLUDED_CATALOG_IDS = {'CAT-00064'}
 
 ROOT = Path(__file__).resolve().parent.parent
 MOCKS = ROOT / 'src' / 'mocks'

@@ -894,7 +894,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "relations": []
   },
   {
-    "featureId": "FEAT-00023",
+    "featureId": "FEAT-00187",
     "name": "급가속 억제",
     "description": "가속페달을 급격하게 밟아도 구동 토크와 가속도 상승을 완만하게 조절",
     "requirementId": "REQ-CARE-2401",
@@ -902,7 +902,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Premium",
     "version": "1.0.0",
-    "baselineId": "BOM-00029",
+    "baselineId": "BOM-00228",
     "lifecycle": "RELEASED",
     "owner": "차량제어상품기획팀",
     "tags": [
@@ -941,7 +941,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     ]
   },
   {
-    "featureId": "FEAT-00024",
+    "featureId": "FEAT-00188",
     "name": "IC·JC 경로 사전안내",
     "description": "고속도로 주행 중 전방 IC·JC 진입·진출 방향, 남은 거리와 필요한 차선을 실제 차선 형태로 IVI에 사전 안내",
     "requirementId": "REQ-CARE-2501",
@@ -949,7 +949,7 @@ export const registryDatasetRows: RegistryDatasetRow[] = [
     "vehicleModel": "NX4 PE",
     "trim": "Premium",
     "version": "1.0.0",
-    "baselineId": "BOM-00030",
+    "baselineId": "BOM-00229",
     "lifecycle": "RELEASED",
     "owner": "IVI상품기획팀",
     "tags": [
@@ -3182,9 +3182,9 @@ export const datasetFeatureIds: string[] = [
   "FEAT-00018",
   "FEAT-00019",
   "FEAT-00020",
-  "FEAT-00022",
-  "FEAT-00023",
-  "FEAT-00024",
+  "FEAT-00189",
+  "FEAT-00187",
+  "FEAT-00188",
   "FEAT-00025",
   "FEAT-00026",
   "FEAT-00027",

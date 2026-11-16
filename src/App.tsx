@@ -256,7 +256,7 @@ function App() {
     return () => window.clearTimeout(timer)
   }, [approvalMinElapsed])
 
-  // 정책의 대상 Catalog는 Catalog ID로 찾는다. 시연 상품은 처음 등록할 때 정책에 적힌 CAT-00019를 받는다.
+  // 정책의 대상 Catalog는 Catalog ID로 찾는다. 시연 상품은 처음 등록할 때 정책에 적힌 CAT-00064를 받는다.
   const catalogOfPolicy = (policy: Policy) => catalogs.find((catalog) => catalog.id === policy.catalogId)
   // 정책의 구성 Feature: 대상 상품이 있으면 그 상품의 구성, 아직 없으면 정책에 미리 둔 기본값(시연에서 구성할 값)
   const featuresOfPolicy = (policy: Policy) => {
@@ -516,7 +516,7 @@ function App() {
   const demoFeatureOf = (featureId: string) => registryItems.find((entry) => entry.featureId === featureId && isDemoFeature(entry))
   const nextBaselineId = getNextBaselineId([...bomItems.map((entry) => entry.baselineId), ...registryItems.map((entry) => entry.baselineId), ...liveBom.map((entry) => entry.baselineId)])
   const usedBaselineIds = new Set([...bomItems.map((entry) => entry.baselineId), ...registryItems.map((entry) => entry.baselineId), ...liveBom.map((entry) => entry.baselineId)])
-  // 시연 시나리오의 첫 BOM 등록은 CAT-00019 구성 Baseline과 같은 BOM-00028을 쓴다.
+  // 시연 시나리오의 첫 BOM 등록은 CAT-00064 구성 Baseline과 같은 BOM-00230을 쓴다.
   const nextApprovalBaselineId = usedBaselineIds.has(DEMO_BASELINE_ID) ? nextBaselineId : DEMO_BASELINE_ID
   // 정의 승인(APPROVED)을 마쳤지만 아직 BOM ID가 없는 Feature가 BOM 승인 대상이다.
   const bomPending = registryItems.filter(isBomPending)
@@ -866,7 +866,7 @@ function App() {
     setNotice(`${target.name}(${target.id}) 상품 구성 승인을 완료했습니다. Lifecycle이 PROPOSED에서 APPROVED로 바뀌었습니다.`)
   }
   // Kill Switch 화면의 Feature 정보: 시연 중 등록한 Feature는 Registry의 현재 값(Baseline 미발급이면 비움), 나머지는 데이터셋 BOM.
-  // 시연 Feature를 등록하기 전에는 시나리오 값(이름·설명·Version·Owner·Tag·ASIL·적용 범위)을 기본값으로 보여 준다(BOM ID는 상세 화면이 BOM-00028을 기본값으로 보인다).
+  // 시연 Feature를 등록하기 전에는 시나리오 값(이름·설명·Version·Owner·Tag·ASIL·적용 범위)을 기본값으로 보여 준다(BOM ID는 상세 화면이 BOM-00230을 기본값으로 보인다).
   const killFeatureOf = (featureId: string): BomItem | undefined => {
     const registered = demoFeatureOf(featureId)
     if (registered) return { ...toBomItem(registered), baselineId: isBomId(registered.baselineId) ? registered.baselineId : '' }
@@ -1012,7 +1012,7 @@ function App() {
   }
 
   // A/B Test: 대상 Feature 선택 목록(Registry의 Feature), 정책 활성화 시 RC카 LED와 디스플레이에 A/B 정책 수신을 알린다.
-  // 시연 Feature(FEAT-00022)는 Registry에 등록하기 전에도 A/B 대상으로 고를 수 있게 넣는다(등록하면 같은 ID의 Registry 값이 쓰인다).
+  // 시연 Feature(FEAT-00189)는 Registry에 등록하기 전에도 A/B 대상으로 고를 수 있게 넣는다(등록하면 같은 ID의 Registry 값이 쓰인다).
   const abFeatureById = new Map<string, AbFeatureOption>(registryItems.map((item) => [item.featureId, { id: item.featureId, name: item.name }]))
   if (!abFeatureById.has(DEMO_FEATURE_ID)) abFeatureById.set(DEMO_FEATURE_ID, { id: DEMO_FEATURE_ID, name: DEMO_FEATURE_NAME })
   const abFeatures: AbFeatureOption[] = [...abFeatureById.values()].sort((left, right) => left.id.localeCompare(right.id))

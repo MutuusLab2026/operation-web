@@ -791,8 +791,8 @@ export const bomItems: BomItem[] = [
     "relations": []
   },
   {
-    "baselineId": "BOM-00029",
-    "featureId": "FEAT-00023",
+    "baselineId": "BOM-00228",
+    "featureId": "FEAT-00187",
     "featureName": "급가속 억제",
     "featureDescription": "가속페달을 급격하게 밟아도 구동 토크와 가속도 상승을 완만하게 조절",
     "requirementId": "REQ-CARE-2401",
@@ -838,8 +838,8 @@ export const bomItems: BomItem[] = [
     ]
   },
   {
-    "baselineId": "BOM-00030",
-    "featureId": "FEAT-00024",
+    "baselineId": "BOM-00229",
+    "featureId": "FEAT-00188",
     "featureName": "IC·JC 경로 사전안내",
     "featureDescription": "고속도로 주행 중 전방 IC·JC 진입·진출 방향, 남은 거리와 필요한 차선을 실제 차선 형태로 IVI에 사전 안내",
     "requirementId": "REQ-CARE-2501",
