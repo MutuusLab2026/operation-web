@@ -239,7 +239,7 @@ export const formatGateDate = (value: string) => {
   return iso ? iso.replace(/-/g, '.') : (value || '-')
 }
 
-// 승인 화면에서는 G1~G3만 판정 대상으로 보여 준다. 데이터셋의 FEAT-00022는
+// 승인 화면에서는 G1~G3만 판정 대상으로 보여 준다. 데이터셋의 FEAT-00189는
 // RELEASED 상태로 기록되어 있으나 웹 데모에서는 이번에 등록하는 PROPOSED Feature이므로,
 // 승인 요청일과 판정 근거는 웹에 입력된 현재 값으로 맞춘다.
 const demoViewOf = (record: GateRecord, requestedAt: string | undefined, context: GateBasisContext = {}, lifecycle = 'PROPOSED'): GateView => {

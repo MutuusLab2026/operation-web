@@ -1,7 +1,7 @@
 import { daysBetween, nowText, shiftDays, todayText } from '../domain/demoClock'
 import type { KillItem, KillProgress, KillSwitchState } from '../domain/killSwitch'
 
-// Figma Demo > Kill Switch (2026-10-14 디자인)의 구성. 첫 줄(KS-1)은 시나리오 v0.81 Scene 4의 대상인 시연 Feature(FEAT-00022 전방 안전거리 3단계)이고,
+// Figma Demo > Kill Switch (2026-10-14 디자인)의 구성. 첫 줄(KS-1)은 시나리오 v0.81 Scene 4의 대상인 시연 Feature(FEAT-00189 전방 안전거리 3단계)이고,
 // 나머지 줄(KS-2~8)은 데이터셋(v0.81, BOM)의 Feature 중 이름이 서로 다른 것을 쓴다(같은 이름이 여러 번 나오지 않게). 차량 안내가 있는
 // Feature(전방 안전거리·급가속 억제·IC·JC)와 이름이 비슷한 줄은 요청 현황에 미리 넣지 않는다: 이상 감지에는 IC·JC 경로 사전안내(KS-2)만 남기고,
 // 시연에서 요청을 보내면 요청 현황에 나타난다. 배포 완료 줄은 폐기·종료된 Gen1 Feature(후석 엔터테인먼트, 레거시 원격 시동)다.
@@ -11,8 +11,8 @@ import type { KillItem, KillProgress, KillSwitchState } from '../domain/killSwit
 const FIXTURE_DAY = '2026-10-15'
 const CCS = 'CCS'
 const items: KillItem[] = [
-  { key: 'KS-1', featureId: 'FEAT-00022', risk: '긴급', detectedAt: '2026-10-15 14:13', status: '이상 감지', approverDept: CCS },
-  { key: 'KS-2', featureId: 'FEAT-00024', risk: '높음', detectedAt: '2026-10-15 08:11', status: '이상 감지', approverDept: CCS },
+  { key: 'KS-1', featureId: 'FEAT-00189', risk: '긴급', detectedAt: '2026-10-15 14:13', status: '이상 감지', approverDept: CCS },
+  { key: 'KS-2', featureId: 'FEAT-00188', risk: '높음', detectedAt: '2026-10-15 08:11', status: '이상 감지', approverDept: CCS },
   { key: 'KS-3', featureId: 'FEAT-00002', risk: '긴급', detectedAt: '2026-10-15 08:40', status: '담당자 검토', approverDept: CCS, approver: '김철수 책임연구원', requestedAt: '2026-10-15 09:13' },
   { key: 'KS-4', featureId: 'FEAT-00004', risk: '높음', detectedAt: '2026-10-15 07:52', status: '담당자 검토', approverDept: CCS, approver: '김철수 책임연구원', requestedAt: '2026-10-15 08:11' },
   { key: 'KS-5', featureId: 'FEAT-00005', risk: '높음', detectedAt: '2026-10-13 10:20', status: '배포 중', approverDept: CCS, approver: '김철수 책임연구원', requestedAt: '2026-10-13 11:02' },
@@ -57,7 +57,7 @@ export const killObservationPeriod = (featureFrom: string | undefined, now = new
   return `${featureFrom > weekStart ? featureFrom : weekStart} ~ ${today}`
 }
 
-// Feature 이상 감지 상세. 데이터셋에 이상 감지 사유·차량 수가 없어 Figma 문구를 쓴다(시연 대상 FEAT-00022와 두 번째 Kill Switch 시연용 FEAT-00024만 작성).
+// Feature 이상 감지 상세. 데이터셋에 이상 감지 사유·차량 수가 없어 Figma 문구를 쓴다(시연 대상 FEAT-00189와 두 번째 Kill Switch 시연용 FEAT-00188만 작성).
 export type KillDetail = {
   reason: string[]
   facts: [string, string][]
@@ -68,7 +68,7 @@ export type KillDetail = {
 }
 
 export const killDetails: Record<string, KillDetail> = {
-  'FEAT-00022': {
+  'FEAT-00189': {
     reason: [
       '전방 안전거리 사전 안내가 표시되지 않는 현상이 반복 확인되었습니다.',
       '고속도로 주행 중 전방 차량과의 거리가 좁아져 사전 안내 조건을 충족했으나, 안전거리 유지 안내가 표시되지 않는 사례가 확인되었습니다.',
@@ -92,8 +92,8 @@ export const killDetails: Record<string, KillDetail> = {
     ],
     action: '전방 안전 거리 사전 안내 기능 일시 중단 및 해당 Feature 안전 전환',
   },
-  // 두 번째 Kill Switch 시연용(KS-2). 사유 문구는 FEAT-00022의 구성과 말투를 따른 시연용 값이다.
-  'FEAT-00024': {
+  // 두 번째 Kill Switch 시연용(KS-2). 사유 문구는 FEAT-00189의 구성과 말투를 따른 시연용 값이다.
+  'FEAT-00188': {
     reason: [
       'IC·JC 경로 사전 안내가 실제 분기 방향과 다르게 표시되거나 표시되지 않는 현상이 반복 확인되었습니다.',
       '고속도로 주행 중 IC·JC 진입 구간에 가까워져 사전 안내 조건을 충족했으나, 안내가 늦게 표시되거나 필요한 차선이 다르게 표시된 사례가 확인되었습니다.',

@@ -5,7 +5,7 @@ import { withSalesFixture } from './catalogSalesFixtures'
 // 구성 Feature는 구성 Baseline ID로 BOM_Item에서 조회했다.
 // Demo에서 직접 등록하는 상품(Beginner Care Pass [1일 체험])과 Feature(전방 안전거리 3단계)는 예시에서 제외했다.
 // 시나리오 v0.81 Scene 1B Step 2의 대상 ID. 시연 중 처음 등록하는 상품(Beginner Care Pass [1일 체험])이 받는다.
-export const DEMO_CATALOG_ID = 'CAT-00019'
+export const DEMO_CATALOG_ID = 'CAT-00064'
 
 export const availableFeatures: Feature[] = [
   {
@@ -298,7 +298,7 @@ export const availableFeatures: Feature[] = [
     "relations": []
   },
   {
-    "id": "FEAT-00023",
+    "id": "FEAT-00187",
     "name": "급가속 억제",
     "description": "가속페달을 급격하게 밟아도 구동 토크와 가속도 상승을 완만하게 조절",
     "country": "KR",
@@ -323,7 +323,7 @@ export const availableFeatures: Feature[] = [
     ]
   },
   {
-    "id": "FEAT-00024",
+    "id": "FEAT-00188",
     "name": "IC·JC 경로 사전안내",
     "description": "고속도로 주행 중 전방 IC·JC 진입·진출 방향, 남은 거리와 필요한 차선을 실제 차선 형태로 IVI에 사전 안내",
     "country": "KR",
@@ -1572,7 +1572,7 @@ const datasetCatalogs: Catalog[] = [
     "validTo": "2027-08-31",
     "features": [
       {
-        "id": "FEAT-00023",
+        "id": "FEAT-00187",
         "name": "급가속 억제",
         "description": "가속페달을 급격하게 밟아도 구동 토크와 가속도 상승을 완만하게 조절",
         "country": "KR",
@@ -1597,7 +1597,7 @@ const datasetCatalogs: Catalog[] = [
         ]
       },
       {
-        "id": "FEAT-00024",
+        "id": "FEAT-00188",
         "name": "IC·JC 경로 사전안내",
         "description": "고속도로 주행 중 전방 IC·JC 진입·진출 방향, 남은 거리와 필요한 차선을 실제 차선 형태로 IVI에 사전 안내",
         "country": "KR",
