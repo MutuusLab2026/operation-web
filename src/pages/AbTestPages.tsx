@@ -136,11 +136,8 @@ export function AbTestRegisterPage({ features, onBack, onCreated }: {
   onCreated: (policy: AbPolicy) => void
 }) {
   const adapter = useAbAdapter()
-  // 시나리오의 대상 Feature(전방 안전거리 3단계)는 시연 중 Registry에 등록한 뒤에만 고를 수 있으므로, 없으면 비워 둔다.
-  const [draft, setDraft] = useState<AbDraft>(() => {
-    const initial = createAbDraft(toDateText(new Date()))
-    return features.some((feature) => feature.id === initial.featureId) ? initial : { ...initial, featureId: '' }
-  })
+  // 정책명과 대상 Feature는 비어 있는 상태로 시작한다(운영자가 직접 입력·선택).
+  const [draft, setDraft] = useState<AbDraft>(() => createAbDraft(toDateText(new Date())))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const problems = abDraftProblems(draft)

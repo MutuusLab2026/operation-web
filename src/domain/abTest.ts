@@ -63,11 +63,12 @@ export const addDays = (text: string, days: number) => {
   return toDateText(new Date(year, month - 1, day + days))
 }
 
-// 시나리오 Scene 1의 예시 값으로 채운 등록 초기값. (Step 2: 20대 초보 운전자 안내 방식 A/B 테스트)
+// 등록 초기값. 정책명과 대상 Feature는 운영자가 직접 입력·선택하도록 비워 두고(시연 요청 2026-11-16),
+// 나머지는 시나리오 Scene 1의 예시 값으로 채운다. (Step 2: 20대 초보 운전자 안내 방식 A/B 테스트)
 // 대상군은 v0.81 표 7: A = 표준 대조군(2D 내비게이션), B = 비기너 맞춤형 실험군(3D 내비게이션). 순수 대조군은 시연 제외.
 export const createAbDraft = (today: string): AbDraft => ({
-  name: '20대 초보 운전자 안내 방식 A/B 테스트',
-  featureId: 'FEAT-00022',
+  name: '',
+  featureId: '',
   rollout: 100,
   stickiness: 'userId',
   targetGroup: '20대 초보 운전자',

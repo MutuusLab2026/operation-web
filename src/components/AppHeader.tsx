@@ -10,9 +10,9 @@ import {
   type RoleKey,
 } from '../domain/navigation'
 import { relativeTime, type AppNotification } from '../domain/notifications'
-import { USER_ACCOUNTS, type UserPersona } from '../mocks/userFixtures'
+import { type UserPersona } from '../mocks/userFixtures'
 
-export default function AppHeader({ active, role, persona, notifications, readNotificationIds, onCloseNotifications, onOpenNotification, onSelect, onResetDemo, onOpenRcSettings, onOpenUnleash, onSwitchAccount, onToggleMaster, onLogout }: {
+export default function AppHeader({ active, role, persona, notifications, readNotificationIds, onCloseNotifications, onOpenNotification, onSelect, onResetDemo, onOpenRcSettings, onOpenUnleash, onLogout }: {
   active: MenuKey
   role: RoleKey
   persona: UserPersona
@@ -24,9 +24,7 @@ export default function AppHeader({ active, role, persona, notifications, readNo
   onResetDemo: () => void
   onOpenRcSettings: () => void
   onOpenUnleash: () => void // A/B Test 정책을 저장하는 Unleash의 원본 관리 화면
-  onSwitchAccount: (role: RoleKey) => void // 계정을 바꾸고 그 역할의 대표 화면으로 이동
-  onToggleMaster: () => void // 데모 확인용 마스터 계정 전환(설정 하위)
-  onLogout: () => void // 로그인 화면으로 돌아간다(시연 데이터는 유지)
+  onLogout: () => void // 로그인 화면으로 돌아간다(시연 데이터는 유지). 계정을 바꾸려면 로그아웃 후 다시 로그인한다
 }) {
   const accessibleMenus = ROLE_MENUS[role]
   const activeGroup = groupOfMenu(active)
@@ -34,7 +32,6 @@ export default function AppHeader({ active, role, persona, notifications, readNo
   const [menuOpen, setMenuOpen] = useState(false)
   // 사용자 메뉴의 `설정`에 마우스를 올리면(또는 누르면) 하위 항목을 펼친다.
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [accountOpen, setAccountOpen] = useState(false)
   const [bellOpen, setBellOpen] = useState(false)
   const bellRef = useRef<HTMLDivElement>(null)
   const navRef = useRef<HTMLElement>(null)
@@ -52,14 +49,13 @@ export default function AppHeader({ active, role, persona, notifications, readNo
       const target = event.target as Node
       if (navRef.current && !navRef.current.contains(target)) setOpenGroup(null)
       if (bellRef.current && !bellRef.current.contains(target)) closeBell()
-      if (userRef.current && !userRef.current.contains(target)) { setMenuOpen(false); setSettingsOpen(false); setAccountOpen(false) }
+      if (userRef.current && !userRef.current.contains(target)) { setMenuOpen(false); setSettingsOpen(false) }
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       setOpenGroup(null)
       setMenuOpen(false)
       setSettingsOpen(false)
-      setAccountOpen(false)
       closeBell()
     }
     window.addEventListener('mousedown', onDown)
@@ -77,7 +73,6 @@ export default function AppHeader({ active, role, persona, notifications, readNo
   const pickUserAction = (action: () => void) => {
     setMenuOpen(false)
     setSettingsOpen(false)
-    setAccountOpen(false)
     action()
   }
 
@@ -125,7 +120,7 @@ export default function AppHeader({ active, role, persona, notifications, readNo
       </nav>
       <div className="fp-right">
       <div ref={bellRef} className="fp-bell-wrap">
-        <button type="button" className="fp-bell" aria-label={unread ? '알림 (읽지 않은 알림 있음)' : '알림'} aria-haspopup="dialog" aria-expanded={bellOpen} onClick={() => { if (bellOpen) closeBell(); else { setBellOpen(true); setMenuOpen(false); setSettingsOpen(false); setAccountOpen(false) } }}>
+        <button type="button" className="fp-bell" aria-label={unread ? '알림 (읽지 않은 알림 있음)' : '알림'} aria-haspopup="dialog" aria-expanded={bellOpen} onClick={() => { if (bellOpen) closeBell(); else { setBellOpen(true); setMenuOpen(false); setSettingsOpen(false) } }}>
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg>
           {unread && <span className="fp-bell-dot" aria-hidden />}
         </button>
@@ -157,7 +152,7 @@ export default function AppHeader({ active, role, persona, notifications, readNo
         )}
       </div>
       <div ref={userRef} style={{ position: 'relative' }}>
-        <button type="button" className="fp-user" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => { setMenuOpen((current) => !current); setSettingsOpen(false); setAccountOpen(false) }}>
+        <button type="button" className="fp-user" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => { setMenuOpen((current) => !current); setSettingsOpen(false) }}>
           <span className="fp-avatar" style={{ background: persona.color }} aria-hidden>{persona.name.slice(0, 1)}</span>
           <span className="fp-user-text">
             <span className="fp-user-name" style={{ display: 'block' }}>{persona.name}</span>
@@ -178,35 +173,6 @@ export default function AppHeader({ active, role, persona, notifications, readNo
                   <button type="button" role="menuitem" onClick={() => pickUserAction(onResetDemo)}>데모 초기화</button>
                   <button type="button" role="menuitem" onClick={() => pickUserAction(onOpenRcSettings)}>RC카 연결 설정</button>
                   <button type="button" role="menuitem" onClick={() => pickUserAction(onOpenUnleash)}>Unleash 관리 화면</button>
-                  <span className="fp-user-menu-line" aria-hidden />
-                  <button type="button" role="menuitem" onClick={() => pickUserAction(onToggleMaster)}>
-                    {role === 'master' ? '마스터 계정 해제' : '마스터 계정으로 전환'}
-                  </button>
-                </div>
-              )}
-            </div>
-            <div className="fp-submenu-wrap" onMouseEnter={() => setAccountOpen(true)} onMouseLeave={() => setAccountOpen(false)}>
-              <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={accountOpen} className={`fp-submenu-trigger${accountOpen ? ' on' : ''}`} onClick={() => setAccountOpen((current) => !current)}>
-                <span>계정 변경</span><span aria-hidden>›</span>
-              </button>
-              {accountOpen && (
-                <div className="fp-user-menu fp-submenu fp-accounts" role="menu" aria-label="계정 변경">
-                  {USER_ACCOUNTS.map(({ role: accountRole, persona: account }) => (
-                    <button
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={accountRole === role}
-                      key={accountRole}
-                      className={accountRole === role ? 'current' : ''}
-                      onClick={() => pickUserAction(() => onSwitchAccount(accountRole))}
-                    >
-                      <span className="fp-avatar" style={{ background: account.color }} aria-hidden>{account.name.slice(0, 1)}</span>
-                      <span className="fp-account-text">
-                        <b>{account.name}</b>
-                        <span>{account.team}</span>
-                      </span>
-                    </button>
-                  ))}
                 </div>
               )}
             </div>
