@@ -45,7 +45,7 @@ import { MasterFloatingMenu } from './components/MasterFloatingMenu'
 import { clearGateEvidence } from './domain/gateEvidence'
 import { ALL_GATE_IDS, approvalGateBlockers, approvalGateItems } from './mocks/gateRecordFixtures'
 import { createNotification, type AppNotification } from './domain/notifications'
-import { isApprovalWindow, nextApprovalWindowName, requestSnapshot, shareSnapshot, stampSnapshot, subscribeApprovalSync, type ApprovalRequestKey, type ApprovalSnapshot, type ApprovedInDemo } from './adapters/approvalSync'
+import { isApprovalWindow, requestSnapshot, shareSnapshot, stampSnapshot, subscribeApprovalSync, type ApprovalRequestKey, type ApprovalSnapshot, type ApprovedInDemo } from './adapters/approvalSync'
 import { DEFAULT_APPROVER } from './mocks/figmaFixtures'
 import { FEATURE_USER, PERSONA_BY_ROLE, PRODUCT_USER } from './mocks/userFixtures'
 
@@ -172,10 +172,10 @@ function App() {
   const [rawRoute, setRoute] = useState<Route>(() => fromPath(window.location.pathname))
   // 로그인 역할. 화면을 직접 열면 그 화면의 역할로 시작하고, GNB로 옮겨 다녀도 유지된다.
   const [role, setRole] = useState<RoleKey>(() => roleForRoute(fromPath(window.location.pathname)))
-  // 창을 처음 열면 로그인부터 시작한다. 승인 창(`?approval`)은 승인자 계정으로 바로 열려 로그인을 건너뛴다.
-  const [loggedIn, setLoggedIn] = useState(isApprovalWindow)
+  // 창을 처음 열면 항상 로그인부터 시작한다. 계정을 바꿀 때도 로그아웃 후 로그인 화면을 거친다(자동 계정 전환 없음, 2026-11-16).
+  const [loggedIn, setLoggedIn] = useState(false)
   const rc = useRcCar()
-  useRcLink() // 연결 상태가 바뀌면 다시 그리도록 구독한다(값은 `rcLinkNow()`로 읽는다)
+  useRcLink() // RC카 연결 상태가 바뀌면 화면을 다시 그린다(값은 rcLinkNow()로 읽는다)
   const [rcSettingsOpen, setRcSettingsOpen] = useState(false)
   const [notice, setNotice] = useState('')
   const [registryItems, setRegistryItems] = useState<RegistryItem[]>(createInitialRegistryItems)
@@ -204,8 +204,6 @@ function App() {
   // 승인 창과 요청한 창이 같은 Registry·BOM 반영·승인 이력을 보도록 맞춘다(adapters/approvalSync.ts).
   const snapshotRef = useRef<ApprovalSnapshot>({ registryItems, liveBom: [], catalogs: initialCatalogs, approvedInDemo: [], updatedAt: 0 })
   const lastUpdatedRef = useRef(0)
-  // `승인 요청`으로 열린 승인 창. 데모 초기화 때 닫아 옛 데이터로 승인하는 일을 막는다.
-  const approvalWindowRef = useRef<Window | null>(null)
   useEffect(() => {
     return subscribeApprovalSync({
       onNeed: () => shareSnapshot(snapshotRef.current),
@@ -417,9 +415,6 @@ function App() {
   }
 
   const resetDemo = async () => {
-    // 초기화하면 승인 창은 닫는다. 남아 있으면 이전 화면을 계속 보게 되고, 다음 요청 때 새 탭도 열리지 않는다.
-    if (approvalWindowRef.current && !approvalWindowRef.current.closed) approvalWindowRef.current.close()
-    approvalWindowRef.current = null
     policyDeployTimersRef.current.forEach((timer) => window.clearTimeout(timer))
     policyDeployTimersRef.current.clear()
     setDeployingPolicyIds([])
@@ -500,9 +495,8 @@ function App() {
     go(entry.route)
   }
 
-  // 승인 요청: 요청 순서 맨 앞에 넣고(다른 창에도 알림), 승인자 시점의 MY APPROVAL 대시보드를 새 창으로 연다.
-  // 대시보드의 NEW APPROVAL 첫 카드가 방금 요청한 건이 된다. 새 창이 막히면(팝업 차단) 이 창에서 이동한다.
-  // 앞서 연 승인 창을 닫지 않았어도 새 창이 뜨도록, 이전 창을 닫고 매번 다른 창 이름으로 연다.
+  // 승인 요청: 요청 순서 맨 앞에 넣고 승인자에게 알림을 남긴다. 승인 화면을 자동으로 열지 않는다(2026-11-16).
+  // 승인자는 로그아웃 후 로그인 화면에서 승인자 계정으로 들어오면 MY APPROVAL의 NEW APPROVAL 첫 카드로 이 요청을 본다.
   const sendApprovalRequest = (requestKey: ApprovalRequestKey, sent: string) => {
     // 요청을 보낸 계정을 함께 남겨 승인 화면의 요청자로 보인다.
     const request: ApprovalRequestKey = { ...requestKey, requester: role, at: nowMs() }
@@ -511,11 +505,7 @@ function App() {
     const nextNotifications = [notifyRequest(request), ...notifications]
     setNotifications(nextNotifications)
     share({ registryItems, liveBom, catalogs, approvedInDemo, requested: next, notifications: nextNotifications })
-    if (approvalWindowRef.current && !approvalWindowRef.current.closed) approvalWindowRef.current.close()
-    const opened = window.open(`${toPath({ name: 'my-approval' })}?approval`, nextApprovalWindowName())
-    approvalWindowRef.current = opened
-    if (opened) setNotice(`${sent} 승인 화면이 새 창으로 열렸습니다.`)
-    else go({ name: 'my-approval' }, `${sent} (새 창이 차단되어 이 창에서 승인 화면을 엽니다)`)
+    setNotice(sent)
   }
 
   const allBom = [...liveBom, ...bomItems]
@@ -1064,7 +1054,7 @@ function App() {
     })
   }
   const abCreated = (policy: AbPolicy) => {
-    // 등록하면 IVI가 9화면을 보이지 않게 미리 띄워 둔다(보이는 화면은 그대로). 9화면 전환과 주행 시작은 정책 활성화의 `ab`로 한다(2026-11-11).
+    // 등록하면 IVI가 9화면을 보이지 않게 미리 띄워 둔다(보이는 화면은 그대로). 9화면 전환과 주행 시작은 정책 활성화의 `ab`로 한다(운영자 결정 2026-11-11, 2026-11-16 `ab-prepare` 대신 `ab-preload`로 확정).
     void sendIviAbPreload().then((result) => {
       if (!result.ok) console.warn(`[IVI] A/B 화면 미리 준비 실패: ${result.message}`)
     })
