@@ -51,7 +51,7 @@ import { FEATURE_USER, PERSONA_BY_ROLE, PRODUCT_USER } from './mocks/userFixture
 
 import { AbTestDetailPage, AbTestListPage, AbTestRegisterPage, type AbFeatureOption } from './pages/AbTestPages'
 import { resetAbPolicies } from './adapters/abTestAdapter'
-import { sendIviEvent, sendIviAbPreload, sendIviAbRatio, sendIviAbStop, sendIviFeature, sendIviKillNotice, type IviFeatureResult } from './adapters/iviTriggerAdapter'
+import { sendIviEvent, sendIviAbPrepare, sendIviAbRatio, sendIviAbStop, sendIviFeature, sendIviKillNotice, type IviFeatureResult } from './adapters/iviTriggerAdapter'
 import { connectAbTest } from './adapters/abTestAdapter'
 import { FEATURE_CONTROL, isFeatureControlId, type FeatureControlId } from './domain/featureControl'
 import { abDisplayId, type AbPolicy } from './domain/abTest'
@@ -1054,9 +1054,9 @@ function App() {
     })
   }
   const abCreated = (policy: AbPolicy) => {
-    // 등록하면 IVI가 9화면을 보이지 않게 미리 띄워 둔다(보이는 화면은 그대로). 9화면 전환과 주행 시작은 정책 활성화의 `ab`로 한다(운영자 결정 2026-11-11, 2026-11-16 `ab-prepare` 대신 `ab-preload`로 확정).
-    void sendIviAbPreload().then((result) => {
-      if (!result.ok) console.warn(`[IVI] A/B 화면 미리 준비 실패: ${result.message}`)
+    // 등록하면 IVI를 9화면으로 전환하고 모두 2D 초기 상태로 대기시킨다. A/B 배정과 주행 시작은 정책 활성화의 `ab`로 한다(2026-11-16).
+    void sendIviAbPrepare().then((result) => {
+      if (!result.ok) console.warn(`[IVI] A/B 9화면 대기 전환 실패: ${result.message}`)
     })
     go({ name: 'ab-detail', id: policy.id }, `${policy.name} 정책이 ${abDisplayId(policy.id)}로 등록되었습니다. 정책 활성화로 적용을 시작하세요.`)
   }
