@@ -65,6 +65,7 @@ fixture를 다시 만들려면 `python scripts/generate_mock_fixtures.py "<데�
 - Registry와 Catalog의 Owner는 각 화면의 로그인 사용자 팀으로 고정한다(Registry: `ADAS상품기획팀`, Catalog: `선행상품기획팀`).
 - 상품 등록은 Catalog 화면 오른쪽에 열리며, 상품명·Owner·설명·국가·차종·트림·Type·유효기간(시작일 ≤ 종료일)·상품 유형(구매 / 구독+결제 주기 / 체험+기간)과 구성 Feature 1개 이상이 있어야 한다. 상품 Tag는 따로 입력하지 않고 구성 Feature의 Tag를 모아 넣는다. 구성 Feature의 `EXCLUDES` 충돌은 등록을 막고, `REQUIRES` 대상이 빠지면 경고만 한다. Type은 구성 Feature 수(1개 단일, 2개 이상 패키지)에 맞춰 바뀐다.
 - 상품 구성 승인은 구성 Feature가 모두 APPROVED~RELEASED일 때만 할 수 있다.
+- 새 Feature의 승인(Gate 3)에는 UPG-VC 연결이 필요한데 김피처는 연결할 수 없다. 김피처 등록 → 이사양이 `Feature 정보 수정`에서 VC 연결·저장 → 김피처 `승인 요청` → 박승인 승인 순서로 진행한다(이사양의 수정 저장은 이미 보낸 승인 요청을 취소한다. 이사양도 `승인 요청`을 보낼 수 있어, VC 연결 직후 이사양이 요청하면 계정 전환을 한 번 줄일 수 있다). 자세한 순서는 `docs/scenario-map.md`의 `Feature 승인 순서`를 본다.
 
 ## 검증 명령
 
