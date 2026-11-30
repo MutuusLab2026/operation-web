@@ -35,15 +35,30 @@ if [ -f "$PID_FILE" ]; then
   kill "$OLD_PID" 2>/dev/null || true
   rm -f "$PID_FILE"
 fi
-# PID 파일이 없거나 자식 Vite 프로세스만 남은 경우에도 3001 서버만 종료한다.
-pkill -f "node .*vite preview.*--port ${PORT}" 2>/dev/null || true
+# PID 파일이 없거나 자식 Vite 프로세스만 남은 경우에도 3001의 Vite만 종료한다.
+# dev/preview 어느 방식으로 실행됐든 포트가 같은 프로세스만 대상으로 한다.
+pkill -f "node .*vite.*--port ${PORT}" 2>/dev/null || true
 sleep 1
 
 echo "[5/5] 백그라운드 실행 (포트 ${PORT}, 허용 호스트: ${VITE_ALLOWED_HOST}, 로그: $APP/preview.log)"
 nohup env \
   __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS="$VITE_ALLOWED_HOST" \
   npm run preview -- --host 0.0.0.0 --port ${PORT} --strictPort > preview.log 2>&1 &
-echo $! > "$PID_FILE"
+SERVER_PID=$!
+echo "$SERVER_PID" > "$PID_FILE"
 sleep 3
+
+if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+  echo "오류: 새 preview 서버가 시작되지 않았습니다."
+  tail -n 20 preview.log
+  exit 1
+fi
+
+if ! curl -fsS -o /dev/null "http://127.0.0.1:${PORT}/"; then
+  echo "오류: 포트 ${PORT}의 HTTP 상태 확인에 실패했습니다."
+  tail -n 20 preview.log
+  exit 1
+fi
+
 tail -n 8 preview.log
 echo "완료. 브라우저에서 강력 새로고침(Ctrl+Shift+R) 하세요."
