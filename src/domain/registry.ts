@@ -57,7 +57,7 @@ export type RegistryDraft = {
 }
 
 // Lifecycle에 따라 Registry 수정 화면에서 열어 둘 항목을 정한다(Control Plane 사양서 v0.2 표 12·13).
-// - PROPOSED: SW 연결을 뺀 모든 속성(승인 전에는 작성자가 고칠 수 있다). ASIL은 기능안전 담당자, UPG-VC는 차량 사양 담당자 몫이지만 시연에서는 작성자 화면에서 함께 입력한다. SW 연결은 DEVELOPING 단계 구현 담당자 몫이라 작성자에게는 막는다(운영자 요청 2026-11-04).
+// - PROPOSED: SW 연결을 뺀 모든 속성(승인 전에는 작성자가 고칠 수 있다). ASIL은 작성자 화면에서 함께 입력하지만, UPG-VC는 차량 사양 담당자(이사양)가 연결한다(작성자에게는 막는다). SW 연결은 DEVELOPING 단계 구현 담당자 몫이라 작성자에게는 막는다(운영자 요청 2026-11-04).
 // - APPROVED: Control Point만(구현 담당자 검토, DEVELOPING 진입 전까지 수정 가능).
 // - DEVELOPING: SW 연결만(Function·SW ID·SW 버전·제어기 P/No.). UPG-VC·ASIL은 승인 뒤 변경이라 새 Version.
 // - VERIFIED 이후: 없음(변경은 새 Version으로 다시 승인).

@@ -6,7 +6,7 @@ Figma `Feature-Flag-Platform`의 `Demo` 섹션(Registry, BOM, Catalog, Policy, K
 
 ```bash
 npm install
-npm run dev     # http://localhost:5173
+npm run dev     # http://127.0.0.1:5173
 npm run build   # 타입 검사 + 빌드
 ```
 
@@ -44,14 +44,15 @@ fixture를 다시 만들려면 `python scripts/generate_mock_fixtures.py "<데�
 
 ## 폴더
 
-- `src/pages`: 메뉴별 화면 (`RegistryPages`, `BomPages`, `CatalogPages`, `CatalogRegisterPage`, `PolicyPages`, `KillSwitchPages`, `AbTestPages`, `MyApprovalPage`, `UnleashConsolePage`)
+- `src/pages`: 메뉴별 화면 (`LoginPage`, `RegistryPages`, `BomPages`, `CatalogPages`, `CatalogRegisterPage`, `PolicyPages`, `KillSwitchPages`, `AbTestPages`, `MyApprovalPage`, `UnleashConsolePage`)
 - `src/components`: 공통 UI(`ui.tsx`), 상단 메뉴(`AppHeader.tsx`), RC카·IVI 연결 설정 팝업
 - `src/domain`: 화면 상태·필터·검증 규칙
 - `src/mocks`: Mock fixture. BOM·Catalog·Registry는 `Feature_Catalog_BOM_DATASET_v0.81.xlsx`에서 `scripts/generate_mock_fixtures.py`로 생성하고, 데이터셋에 없는 값은 Figma·시나리오 값을 별도 fixture로 둔다
 - `src/adapters`: 외부 연동 adapter (RC카, IVI 트리거, Unleash, 승인 창 동기화. 연동이 없으면 Mock)
 - `src/display`: RC카 디스플레이 화면(`display.html`)
-- `scripts`: 데이터셋 fixture 생성, 배포, 디스플레이 단독 파일 생성 스크립트
+- `scripts`: 데이터셋 fixture·Gate Record 생성(`generate_mock_fixtures.py`, `generate_gate_records.py`), 배포(`deploy.sh`), 압축(`pack.bat`), 디스플레이 단독 파일 생성 스크립트
 - `design/figma-png`: 구현 기준으로 받은 Figma 화면 이미지
+- `design/figma-svg`: 이전 초안 Figma SVG(보관용)
 - `design/previous-ui`: Catalog 화면의 이전 UI 디자인 이미지
 
 이전 Scene 1B 구현과 승인 진행 모달 등 지금 화면에서 쓰지 않는 코드는 2026-10-19에 지웠다(git 기록에 남아 있음).
@@ -65,6 +66,7 @@ fixture를 다시 만들려면 `python scripts/generate_mock_fixtures.py "<데�
 - Registry와 Catalog의 Owner는 각 화면의 로그인 사용자 팀으로 고정한다(Registry: `ADAS상품기획팀`, Catalog: `선행상품기획팀`).
 - 상품 등록은 Catalog 화면 오른쪽에 열리며, 상품명·Owner·설명·국가·차종·트림·Type·유효기간(시작일 ≤ 종료일)·상품 유형(구매 / 구독+결제 주기 / 체험+기간)과 구성 Feature 1개 이상이 있어야 한다. 상품 Tag는 따로 입력하지 않고 구성 Feature의 Tag를 모아 넣는다. 구성 Feature의 `EXCLUDES` 충돌은 등록을 막고, `REQUIRES` 대상이 빠지면 경고만 한다. Type은 구성 Feature 수(1개 단일, 2개 이상 패키지)에 맞춰 바뀐다.
 - 상품 구성 승인은 구성 Feature가 모두 APPROVED~RELEASED일 때만 할 수 있다.
+- 새 Feature의 승인(Gate 3)에는 UPG-VC 연결이 필요한데 김피처는 연결할 수 없다. 김피처 등록 → 이사양이 `Feature 정보 수정`에서 VC 연결·저장 → 김피처 `승인 요청` → 박승인 승인 순서로 진행한다(이사양의 수정 저장은 이미 보낸 승인 요청을 취소한다. 이사양도 `승인 요청`을 보낼 수 있어, VC 연결 직후 이사양이 요청하면 계정 전환을 한 번 줄일 수 있다). 자세한 순서는 `docs/scenario-map.md`의 `Feature 승인 순서`를 본다.
 
 ## 검증 명령
 
@@ -80,7 +82,7 @@ Windows PowerShell에서 실행 정책 때문에 `npm.ps1`이 차단되면 `npm.
 
 ## RC카 연동
 
-RC카(Jetson)의 LED 이벤트 연동은 기본으로 꺼져 있다. 상단 사용자 메뉴의 `설정`의 `RC카 연결 설정`에서 Jetson IP를 입력해 켜거나 바꾼다(Wi-Fi 환경이 달라졌을 때의 안내가 팝업에 있다). 주소 끝에 `?rc`(기본 주소) 또는 `?rc=주소:포트`(예: `?rc=192.168.0.10:8080`)를 붙여 열어도 켜지고, `?rc=off`로 끈다. 설정은 이 브라우저에 저장된다. RC카가 실제로 동작할 때만 `connected`로 본다(예전에 화면 왼쪽 아래에 보이던 `RC카 연결됨` 배지는 2026-11-11에 없앴다. 상태는 `RC카 연결 설정`의 `연결 확인`에서 본다). 연동을 켜거나 다시 닿을 때 `reset`으로 끝까지 동작하는지 확인하며, 서버가 응답해도 이벤트가 실패(예: HTTP 502)하면 `connected`가 아니다(서버 응답은 5초마다 확인). 켜고 `connected`이면 정책 Flag 켜기는 `policy`(그 앞에 Feature 값은 `feature`), 끄기는 `deactivate`, Feature별 켜기·끄기는 `feature`, Kill Switch 승인 요청 확인은 `kill`, 데모 초기화는 `reset`을 RC카로 보낸다. `connected`가 아니면 IVI dispatcher로 직접 보낸다. 규격과 연결 내용은 [`docs/integration-contract.md`](docs/integration-contract.md)의 `RC카 LED 이벤트` 절에 있다. 브라우저가 호출하므로 Web UI를 `http://`로 열고 RC카와 같은 네트워크에 있어야 한다.
+RC카(Jetson)의 LED 이벤트 연동은 기본으로 꺼져 있다. 상단 사용자 메뉴의 `설정`의 `RC카 연결 설정`에서 Jetson IP를 입력해 켜거나 바꾼다(Wi-Fi 환경이 달라졌을 때의 안내가 팝업에 있다). 주소 끝에 `?rc` 또는 `?rc=on`(기본 주소) 또는 `?rc=주소:포트`(예: `?rc=192.168.0.10:8080`)를 붙여 열어도 켜지고, `?rc=off`로 끈다. 설정은 이 브라우저에 저장된다. RC카가 실제로 동작할 때만 `connected`로 본다(예전에 화면 왼쪽 아래에 보이던 `RC카 연결됨` 배지는 2026-11-11에 없앴다. 상태는 `RC카 연결 설정`의 `연결 확인`에서 본다). 연동을 켜거나 다시 닿을 때 `reset`으로 끝까지 동작하는지 확인하며, 서버가 응답해도 이벤트가 실패(예: HTTP 502)하면 `connected`가 아니다(서버 응답은 5초마다 확인). 켜고 `connected`이면 정책 Flag 켜기는 `policy`(그 앞에 Feature 값은 `feature`), 끄기는 `deactivate`, Feature별 켜기·끄기는 `feature`, Kill Switch 승인 요청 확인은 `kill`, 데모 초기화는 `reset`을 RC카로 보낸다. `connected`가 아니면 IVI dispatcher로 직접 보낸다. 규격과 연결 내용은 [`docs/integration-contract.md`](docs/integration-contract.md)의 `RC카 LED 이벤트` 절에 있다. 브라우저가 호출하므로 Web UI를 `http://`로 열고 RC카와 같은 네트워크에 있어야 한다.
 
 ### 기능제어의 RC카 중계 (2026-11-10)
 
@@ -113,7 +115,7 @@ cd unleash && docker compose --env-file ../.env up -d
 - 등록 화면은 정책명·대상 Feature·대상 그룹·조건(조건 항목·비교 기준·기준값, 추가·삭제 가능)·대상군(이름·적용 내용·배분 비율)·적용 기간을 입력한다. 시나리오 v0.81 Scene 1 예시 값(20대 초보 운전자, A 표준 대조군 2D 내비게이션, B 비기너 맞춤형 실험군 3D 내비게이션 등)이 기본값으로 채워져 있고, 제공 비율 100%·고객 ID 기준 배정으로 비활성 등록한다.
 - 활성화는 상세 화면의 `정책 활성화`로 따로 한다(Scene 2). 이때 A/B 정책의 `variants[].weight`를 dispatcher 단일 포트(기본 `http://127.0.0.1:4176/mock/trigger`)로 `{"event":"ab","ratio":{"a":70,"b":30}}`로 보낸다. IVI dispatcher가 9대에 A/B를 배정하고 A는 2D, B는 3D로 동시에 출발시킨다. 이미 주행 중이면 먼저 reset한다. 기능제어 이벤트와 A/B 요청은 모두 `4176`을 사용하며, 서버 주소는 `RC카 연결 설정`의 `IVI Dispatcher 주소`에서 바꾼다(`docs/integration-contract.md`). 활성화해도 RC카에는 이벤트를 보내지 않고 디스플레이 화면에도 표시하지 않는다.
 - IVI dispatcher가 Unleash SDK 모드(`IVI_UNLEASH_MODE=server|bootstrap`)로 실행 중이면 웹은 `/health`의 `ab-flag` capability를 먼저 확인하고 정책 ID를 `flag`로 함께 보낸다. dispatcher 한 곳에서 화면별 Variant를 평가하고, 웹은 응답의 배정 결과를 화면 문구에 덧붙이지 않고 콘솔에만 남긴다(운영자 요청, 2026-11-11). SDK가 꺼졌거나 서버·Flag·Segment·Variant를 평가할 수 없으면 dispatcher가 기존 ratio로 폴백하므로 웹 시연은 그대로 진행된다. 웹에는 SDK와 클라이언트 토큰을 넣지 않으며, IVI 쪽 실행법과 폴백 사유의 전체 목록은 IVI 저장소의 `README.md`·`UNLEASH-SDK.md`를 따른다.
-- Unleash가 꺼져 있으면 같은 동작의 시연용 데이터(Mock)로 진행한다. 미연결 안내 배지는 표시하지 않으며 데모 초기화로 비워진다.
+- Unleash가 꺼져 있으면 같은 동작의 시연용 데이터(Mock)로 진행한다. 미연결 안내 배지는 표시하지 않으며 데모 초기화로 예시 정책 3건만 남은 처음 상태로 돌아간다.
 - 기능제어(시나리오 1)의 `적용 Feature` Flag는 Feature 단위로 동작하며 **Unleash를 쓰지 않는다.** 웹은 정한 값을 IVI에 `feature` 이벤트로 보내고 IVI는 해당 안내만 끈다. 정책 전체 Flag를 끌 때만 기존 `deactivate`를 보낸다. 데모 초기화를 하면 IVI의 Feature는 모두 켜진 상태로 돌아간다. 세부 계약과 폴백은 `docs/integration-contract.md`를 따른다.
 - Unleash 원본 관리 화면의 처음 로그인은 `admin` / `unleash4all`(Unleash 기본값)이다. Unleash가 꺼져 있으면 원본 관리 화면에 실행 방법과 `다시 연결` 버튼이 나온다.
 - 정책 상세의 `정책 삭제`는 Unleash에서 플래그를 보관(archive)한 뒤 완전히 삭제하고 대상 그룹 Segment(`seg.<Policy ID>`)도 지운다. 되돌릴 수 없다.
